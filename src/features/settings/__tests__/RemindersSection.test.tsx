@@ -105,8 +105,7 @@ describe('RemindersSection', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
     const text = allText(root);
-    expect(text).toContain('23:00');
-    expect(text).toContain('07:00');
+    expect(text).toContain('No reminders from 11:00 pm to 7:00 am');
   });
 
   it('limit alerts row shows always on', async () => {

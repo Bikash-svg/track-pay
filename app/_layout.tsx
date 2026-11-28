@@ -22,10 +22,36 @@ import { SplashGate } from '../src/ui/SplashGate';
 import { Text } from '../src/ui';
 import { PaymentsProvider } from '../src/data/payments';
 import '../src/notifications/spike';
+import { registerReceiptHandlers } from '../src/notifications/receipt';
+import {
+  registerDailyReminderHandlers,
+  scheduleDailyReminders,
+} from '../src/notifications/dailyReminders';
+import { registerLimitAlertHandlers } from '../src/notifications/limitAlerts';
+import {
+  registerBackupReminderHandlers,
+  scheduleBackupReminder,
+} from '../src/notifications/backupReminder';
 import { getOcrService } from '../src/ocr/paddleOcr';
 import { sweepInterrupted } from '../src/data/pendingItems';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
+
+// Receipt notification buttons (Looks right, Undo) must work with the app
+// swiped away, so the handler is registered as soon as the bundle loads.
+registerReceiptHandlers();
+
+// Daily log reminders (Add screenshots / No payments / Snooze) must also work
+// with the app swiped away, so the handler is registered here as well.
+registerDailyReminderHandlers();
+
+// Limit alerts (80% / 100%) post in the background after a payment is saved;
+// register the handler so it exists as soon as the bundle loads.
+registerLimitAlertHandlers();
+
+// Backup reminders (1st of month at 10:00) must also work with the app
+// swiped away, so the handler is registered here as well.
+registerBackupReminderHandlers();
 
 function ShareIntentWatcher() {
   const router = useRouter();
@@ -93,6 +119,13 @@ export default function RootLayout() {
     //   // Silent — OCR will retry on first use if eager init fails
     // });
     sweepInterrupted().then((n) => setUnfinished(n));
+
+    // Reschedule daily log reminders on every app open so they reflect the
+    // current reminder times, quiet hours and skip state.
+    void scheduleDailyReminders().catch(() => {});
+
+    // Reschedule the monthly backup reminder on every app open.
+    void scheduleBackupReminder().catch(() => {});
   }, []);
 
   useEffect(() => {

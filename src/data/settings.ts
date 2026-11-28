@@ -11,6 +11,8 @@ export const REMINDER_TIMES_KEY = `${PREFIX}:reminderTimes`;
 export const QUIET_HOURS_KEY = `${PREFIX}:quietHours`;
 export const LOCK_SCREEN_DETAILS_KEY = `${PREFIX}:lockScreenDetails`;
 export const BACKUP_REMINDER_KEY = `${PREFIX}:backupReminder`;
+export const LAST_REMINDER_TIME_KEY = `${PREFIX}:lastReminderTime`;
+export const NO_PAYMENTS_TAPPED_KEY = `${PREFIX}:noPaymentsTapped`;
 
 export type ThemeName = 'dark' | 'light' | 'auto';
 
@@ -152,6 +154,52 @@ export async function setLimit(value: number | null): Promise<void> {
   }
 }
 
+// --- Limit alerts fired (Step 8.4). ---------------------------------------
+//
+// limitAlertsFired records which of the 80% and 100% thresholds fired this
+// month, keyed by calendar month (1-12). A new month starts clean; month 0
+// means "never fired".
+
+export interface LimitAlertsFired {
+  readonly month: number; // calendar month, 1 = January, 0 = never fired
+  readonly eighty: boolean;
+  readonly hundred: boolean;
+}
+
+const DEFAULT_LIMIT_ALERTS_FIRED: LimitAlertsFired = {
+  month: 0,
+  eighty: false,
+  hundred: false,
+};
+
+export const LIMIT_ALERTS_FIRED_KEY = `${PREFIX}:limitAlertsFired`;
+
+export async function getLimitAlertsFired(): Promise<LimitAlertsFired> {
+  const nowMonth = new Date().getMonth() + 1;
+  const raw = await getItem(LIMIT_ALERTS_FIRED_KEY);
+  if (!raw) return DEFAULT_LIMIT_ALERTS_FIRED; // month 0 = never fired
+  try {
+    const parsed = JSON.parse(raw) as LimitAlertsFired;
+    if (
+      typeof parsed.month === 'number' &&
+      typeof parsed.eighty === 'boolean' &&
+      typeof parsed.hundred === 'boolean'
+    ) {
+      // A new month starts clean.
+      return parsed.month === nowMonth
+        ? parsed
+        : { ...DEFAULT_LIMIT_ALERTS_FIRED, month: nowMonth };
+    }
+  } catch {
+    // fall through to default
+  }
+  return DEFAULT_LIMIT_ALERTS_FIRED;
+}
+
+export async function setLimitAlertsFired(value: LimitAlertsFired): Promise<void> {
+  await setItem(LIMIT_ALERTS_FIRED_KEY, JSON.stringify(value));
+}
+
 // --- Reminders (Step 7.5). Writes settings only; scheduling is Phase 8.
 //
 // Daily reminder times default to 10:00, 14:00, 18:00, 21:00 (1-6 times).
@@ -198,6 +246,32 @@ export async function getQuietHours(): Promise<QuietHours> {
 
 export async function setQuietHours(qh: QuietHours): Promise<void> {
   await setItem(QUIET_HOURS_KEY, JSON.stringify(qh));
+}
+
+// --- Daily reminder tracking (Step 8.3) -----------------------------------
+//
+// lastReminderTime anchors the "since the previous reminder" skip rule.
+// noPaymentsTapped records a No-payments tap until the next reschedule.
+// Both are additive settings keys; no migration is needed.
+
+export async function getLastReminderTime(): Promise<number | null> {
+  const raw = await getItem(LAST_REMINDER_TIME_KEY);
+  if (!raw) return null;
+  const val = parseInt(raw, 10);
+  return isNaN(val) ? null : val;
+}
+
+export async function setLastReminderTime(ts: number): Promise<void> {
+  await setItem(LAST_REMINDER_TIME_KEY, String(ts));
+}
+
+export async function getNoPaymentsTapped(): Promise<boolean> {
+  const raw = await getItem(NO_PAYMENTS_TAPPED_KEY);
+  return raw === 'true';
+}
+
+export async function setNoPaymentsTapped(value: boolean): Promise<void> {
+  await setItem(NO_PAYMENTS_TAPPED_KEY, String(value));
 }
 
 export async function getLockScreenDetails(): Promise<boolean> {

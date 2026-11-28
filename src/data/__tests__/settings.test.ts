@@ -8,6 +8,10 @@ import {
   setProfile,
   DEFAULT_PROFILE,
   PROFILE_KEY,
+  getLimitAlertsFired,
+  setLimitAlertsFired,
+  LIMIT_ALERTS_FIRED_KEY,
+  type LimitAlertsFired,
 } from '../settings';
 
 // An in-memory AsyncStorage stand-in. The real client is the native module,
@@ -119,5 +123,23 @@ describe('settings store', () => {
       onboarded: true,
       preferredUpiPackage: null,
     });
+  });
+
+  it('limitAlertsFired round-trips', async () => {
+    const value: LimitAlertsFired = { month: 11, eighty: true, hundred: false };
+    await setLimitAlertsFired(value);
+    expect(await getLimitAlertsFired()).toEqual(value);
+  });
+
+  it('limitAlertsFired defaults to month 0 with both flags false', async () => {
+    expect(await getLimitAlertsFired()).toEqual({
+      month: 0,
+      eighty: false,
+      hundred: false,
+    });
+  });
+
+  it('LIMIT_ALERTS_FIRED_KEY is namespaced', () => {
+    expect(LIMIT_ALERTS_FIRED_KEY).toBe('trackpay:settings:limitAlertsFired');
   });
 });

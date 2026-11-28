@@ -8,6 +8,8 @@ import { useDialog } from '../../ui/DialogProvider';
 import { PaymentFormDialog } from '../../ui/PaymentFormDialog';
 import { loadAll, removeOne, markVerified, type PendingItem } from '../../data/pendingItems';
 import { usePayments } from '../../data/payments';
+import { getLockScreenDetails } from '../../data/settings';
+import { postReceiptNotification } from '../../notifications/receipt';
 import { badgeLabel } from './badgeLabel';
 import { scanOne } from './scanEngine';
 import { validateAmount, validatePayee, validatePaidAt, CATEGORIES, type PaymentCategory } from '../../domain/paymentForm';
@@ -194,6 +196,15 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
       setVerifiedPaymentId(payment.id);
       setManualEntry(false);
       await reload();
+
+      // The receipt notification is optional: a denied permission or a
+      // display error must never undo a saved payment.
+      try {
+        const showDetails = await getLockScreenDetails();
+        await postReceiptNotification(payment.id, payment.payeeName, payment.amountPaise, showDetails);
+      } catch {
+        // Silent: notifications are not required for the payment to exist.
+      }
     } catch {
       // fallthrough — state already reset below
     } finally {

@@ -2,6 +2,7 @@ import { type PendingItem } from '../../../data/pendingItems';
 import { loadAll, updateOne } from '../../../data/pendingItems';
 import { recognizeImageWithMeta } from '../../../ocr/paddleOcr';
 import { extractFromLines } from '../../../domain/receipt/extractFromLines';
+import { postBatchNotification } from '../../../notifications/receipt';
 import { startBatch, scanOne } from '../scanEngine';
 
 // Hoisted mocks - MUST be at top level
@@ -16,6 +17,10 @@ jest.mock('../../../ocr/paddleOcr', () => ({
 
 jest.mock('../../../domain/receipt/extractFromLines', () => ({
   extractFromLines: jest.fn(),
+}));
+
+jest.mock('../../../notifications/receipt', () => ({
+  postBatchNotification: jest.fn().mockResolvedValue(undefined),
 }));
 
 jest.mock('react-native-notify-kit', () => {
@@ -36,6 +41,7 @@ const mockLoadAll = loadAll as jest.Mock;
 const mockUpdateOne = updateOne as jest.Mock;
 const mockRecognize = recognizeImageWithMeta as jest.Mock;
 const mockExtract = extractFromLines as jest.Mock;
+const mockPostBatch = postBatchNotification as jest.Mock;
 
 describe('scanEngine', () => {
   beforeEach(() => {
@@ -60,12 +66,17 @@ describe('scanEngine', () => {
     duplicateOfPaymentId: undefined,
   };
 
+  const mockScanned: PendingItem[] = [
+    { id: '1', imagePath: 'file:///pending/1.jpg', originalName: 'a.jpg', capturedAt: 1, status: 'scanned', scanResult: mockSuccessResult as any, error: null, paymentId: null },
+    { id: '2', imagePath: 'file:///pending/2.jpg', originalName: 'b.jpg', capturedAt: 2, status: 'scanned', scanResult: mockSuccessResult as any, error: null, paymentId: null },
+  ];
+
   const mockRefusalResult = {
     refusal: 'no_amount' as const,
   };
 
   it('startBatch: success path → sets scanned with scanResult', async () => {
-    mockLoadAll.mockResolvedValue(mockUnscanned);
+    mockLoadAll.mockResolvedValueOnce(mockUnscanned).mockResolvedValue(mockScanned);
     mockRecognize.mockResolvedValue(mockOcrResult);
     mockExtract.mockReturnValue(mockSuccessResult);
 
@@ -76,6 +87,7 @@ describe('scanEngine', () => {
     expect(mockUpdateOne).toHaveBeenCalledWith('1', expect.objectContaining({ status: 'scanned', scanResult: expect.any(Object) }));
     expect(mockUpdateOne).toHaveBeenCalledWith('2', expect.objectContaining({ status: 'scanning' }));
     expect(mockUpdateOne).toHaveBeenCalledWith('2', expect.objectContaining({ status: 'scanned', scanResult: expect.any(Object) }));
+    expect(mockPostBatch).toHaveBeenCalledWith(2);
   });
 
   it('startBatch: refusal path → sets error with refusal reason', async () => {

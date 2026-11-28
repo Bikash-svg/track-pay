@@ -26,6 +26,15 @@ const MAX_TIMES = 6;
 const TIME_REGEX = /^([01]?\d|2[0-3]):[0-5]\d$/;
 const DEFAULT_TIMES = ['10:00', '14:00', '18:00', '21:00'];
 
+// Formats a "HH:MM" time string to 12-hour clock, e.g. "23:00" → "11 pm".
+function formatTime12h(time: string): string {
+  const [h, m] = time.split(':').map(Number);
+  if (isNaN(h) || isNaN(m)) return time;
+  const period = h >= 12 ? 'pm' : 'am';
+  const hour12 = h % 12 || 12;
+  return `${hour12}:${String(m).padStart(2, '0')} ${period}`;
+}
+
 export function RemindersSection() {
   const { tokens } = useTheme();
   const [remindersOn, setRemindersOn] = useState(true);
@@ -207,7 +216,7 @@ export function RemindersSection() {
                 />
               )}
               <Text variant="muted" style={{ marginBottom: 8 }}>
-                {copy.quietHoursDescription}
+                {`No reminders from ${formatTime12h(quietFrom || '23:00')} to ${formatTime12h(quietTo || '07:00')}`}
               </Text>
               <View style={quietRowStyle}>
                 <Pressable

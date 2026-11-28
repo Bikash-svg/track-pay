@@ -9,6 +9,7 @@ import {
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { INITIAL_STATUS, type PaymentStatus } from '../domain/paymentState';
+import { handleLimitAlerts } from '../notifications/limitAlerts';
 
 const PAYMENTS_KEY = 'trackpay:payments';
 
@@ -126,6 +127,18 @@ export function PaymentsProvider({
     const newPayments = [payment, ...payments];
     setPaymentsState((prev) => [payment, ...prev]);
     await persist([payment, ...payments]);
+
+    // Limit alert (80% / 100%, once per month). Never blocks a saved payment.
+    const now = new Date();
+    const inThisMonth = (d: Date) =>
+      d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+    const spentThisMonth =
+      payments.filter((p) => inThisMonth(new Date(p.createdAt))).reduce(
+        (sum, p) => sum + p.amountPaise,
+        0,
+      ) + (inThisMonth(new Date(payment.createdAt)) ? payment.amountPaise : 0);
+    void handleLimitAlerts(spentThisMonth, now).catch(() => {});
+
     return payment;
   }, [payments]);
 
@@ -183,5 +196,33 @@ export function usePayments(): PaymentsContextValue {
     throw new Error('usePayments must be used within a PaymentsProvider');
   }
   return ctx;
+}
+
+// --- Plain storage access (Step 8.2) -------------------------------------
+//
+// Notification actions run in a background JS context with no React tree, so
+// they cannot call usePayments(). These helpers read and write the same
+// AsyncStorage key as the provider. Keep them small: no validation, no
+// business rules. A caller decides what "reviewed" means.
+
+export async function loadPayments(): Promise<Payment[]> {
+  try {
+    const raw = await AsyncStorage.getItem(PAYMENTS_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as Payment[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function markPaymentReviewed(id: string): Promise<void> {
+  const payments = await loadPayments();
+  await persist(payments.map((p) => (p.id === id ? { ...p, reviewed: true } : p)));
+}
+
+export async function deletePaymentById(id: string): Promise<void> {
+  const payments = await loadPayments();
+  await persist(payments.filter((p) => p.id !== id));
 }
 

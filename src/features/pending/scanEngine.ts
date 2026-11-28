@@ -8,6 +8,7 @@ import notifee, {
   EventType,
   Notification,
 } from 'react-native-notify-kit';
+import { postBatchNotification } from '../../notifications/receipt';
 
 // --- Config ---
 const CHANNEL_ID = 'tp-spike-channel';
@@ -127,6 +128,14 @@ export async function startBatch(
   onProgress?.(unscanned.length, unscanned.length);
 
   await notifyComplete(scanned, unscanned.length);
+
+  if (scanned > 0) {
+    try {
+      await postBatchNotification(scanned);
+    } catch {
+      // Notification permission not granted – continue silently.
+    }
+  }
 }
 
 export async function scanOne(
