@@ -1,9 +1,20 @@
 import React from 'react';
 const rtr = require('react-test-renderer');
 const { act, create } = rtr;
+import { Alert, Image } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
 import { PendingCard } from '../PendingCard';
+
+const mockLoadAll = jest.fn();
+const mockRemoveOne = jest.fn();
+const mockMarkVerified = jest.fn();
+const mockAddPayment = jest.fn();
+const mockUpdatePayment = jest.fn();
+const mockDeletePayment = jest.fn();
+const mockOpen = jest.fn();
+const mockClose = jest.fn();
+const mockPayments: any[] = [];
 
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
@@ -12,19 +23,17 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('../../../data/pendingItems', () => ({
-  loadAll: jest.fn().mockResolvedValue([
-    { id: 'test-id', imagePath: 'file:///x.jpg', originalName: null, capturedAt: 1, status: 'unscanned', scanResult: null, error: null, paymentId: null },
-  ]),
-  removeOne: jest.fn().mockResolvedValue(undefined),
-  markVerified: jest.fn().mockResolvedValue(null),
+  loadAll: () => mockLoadAll(),
+  removeOne: (...args: any[]) => mockRemoveOne(...args),
+  markVerified: (...args: any[]) => mockMarkVerified(...args),
 }));
 
 jest.mock('../../../data/payments', () => ({
   usePayments: () => ({
-    addPayment: jest.fn().mockResolvedValue({ id: 'p1' }),
-    updatePayment: jest.fn().mockResolvedValue(undefined),
-    deletePayment: jest.fn().mockResolvedValue(undefined),
-    payments: [],
+    addPayment: mockAddPayment,
+    updatePayment: mockUpdatePayment,
+    deletePayment: mockDeletePayment,
+    payments: mockPayments,
   }),
 }));
 
@@ -34,11 +43,48 @@ jest.mock('../scanEngine', () => ({
 
 jest.mock('../../../ui/DialogProvider', () => ({
   useDialog: () => ({
-    open: jest.fn(),
-    close: jest.fn(),
+    open: mockOpen,
+    close: mockClose,
     visible: false,
   }),
 }));
+
+const UNSCANNED = {
+  id: 'test-id',
+  imagePath: 'file:///x.jpg',
+  originalName: null,
+  capturedAt: 1,
+  status: 'unscanned',
+  scanResult: null,
+  error: null,
+  paymentId: null,
+};
+
+const VERIFIED = {
+  id: 'verified-id',
+  imagePath: 'file:///verified.jpg',
+  originalName: null,
+  capturedAt: 1,
+  status: 'verified',
+  scanResult: null,
+  error: null,
+  paymentId: 'p1',
+};
+
+const PAYMENT = {
+  id: 'p1',
+  amountPaise: 12345,
+  payeeName: 'Test Payee',
+  payeeVpa: null,
+  label: null,
+  category: 'Other',
+  status: 'success',
+  source: 'receipt',
+  reviewed: true,
+  createdAt: 1,
+  paidAt: null,
+  upiRef: null,
+};
 
 function wrap(node: React.ReactNode) {
   return (
@@ -53,13 +99,136 @@ function wrap(node: React.ReactNode) {
   );
 }
 
+async function renderCard() {
+  let root: any;
+  await act(async () => {
+    root = create(wrap(<PendingCard />));
+  });
+  return root;
+}
+
+function textOf(node: any): string {
+  const parts: string[] = [];
+  const walk = (value: any) => {
+    if (value == null || typeof value === 'boolean') return;
+    if (typeof value === 'string' || typeof value === 'number') {
+      parts.push(String(value));
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+      return;
+    }
+    if (value.props) walk(value.props.children);
+  };
+  walk(node.props?.children);
+  return parts.join('');
+}
+
+function findButton(root: any, label: string) {
+  return root.root.findAll(
+    (node: any) =>
+      typeof node.props?.onPress === 'function' &&
+      node.props?.accessibilityRole === 'button' &&
+      textOf(node) === label,
+    { deep: true },
+  )[0];
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockPayments.length = 0;
+  mockLoadAll.mockResolvedValue([UNSCANNED]);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
 describe('PendingCard', () => {
-  it('renders without crashing', () => {
-    let root: any;
-    act(() => {
-      root = create(wrap(<PendingCard />));
-    });
+  it('renders without crashing', async () => {
+    const root = await renderCard();
     const json = JSON.stringify(root.toJSON());
     expect(json).toBeTruthy();
+  });
+
+  it('shows Edit payment and Remove payment on a fresh mount of a verified row', async () => {
+    mockLoadAll.mockResolvedValue([VERIFIED]);
+    mockPayments.push(PAYMENT);
+
+    const root = await renderCard();
+
+    expect(findButton(root, 'Edit payment')).toBeTruthy();
+    expect(findButton(root, 'Remove payment')).toBeTruthy();
+  });
+
+  it('Edit opens the prefilled dialog and saves with the persisted payment id', async () => {
+    mockLoadAll.mockResolvedValue([VERIFIED]);
+    mockPayments.push(PAYMENT);
+
+    const root = await renderCard();
+    const edit = findButton(root, 'Edit payment');
+    expect(edit).toBeTruthy();
+
+    act(() => {
+      edit.props.onPress();
+    });
+
+    expect(mockOpen).toHaveBeenCalledTimes(1);
+    const dialog = mockOpen.mock.calls[0][0].children;
+    expect(dialog.props.mode).toBe('edit');
+    expect(dialog.props.initial.id).toBe('p1');
+
+    const input = {
+      amountPaise: 99900,
+      payeeName: 'Edited Payee',
+      label: null,
+      category: 'Other',
+      createdAt: new Date(1),
+      source: 'receipt',
+      reviewed: true,
+    };
+    await act(async () => {
+      await dialog.props.onSaved(input);
+    });
+
+    expect(mockUpdatePayment).toHaveBeenCalledWith('p1', input);
+  });
+
+  it('Remove asks first and deletes the persisted payment and its row', async () => {
+    mockLoadAll.mockResolvedValue([VERIFIED]);
+    mockPayments.push(PAYMENT);
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((() => {}) as any);
+
+    const root = await renderCard();
+    const remove = findButton(root, 'Remove payment');
+    expect(remove).toBeTruthy();
+
+    act(() => {
+      remove.props.onPress();
+    });
+
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    const [title, message, buttons] = alertSpy.mock.calls[0] as any[];
+    expect(title).toBe('Delete payment to Test Payee?');
+    expect(message).toBeUndefined();
+
+    const deleteButton = buttons.find((b: any) => b.text === 'Delete');
+    expect(deleteButton).toBeTruthy();
+    await act(async () => {
+      await deleteButton.onPress();
+    });
+
+    expect(mockDeletePayment).toHaveBeenCalledWith('p1');
+    expect(mockRemoveOne).toHaveBeenCalledWith('verified-id');
+  });
+
+  it('verified row renders its Image', async () => {
+    mockLoadAll.mockResolvedValue([VERIFIED]);
+    mockPayments.push(PAYMENT);
+
+    const root = await renderCard();
+
+    expect(root.root.findAllByType(Image)).toHaveLength(1);
   });
 });

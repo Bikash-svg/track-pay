@@ -10,6 +10,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { INITIAL_STATUS, type PaymentStatus } from '../domain/paymentState';
 import { handleLimitAlerts } from '../notifications/limitAlerts';
+import { removeByPaymentId } from './pendingItems';
 
 const PAYMENTS_KEY = 'trackpay:payments';
 
@@ -178,6 +179,11 @@ export function PaymentsProvider({
     const updated = payments.filter((p) => p.id !== id);
     setPaymentsState(updated);
     await persist(updated);
+    try {
+      await removeByPaymentId(id);
+    } catch {
+      // Cleanup must never break payment deletion.
+    }
   }, [payments]);
 
   const value = useMemo<PaymentsContextValue>(
@@ -224,5 +230,10 @@ export async function markPaymentReviewed(id: string): Promise<void> {
 export async function deletePaymentById(id: string): Promise<void> {
   const payments = await loadPayments();
   await persist(payments.filter((p) => p.id !== id));
+  try {
+    await removeByPaymentId(id);
+  } catch {
+    // Cleanup must never break payment deletion.
+  }
 }
 

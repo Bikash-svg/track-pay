@@ -60,7 +60,6 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   const [verifying, setVerifying] = useState(false);
   const [manualEntry, setManualEntry] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
-  const [verifiedPaymentId, setVerifiedPaymentId] = useState<string | null>(null);
 
   const [amount, setAmount] = useState('');
   const [payee, setPayee] = useState('');
@@ -70,7 +69,9 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   const [dateError, setDateError] = useState('');
 
   const currentItem = allItems[currentIndex] ?? null;
-  const verifiedPayment = verifiedPaymentId ? payments.find((p) => p.id === verifiedPaymentId) : undefined;
+  const verifiedPayment = currentItem?.paymentId
+    ? payments.find((p) => p.id === currentItem.paymentId)
+    : undefined;
 
   const reload = useCallback(() => {
     let cancelled = false;
@@ -193,7 +194,6 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
       };
       const payment = await addPayment(input);
       await markVerified(currentItem.id, payment.id);
-      setVerifiedPaymentId(payment.id);
       setManualEntry(false);
       await reload();
 
@@ -220,7 +220,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
           mode="edit"
           initial={verifiedPayment}
           onSaved={async (input) => {
-            await updatePayment(verifiedPaymentId!, input);
+            await updatePayment(verifiedPayment.id, input);
             close();
           }}
           onCancel={close}
@@ -229,10 +229,24 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
     });
   };
 
-  const handleRemove = async () => {
-    if (verifiedPaymentId) await deletePayment(verifiedPaymentId);
-    await removeOne(currentItem.id);
-    goBack();
+  const handleRemove = () => {
+    if (!verifiedPayment || !currentItem) return;
+    Alert.alert(
+      copy.pending.deletePaymentConfirm(verifiedPayment.payeeName),
+      undefined,
+      [
+        { text: copy.pending.deleteReceiptCancel, style: 'cancel' },
+        {
+          text: copy.delete,
+          style: 'destructive',
+          onPress: async () => {
+            await deletePayment(verifiedPayment.id);
+            await removeOne(currentItem.id);
+            goBack();
+          },
+        },
+      ],
+    );
   };
 
   const renderCardContent = (item: PendingItem) => (

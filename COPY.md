@@ -91,6 +91,8 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Receipt not found.
 - Back
 - Pending receipt
+- Delete payment to {payee}?
+- Delete
 
 ## Analytics (title "Analytics", month picker "{Month} ▾")
 

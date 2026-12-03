@@ -6,9 +6,16 @@ import {
   PaymentsProvider,
   usePayments,
   setPaymentsSeed,
+  deletePaymentById,
   type Payment,
   type PaymentInput,
 } from '../payments';
+
+const mockRemoveByPaymentId = jest.fn().mockResolvedValue(undefined);
+
+jest.mock('../pendingItems', () => ({
+  removeByPaymentId: (...args: any[]) => mockRemoveByPaymentId(...args),
+}));
 
 jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock')
@@ -217,6 +224,25 @@ describe('payments store (AsyncStorage-backed, Step 4.3)', () => {
     expect(AsyncStorage.setItem).toHaveBeenCalled();
     const stored = (AsyncStorage.setItem as jest.Mock).mock.calls[0][1];
     expect(JSON.parse(stored)).toEqual([second]);
+    expect(mockRemoveByPaymentId).toHaveBeenCalledWith(first.id);
+  });
+
+  it('deletePaymentById removes the payment and its pending screenshot', async () => {
+    const first: Payment = {
+      id: 'payment-1', amountPaise: 100, payeeName: 'Test One', payeeVpa: null,
+      label: null, category: 'Food', status: 'success', source: 'manual', reviewed: true,
+      createdAt: 1, paidAt: null, upiRef: null,
+    };
+    const second: Payment = {
+      ...first, id: 'payment-2', payeeName: 'Test Two', createdAt: 2,
+    };
+    await AsyncStorage.setItem('trackpay:payments', JSON.stringify([first, second]));
+
+    await deletePaymentById(first.id);
+
+    const stored = await AsyncStorage.getItem('trackpay:payments');
+    expect(JSON.parse(stored as string)).toEqual([second]);
+    expect(mockRemoveByPaymentId).toHaveBeenCalledWith(first.id);
   });
 
   it('addPayment writes to AsyncStorage', async () => {

@@ -3,6 +3,7 @@ import {
   loadAll,
   updateOne,
   removeOne,
+  removeByPaymentId,
   markVerified,
   sweepInterrupted,
   setStorage,
@@ -203,14 +204,15 @@ describe('pendingItems', () => {
   });
 
   describe('markVerified', () => {
-    it('sets status=verified and paymentId, and deletes the image', async () => {
+    it('sets status=verified and paymentId, and keeps the image for later review', async () => {
       const { fs } = fixture();
       const row = await ingest('content://a');
       const updated = await markVerified(row.id, 'pay-123');
 
       expect(updated?.status).toBe('verified');
       expect(updated?.paymentId).toBe('pay-123');
-      expect(fs.files.size).toBe(0);
+      expect(fs.files.size).toBe(1);
+      expect(fs.files.has(row.imagePath)).toBe(true);
 
       const reloaded = await loadAll();
       expect(reloaded[0].status).toBe('verified');
@@ -221,6 +223,32 @@ describe('pendingItems', () => {
     it('returns null for an unknown id', async () => {
       fixture();
       expect(await markVerified('missing', 'pay-x')).toBeNull();
+    });
+  });
+
+  describe('removeByPaymentId', () => {
+    it('removes the matching row and its image file', async () => {
+      const { fs } = fixture();
+      const row = await ingest('content://a');
+      const other = await ingest('content://b');
+      await markVerified(row.id, 'pay-123');
+
+      await removeByPaymentId('pay-123');
+
+      const rows = await loadAll();
+      expect(rows.map((r) => r.id)).toEqual([other.id]);
+      expect(fs.files.has(row.imagePath)).toBe(false);
+      expect(fs.files.has(other.imagePath)).toBe(true);
+    });
+
+    it('is a no-op for an unknown payment id', async () => {
+      const { fs } = fixture();
+      await ingest('content://a');
+
+      await removeByPaymentId('missing');
+
+      expect(await loadAll()).toHaveLength(1);
+      expect(fs.files.size).toBe(1);
     });
   });
 

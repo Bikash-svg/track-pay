@@ -18,7 +18,7 @@ Rules the product and the code must not break. If a change conflicts with one of
 4. **Logs contain no payee names, VPAs, amounts or labels.**
 5. **Lock-screen notifications:** when "Show details on lock screen" is off, the receipt notification is hidden on a secure lock screen (AndroidVisibility.SECRET); when on, the payee and amount are shown (AndroidVisibility.PUBLIC). On a lock screen without a secure lock, Android may still show the full notification.
 6. **Exports carry a warning** that the file contains private financial data and is not encrypted, unless encryption is added.
-7. **Screenshots are never stored.** The image is read once and any cached copy is deleted straight after. Only the extracted fields are kept.
+7. **Screenshots stay on the device only while pending or until the user removes the payment.** The image is copied into app storage for reading; a verified screenshot is kept so the user can review and edit it later, and its image is deleted when its payment or pending row is removed. Screenshots are never sent anywhere, and only extracted fields are stored in the payment record.
 8. **OCR text and parsed fields are never logged.**
 
 ## 3. Permissions

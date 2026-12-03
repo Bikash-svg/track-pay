@@ -223,22 +223,33 @@ export async function removeOne(id: string): Promise<void> {
 }
 
 /**
- * Mark a row verified after the payment has been created. Updates the row
- * and deletes the image (best-effort). Returns the updated row, or null if
- * id not found.
+ * Mark a row verified after the payment has been created. Updates the row.
+ * The verified screenshot is kept so the user can review and edit it later;
+ * its image is deleted when the payment or the pending row is removed.
+ * Returns the updated row, or null if id not found.
  */
 export async function markVerified(
   id: string,
   paymentId: string,
 ): Promise<PendingItem | null> {
-  const updated = await updateOne(id, { status: 'verified', paymentId });
-  if (!updated) return null;
+  return updateOne(id, { status: 'verified', paymentId });
+}
+
+/**
+ * Remove the pending row linked to a payment and delete its image file.
+ * Called when the payment is deleted (Home, History, Undo notification).
+ * No-op when no row carries that paymentId.
+ */
+export async function removeByPaymentId(paymentId: string): Promise<void> {
+  const all = await loadAll();
+  const target = all.find((x) => x.paymentId === paymentId);
+  if (!target) return;
+  await saveAll(all.filter((x) => x.id !== target.id));
   try {
-    await fs().deleteFile(updated.imagePath);
+    await fs().deleteFile(target.imagePath);
   } catch {
-    // best-effort — orphan file is harmless
+    // best-effort — row is already gone; orphan file is harmless
   }
-  return updated;
 }
 
 /**
