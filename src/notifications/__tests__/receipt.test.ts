@@ -19,6 +19,7 @@ jest.mock('react-native-notify-kit', () => {
     __esModule: true,
     default: mockNotifee,
     AndroidImportance: { HIGH: 4 },
+    AndroidVisibility: { PRIVATE: 0, PUBLIC: 1, SECRET: 2 },
     EventType: { ACTION_PRESS: 2, PRESS: 1 },
   };
 });
@@ -63,12 +64,14 @@ describe('receipt notifications', () => {
     ]);
   });
 
-  it('keeps the lock screen generic unless details are on', async () => {
+  it('shows payee and amount in the shade, hidden on a secure lock screen unless details are on', async () => {
     await postReceiptNotification('pay-1', 'Test Payee', 6000, false);
-    expect(lastNotification().body).toBe('Payment added from screenshot');
+    expect(lastNotification().body).toBe('₹60 to Test Payee');
+    expect(lastNotification().android.visibility).toBe(2); // SECRET
 
     await postReceiptNotification('pay-1', 'Test Payee', 6000, true);
     expect(lastNotification().body).toBe('₹60 to Test Payee');
+    expect(lastNotification().android.visibility).toBe(1); // PUBLIC
   });
 
   it('offers Enter manually when the screenshot could not be read', async () => {
@@ -131,6 +134,12 @@ describe('receipt actions with the app closed', () => {
 
     expect(mockMarkReviewed).not.toHaveBeenCalled();
     expect(mockDeletePayment).not.toHaveBeenCalled();
+  });
+
+  it('dismisses the batch notification on Done', async () => {
+    await handleReceiptAction('done', null);
+
+    expect(mockNotifee.cancelNotification).toHaveBeenCalledWith('receipt-batch');
   });
 
   it('ignores an action with no payment id instead of guessing', async () => {

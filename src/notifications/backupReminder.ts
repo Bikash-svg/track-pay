@@ -11,19 +11,15 @@
 // `now` is injected (defaults to now) so the function is testable without a
 // mocked clock.
 
-import notifee, { AndroidImportance, EventType, TriggerType } from 'react-native-notify-kit';
+import notifee, { EventType, TriggerType } from 'react-native-notify-kit';
+import { CHANNELS } from './channels';
 import { planBackupReminder } from '../domain/notificationPlanner';
 import { getBackupReminder, getLastExport } from '../data/settings';
 
-const CHANNEL_ID = 'tp-backup-reminder-channel';
 const NOTIFICATION_ID = 'backup-reminder';
 
 export async function ensureBackupReminderChannel(): Promise<void> {
-  await notifee.createChannel({
-    id: CHANNEL_ID,
-    name: 'Backup reminders',
-    importance: AndroidImportance.DEFAULT,
-  });
+  await notifee.createChannel(CHANNELS.backupReminder);
 }
 
 export async function scheduleBackupReminder(now: Date = new Date()): Promise<void> {
@@ -46,7 +42,7 @@ export async function scheduleBackupReminder(now: Date = new Date()): Promise<vo
       title: 'Time to back up your data',
       body: "Export last month's spend data.",
       android: {
-        channelId: CHANNEL_ID,
+        channelId: CHANNELS.backupReminder.id,
         actions: [
           { pressAction: { id: 'export_now', launchActivity: 'default' }, title: 'Export now' },
           { pressAction: { id: 'remind_tomorrow' }, title: 'Remind me tomorrow' },
@@ -72,7 +68,7 @@ export async function remindTomorrow(now: Date = new Date()): Promise<void> {
       title: 'Time to back up your data',
       body: "Export last month's spend data.",
       android: {
-        channelId: CHANNEL_ID,
+        channelId: CHANNELS.backupReminder.id,
         actions: [
           { pressAction: { id: 'export_now', launchActivity: 'default' }, title: 'Export now' },
           { pressAction: { id: 'remind_tomorrow' }, title: 'Remind me tomorrow' },

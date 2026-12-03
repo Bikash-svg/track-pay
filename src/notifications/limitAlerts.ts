@@ -11,16 +11,14 @@
 // so the handler only exists for symmetry with the other notification modules
 // and does nothing on press.
 
-import notifee, { AndroidImportance, EventType } from 'react-native-notify-kit';
+import notifee, { EventType } from 'react-native-notify-kit';
+import { CHANNELS } from './channels';
 import { planLimitAlerts } from '../domain/notificationPlanner';
 import {
   getLimit,
   getLimitAlertsFired,
   setLimitAlertsFired,
 } from '../data/settings';
-
-const CHANNEL_ID = 'tp-limit-alerts-channel';
-const CHANNEL_NAME = 'Limit alerts';
 
 function monthName(date: Date): string {
   return date.toLocaleDateString('en-IN', { month: 'long' });
@@ -32,19 +30,18 @@ function formatRupees(paise: number): string {
 }
 
 export async function ensureLimitAlertsChannel(): Promise<void> {
-  await notifee.createChannel({
-    id: CHANNEL_ID,
-    name: CHANNEL_NAME,
-    importance: AndroidImportance.HIGH,
-  });
+  await notifee.createChannel(CHANNELS.limitAlert);
 }
 
 // Posts a single limit-alert notification. `percentUsed` is 80 or 100; the
 // caller decides which thresholds to fire via planLimitAlerts.
-export async function postLimitAlert(percentUsed: number, limitPaise: number): Promise<void> {
+export async function postLimitAlert(
+  percentUsed: number,
+  limitPaise: number,
+  now: Date = new Date(),
+): Promise<void> {
   await ensureLimitAlertsChannel();
 
-  const now = new Date();
   const spent = Math.floor((percentUsed / 100) * limitPaise);
 
   let title: string;
@@ -62,7 +59,7 @@ export async function postLimitAlert(percentUsed: number, limitPaise: number): P
     title,
     body,
     android: {
-      channelId: CHANNEL_ID,
+      channelId: CHANNELS.limitAlert.id,
     },
   });
 }
@@ -80,10 +77,10 @@ export async function handleLimitAlerts(
   const result = planLimitAlerts({ spent, limit, alertsFired, now });
 
   if (result.fire80) {
-    await postLimitAlert(80, limit!);
+    await postLimitAlert(80, limit!, now);
   }
   if (result.fire100) {
-    await postLimitAlert(100, limit!);
+    await postLimitAlert(100, limit!, now);
   }
 
   await setLimitAlertsFired(result.updatedAlertsFired);

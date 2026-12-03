@@ -3,15 +3,9 @@
 import { loadAll, updateOne, type PendingItem } from '../../data/pendingItems';
 import { recognizeImageWithMeta } from '../../ocr/paddleOcr';
 import { extractFromLines } from '../../domain/receipt/extractFromLines';
-import notifee, {
-  AndroidImportance,
-  EventType,
-  Notification,
-} from 'react-native-notify-kit';
-import { postBatchNotification } from '../../notifications/receipt';
-
-// --- Config ---
-const CHANNEL_ID = 'tp-spike-channel';
+import notifee, { EventType, Notification } from 'react-native-notify-kit';
+import { CHANNELS } from '../../notifications/channels';
+import { ensureReceiptChannel, postBatchNotification } from '../../notifications/receipt';
 
 // --- Permission ---
 import { PermissionsAndroid, Platform } from 'react-native';
@@ -32,22 +26,14 @@ async function requestNotificationPermission(): Promise<boolean> {
 }
 
 // --- Notification helpers ---
-async function ensureChannel(): Promise<void> {
-  await notifee.createChannel({
-    id: CHANNEL_ID,
-    name: 'Track Pay Spike',
-    importance: AndroidImportance.HIGH,
-  });
-}
-
 async function notifyBegin(count: number): Promise<void> {
   try {
-    await ensureChannel();
+    await ensureReceiptChannel();
     await notifee.displayNotification({
       id: 'scan-begin',
       title: 'Scanning receipts…',
       body: `${count} receipts pending`,
-      android: { channelId: CHANNEL_ID },
+      android: { channelId: CHANNELS.receipt.id },
     });
   } catch (e) {
     // Notification permission not granted – continue silently.
@@ -57,16 +43,25 @@ async function notifyBegin(count: number): Promise<void> {
 
 async function notifyComplete(scanned: number, total: number): Promise<void> {
   try {
-    await ensureChannel();
+    await ensureReceiptChannel();
     await notifee.displayNotification({
       id: 'scan-complete',
       title: 'Scan complete',
       body: `${scanned} of ${total} scanned`,
-      android: { channelId: CHANNEL_ID },
+      android: { channelId: CHANNELS.receipt.id },
     });
   } catch (e) {
     // Notification permission not granted – continue silently.
     console.log('[scanEngine] notifyComplete suppressed', e);
+  }
+}
+
+async function cancelScanProgress(): Promise<void> {
+  try {
+    await notifee.cancelNotification('scan-begin');
+    await notifee.cancelNotification('scan-complete');
+  } catch {
+    // Best effort: never block a scan because a notice could not be cleared.
   }
 }
 
@@ -128,6 +123,7 @@ export async function startBatch(
   onProgress?.(unscanned.length, unscanned.length);
 
   await notifyComplete(scanned, unscanned.length);
+  await cancelScanProgress();
 
   if (scanned > 0) {
     try {
@@ -150,4 +146,5 @@ export async function scanOne(
   await processItem(item);
   onProgress?.(1, 1);
   await notifyComplete(1, 1);
+  await cancelScanProgress();
 }

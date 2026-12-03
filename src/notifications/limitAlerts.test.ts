@@ -93,16 +93,15 @@ describe('postLimitAlert', () => {
   });
 
   it('includes the spent amount and limit in the body', async () => {
-    await postLimitAlert(80, 150000);
+    await postLimitAlert(80, 150000, new Date(2026, 10, 15));
 
     expect(postedBodies()).toContain('₹1,200 of ₹1,500 spent in November.');
   });
 
   it('uses October when the payment is in October', async () => {
-    // postLimitAlert takes the month from `now`, so pass November by default;
-    // this test just confirms the body references a month name.
-    await postLimitAlert(80, 150000);
-    expect(postedBodies()[0]).toMatch(/spent in \w+/);
+    await postLimitAlert(80, 150000, new Date(2026, 9, 15));
+
+    expect(postedBodies()).toContain('₹1,200 of ₹1,500 spent in October.');
   });
 
   it('does not post duplicate notifications for the same threshold when called twice', async () => {

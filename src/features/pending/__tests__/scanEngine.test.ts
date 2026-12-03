@@ -20,6 +20,7 @@ jest.mock('../../../domain/receipt/extractFromLines', () => ({
 }));
 
 jest.mock('../../../notifications/receipt', () => ({
+  ensureReceiptChannel: jest.fn().mockResolvedValue(undefined),
   postBatchNotification: jest.fn().mockResolvedValue(undefined),
 }));
 
@@ -27,11 +28,12 @@ jest.mock('react-native-notify-kit', () => {
   const mockNotifee = {
     createChannel: jest.fn().mockResolvedValue(undefined),
     displayNotification: jest.fn().mockResolvedValue(undefined),
+    cancelNotification: jest.fn().mockResolvedValue(undefined),
   };
   return {
     __esModule: true,
     default: mockNotifee,
-    AndroidImportance: { HIGH: 4 },
+    AndroidImportance: { DEFAULT: 3, HIGH: 4 },
     EventType: {},
     Notification: {},
   };
@@ -42,6 +44,7 @@ const mockUpdateOne = updateOne as jest.Mock;
 const mockRecognize = recognizeImageWithMeta as jest.Mock;
 const mockExtract = extractFromLines as jest.Mock;
 const mockPostBatch = postBatchNotification as jest.Mock;
+const mockNotifee = jest.requireMock('react-native-notify-kit').default;
 
 describe('scanEngine', () => {
   beforeEach(() => {
@@ -90,6 +93,19 @@ describe('scanEngine', () => {
     expect(mockPostBatch).toHaveBeenCalledWith(2);
   });
 
+  it('startBatch: dismisses the scan progress notices and keeps one batch notice', async () => {
+    mockLoadAll.mockResolvedValueOnce(mockUnscanned).mockResolvedValue(mockScanned);
+    mockRecognize.mockResolvedValue(mockOcrResult);
+    mockExtract.mockReturnValue(mockSuccessResult);
+
+    await startBatch();
+
+    expect(mockNotifee.cancelNotification).toHaveBeenCalledWith('scan-begin');
+    expect(mockNotifee.cancelNotification).toHaveBeenCalledWith('scan-complete');
+    expect(mockPostBatch).toHaveBeenCalledTimes(1);
+    expect(mockPostBatch).toHaveBeenCalledWith(2);
+  });
+
   it('startBatch: refusal path → sets error with refusal reason', async () => {
     mockLoadAll.mockResolvedValue([mockUnscanned[0]]);
     mockRecognize.mockResolvedValue(mockOcrResult);
@@ -118,6 +134,17 @@ describe('scanEngine', () => {
 
     expect(mockUpdateOne).toHaveBeenCalledWith('1', expect.objectContaining({ status: 'scanning' }));
     expect(mockUpdateOne).toHaveBeenCalledWith('1', expect.objectContaining({ status: 'scanned', scanResult: expect.any(Object) }));
+  });
+
+  it('scanOne: dismisses the scan progress notices when the single scan ends', async () => {
+    mockLoadAll.mockResolvedValue(mockUnscanned);
+    mockRecognize.mockResolvedValue(mockOcrResult);
+    mockExtract.mockReturnValue(mockSuccessResult);
+
+    await scanOne('1');
+
+    expect(mockNotifee.cancelNotification).toHaveBeenCalledWith('scan-begin');
+    expect(mockNotifee.cancelNotification).toHaveBeenCalledWith('scan-complete');
   });
 
   it('startBatch: persists after each item (mid-scan kill simulation)', async () => {

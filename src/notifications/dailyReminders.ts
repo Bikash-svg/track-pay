@@ -13,11 +13,8 @@
 // can import this file without the native bridge; app/_layout.tsx calls
 // registerDailyReminderHandlers() and scheduleDailyReminders().
 
-import notifee, {
-  AndroidImportance,
-  EventType,
-  TriggerType,
-} from 'react-native-notify-kit';
+import notifee, { EventType, TriggerType } from 'react-native-notify-kit';
+import { CHANNELS } from './channels';
 import { planDailyReminders } from '../domain/notificationPlanner';
 import {
   getReminderTimes,
@@ -29,15 +26,10 @@ import {
 } from '../data/settings';
 import { loadPayments } from '../data/payments';
 
-const CHANNEL_ID = 'tp-daily-reminder-channel';
 const NOTIFICATION_ID_PREFIX = 'daily-reminder-';
 
 export async function ensureDailyReminderChannel(): Promise<void> {
-  await notifee.createChannel({
-    id: CHANNEL_ID,
-    name: 'Daily log reminders',
-    importance: AndroidImportance.DEFAULT,
-  });
+  await notifee.createChannel(CHANNELS.dailyReminder);
 }
 
 function notificationId(time: Date): string {
@@ -99,7 +91,7 @@ export async function scheduleDailyReminders(now: Date = new Date()): Promise<vo
         body: 'Add screenshots or tap No payments',
         data: { originalTime: time.getTime() },
         android: {
-          channelId: CHANNEL_ID,
+          channelId: CHANNELS.dailyReminder.id,
           actions: [
             {
               pressAction: { id: 'add_screenshots', launchActivity: 'default' },
@@ -154,7 +146,7 @@ export async function snoozeReminder(originalTimeMs: number, now: Date = new Dat
       body: 'Add screenshots or tap No payments',
       data: { originalTime: snoozeTime.getTime() },
       android: {
-        channelId: CHANNEL_ID,
+        channelId: CHANNELS.dailyReminder.id,
         actions: [
           {
             pressAction: { id: 'add_screenshots', launchActivity: 'default' },

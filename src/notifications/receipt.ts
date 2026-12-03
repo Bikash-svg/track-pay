@@ -13,12 +13,10 @@
 // reason. Buttons that need the UI (Edit, Enter manually, Review) set
 // launchActivity, so Android opens the app and this handler does nothing.
 
-import notifee, { AndroidImportance, EventType, type Notification } from 'react-native-notify-kit';
+import notifee, { AndroidVisibility, EventType, type Notification } from 'react-native-notify-kit';
+import { CHANNELS } from './channels';
 import { formatMoney } from '../ui/Money';
 import { deletePaymentById, markPaymentReviewed } from '../data/payments';
-
-const CHANNEL_ID = 'tp-receipt-channel';
-const CHANNEL_NAME = 'Receipt confirmations';
 
 const COULD_NOT_READ_ID = 'receipt-could-not-read';
 const ALREADY_ADDED_ID = 'receipt-already-added';
@@ -29,15 +27,13 @@ function receiptNotificationId(paymentId: string): string {
 }
 
 export async function ensureReceiptChannel(): Promise<void> {
-  await notifee.createChannel({
-    id: CHANNEL_ID,
-    name: CHANNEL_NAME,
-    importance: AndroidImportance.HIGH,
-  });
+  await notifee.createChannel(CHANNELS.receipt);
 }
 
-// A payment read from a screenshot. The lock screen stays generic unless the
-// user turned details on (GUARDRAILS §2.5).
+// A payment read from a screenshot. The body always carries the payee and
+// amount so the notification shade is useful when unlocked; with details off
+// the notification is SECRET, so a secure lock screen hides it. With details
+// on it is PUBLIC and the full text shows (GUARDRAILS §2.5).
 export async function postReceiptNotification(
   paymentId: string,
   payeeName: string,
@@ -46,7 +42,7 @@ export async function postReceiptNotification(
 ): Promise<void> {
   await ensureReceiptChannel();
 
-  const body = showDetails ? `${formatMoney(amountPaise)} to ${payeeName}` : 'Payment added from screenshot';
+  const body = `${formatMoney(amountPaise)} to ${payeeName}`;
 
   await notifee.displayNotification({
     id: receiptNotificationId(paymentId),
@@ -54,7 +50,8 @@ export async function postReceiptNotification(
     body,
     data: { paymentId },
     android: {
-      channelId: CHANNEL_ID,
+      channelId: CHANNELS.receipt.id,
+      visibility: showDetails ? AndroidVisibility.PUBLIC : AndroidVisibility.SECRET,
       actions: [
         { pressAction: { id: 'looks_right' }, title: 'Looks right' },
         { pressAction: { id: 'edit', launchActivity: 'default' }, title: 'Edit' },
@@ -73,7 +70,7 @@ export async function postCouldNotReadNotification(): Promise<void> {
     title: "Couldn't read this screenshot",
     body: 'Nothing was saved.',
     android: {
-      channelId: CHANNEL_ID,
+      channelId: CHANNELS.receipt.id,
       actions: [
         { pressAction: { id: 'enter_manually', launchActivity: 'default' }, title: 'Enter manually' },
         { pressAction: { id: 'close' }, title: 'Close' },
@@ -92,7 +89,7 @@ export async function postAlreadyAddedNotification(existingPayee: string): Promi
     title: 'Already added',
     body: 'This payment is already in Track Pay.',
     data: { existingPayee },
-    android: { channelId: CHANNEL_ID },
+    android: { channelId: CHANNELS.receipt.id },
   };
 
   await notifee.displayNotification(notification);
@@ -107,7 +104,7 @@ export async function postBatchNotification(count: number): Promise<void> {
     title: 'Screenshots read',
     body: `${count} payments added`,
     android: {
-      channelId: CHANNEL_ID,
+      channelId: CHANNELS.receipt.id,
       actions: [
         { pressAction: { id: 'review', launchActivity: 'default' }, title: 'Review' },
         { pressAction: { id: 'done' }, title: 'Done' },
@@ -134,6 +131,11 @@ export async function handleReceiptAction(actionId: string | undefined, paymentI
 
   if (actionId === 'close') {
     await notifee.cancelNotification(COULD_NOT_READ_ID);
+    return;
+  }
+
+  if (actionId === 'done') {
+    await notifee.cancelNotification(BATCH_ID);
   }
 }
 

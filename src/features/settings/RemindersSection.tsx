@@ -300,6 +300,10 @@ export function RemindersSection() {
               <Button onPress={handleOpenBatterySettings} accessibilityLabel={copy.batterySettings}>
                 {copy.batterySettings}
               </Button>
+              <Text variant="muted" style={{ marginBottom: 8 }}>
+                Android lets you block any notification channel in system settings. The app cannot
+                prevent that.
+              </Text>
             </View>
           )}
         </View>

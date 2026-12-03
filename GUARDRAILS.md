@@ -16,7 +16,7 @@ Rules the product and the code must not break. If a change conflicts with one of
 2. **No network use.** No analytics, crash reporters, ads or remote config. Data never leaves the phone unless the user exports it. The INTERNET permission is stripped from the manifest (Path B, decided 2026-10-22). ML Kit runs with the bundled model, so reading a screenshot works in airplane mode.
 3. **Never ask for, read or store a UPI PIN, card number, bank password or OTP.** Payments happen only inside the user's UPI app.
 4. **Logs contain no payee names, VPAs, amounts or labels.**
-5. **Lock-screen notifications:** default to a generic line such as "Payment added from screenshot", without amount or payee, with an option to show details.
+5. **Lock-screen notifications:** when "Show details on lock screen" is off, the receipt notification is hidden on a secure lock screen (AndroidVisibility.SECRET); when on, the payee and amount are shown (AndroidVisibility.PUBLIC). On a lock screen without a secure lock, Android may still show the full notification.
 6. **Exports carry a warning** that the file contains private financial data and is not encrypted, unless encryption is added.
 7. **Screenshots are never stored.** The image is read once and any cached copy is deleted straight after. Only the extracted fields are kept.
 8. **OCR text and parsed fields are never logged.**

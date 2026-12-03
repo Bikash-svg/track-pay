@@ -32,6 +32,7 @@ import {
   registerBackupReminderHandlers,
   scheduleBackupReminder,
 } from '../src/notifications/backupReminder';
+import { ensureAllChannels } from '../src/notifications/channels';
 import { getOcrService } from '../src/ocr/paddleOcr';
 import { sweepInterrupted } from '../src/data/pendingItems';
 
@@ -52,6 +53,9 @@ registerLimitAlertHandlers();
 // Backup reminders (1st of month at 10:00) must also work with the app
 // swiped away, so the handler is registered here as well.
 registerBackupReminderHandlers();
+
+// Create all four notification channels on app boot.
+void ensureAllChannels().catch(() => {});
 
 function ShareIntentWatcher() {
   const router = useRouter();

@@ -126,7 +126,8 @@ describe('settings store', () => {
   });
 
   it('limitAlertsFired round-trips', async () => {
-    const value: LimitAlertsFired = { month: 11, eighty: true, hundred: false };
+    const month = new Date().getMonth() + 1;
+    const value: LimitAlertsFired = { month, eighty: true, hundred: false };
     await setLimitAlertsFired(value);
     expect(await getLimitAlertsFired()).toEqual(value);
   });
