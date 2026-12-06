@@ -75,6 +75,13 @@ export const copy = {
     deleteReceiptConfirm: 'Delete this receipt?',
     deleteReceiptCancel: 'Cancel',
     deletePaymentConfirm: (payee: string) => `Delete payment to ${payee}?`,
+    deleteSelected: 'Delete selected',
+    cancelSelection: 'Cancel selection',
+    selectAll: 'Select all',
+    deselectAll: 'Deselect all',
+    selectedCount: (n: number) => `${n} selected`,
+    deleteSelectedConfirm: (n: number) =>
+      `Delete ${n} screenshot${n === 1 ? '' : 's'}?`,
     thumbnail: 'Pending receipt',
     loading: 'Loading…',
     empty: 'No pending receipts.',

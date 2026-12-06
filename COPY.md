@@ -93,6 +93,12 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Pending receipt
 - Delete payment to {payee}?
 - Delete
+- Delete selected
+- Cancel selection
+- Select all
+- Deselect all
+- {n} selected
+- Delete {n} screenshot{s}?
 
 ## Analytics (title "Analytics", month picker "{Month} ▾")
 

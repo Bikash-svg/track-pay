@@ -3,7 +3,7 @@ import { PermissionsAndroid, Platform, Alert, View, Pressable, Image, ToastAndro
 import { useFocusEffect, router } from 'expo-router';
 import { Screen, Text, Button, Chip, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
-import { loadAll, type PendingItem } from '../../data/pendingItems';
+import { loadAll, removeOne, type PendingItem } from '../../data/pendingItems';
 import { badgeLabel } from './badgeLabel';
 import { startBatch } from './scanEngine';
 
@@ -32,6 +32,8 @@ export function PendingGrid() {
   const { tokens } = useTheme();
   const [scanning, setScanning] = useState(false);
   const [progress, setProgress] = useState({ current: 0, total: 0 });
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
   const reload = useCallback(() => {
     let cancelled = false;
@@ -61,6 +63,8 @@ export function PendingGrid() {
   };
 
   const hasUnscanned = items?.some((i) => i.status === 'unscanned') || false;
+  const allSelected =
+    !!items && items.length > 0 && items.every((i) => selectedIds.includes(i.id));
 
   const handleStartScan = async () => {
     setScanning(true);
@@ -86,6 +90,57 @@ export function PendingGrid() {
     }
   };
 
+  const enterSelection = (id: string) => {
+    if (scanning) return;
+    setSelecting(true);
+    setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const handleCancelSelection = () => {
+    setSelecting(false);
+    setSelectedIds([]);
+  };
+
+  const handleToggleSelectAll = () => {
+    if (scanning || !items) return;
+    setSelectedIds(allSelected ? [] : items.map((i) => i.id));
+  };
+
+  const handleDeleteSelected = () => {
+    if (selectedIds.length === 0 || scanning) return;
+    const ids = [...selectedIds];
+    Alert.alert(
+      copy.pending.deleteSelectedConfirm(ids.length),
+      undefined,
+      [
+        { text: copy.pending.deleteReceiptCancel, style: 'cancel' },
+        {
+          text: copy.delete,
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              for (const id of ids) {
+                await removeOne(id);
+              }
+              setItems(await loadAll());
+            } catch {
+              ToastAndroid.show('Delete failed', ToastAndroid.SHORT);
+            } finally {
+              setSelecting(false);
+              setSelectedIds([]);
+            }
+          },
+        },
+      ],
+    );
+  };
+
   if (items === null) {
     return (
       <Screen>
@@ -107,19 +162,44 @@ export function PendingGrid() {
 
   return (
     <Screen>
-      <View
-        style={{
-          flexDirection: 'row',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 12,
-        }}
-      >
-        <Text>{copy.pending.count(items.length)}</Text>
-        <Button variant="text" onPress={handleBack}>
-          {copy.pending.back}
-        </Button>
-      </View>
+      {selecting ? (
+        <View style={{ marginBottom: 12 }}>
+          <Text>{copy.pending.selectedCount(selectedIds.length)}</Text>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+            <Button
+              variant="secondary"
+              disabled={scanning}
+              onPress={handleToggleSelectAll}
+            >
+              {allSelected ? copy.pending.deselectAll : copy.pending.selectAll}
+            </Button>
+            <Button variant="secondary" onPress={handleCancelSelection}>
+              {copy.pending.cancelSelection}
+            </Button>
+            <Button
+              variant="danger"
+              disabled={selectedIds.length === 0 || scanning}
+              onPress={handleDeleteSelected}
+            >
+              {copy.pending.deleteSelected}
+            </Button>
+          </View>
+        </View>
+      ) : (
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: 12,
+          }}
+        >
+          <Text>{copy.pending.count(items.length)}</Text>
+          <Button variant="text" onPress={handleBack}>
+            {copy.pending.back}
+          </Button>
+        </View>
+      )}
       <Button disabled={!hasUnscanned || scanning} onPress={handleStartScan}>
         {scanning ? `Scanning ${progress.current}/${progress.total}…` : copy.pending.startScanning}
       </Button>
@@ -141,29 +221,65 @@ export function PendingGrid() {
           marginTop: 16,
         }}
       >
-        {items.map((item) => (
-          <Pressable
-            key={item.id}
-            onPress={() => router.push(`/pending/card/${item.id}`)}
-            accessibilityRole="button"
-            accessibilityLabel={`${badgeLabel(item.status)} — ${copy.pending.thumbnail}`}
-            style={{
-              width: '31.5%',
-              aspectRatio: 1,
-              borderRadius: 8,
-              overflow: 'hidden',
-              backgroundColor: tokens.interactive,
-            }}
-          >
-            <Image
-              source={{ uri: item.imagePath }}
-              style={{ width: '100%', height: '100%' }}
-            />
-            <View style={{ position: 'absolute', bottom: 4, left: 4 }}>
-              <Chip>{badgeLabel(item.status)}</Chip>
-            </View>
-          </Pressable>
-        ))}
+        {items.map((item) => {
+          const isSelected = selecting && selectedIds.includes(item.id);
+          const selectionNumber = selecting
+            ? selectedIds.indexOf(item.id) + 1
+            : 0;
+          return (
+            <Pressable
+              key={item.id}
+              onPress={() => {
+                if (selecting) toggleSelected(item.id);
+                else router.push(`/pending/card/${item.id}`);
+              }}
+              onLongPress={() => enterSelection(item.id)}
+              disabled={scanning}
+              accessibilityRole="button"
+              accessibilityState={{ selected: isSelected }}
+              accessibilityLabel={`${badgeLabel(item.status)} — ${copy.pending.thumbnail}${
+                selectionNumber > 0 ? `, selected ${selectionNumber}` : ''
+              }`}
+              style={{
+                width: '31.5%',
+                aspectRatio: 1,
+                borderRadius: 8,
+                overflow: 'hidden',
+                backgroundColor: tokens.interactive,
+                borderWidth: isSelected ? 2 : 0,
+                borderColor: tokens.primary,
+              }}
+            >
+              <Image
+                source={{ uri: item.imagePath }}
+                style={{ width: '100%', height: '100%' }}
+              />
+              {selectionNumber > 0 && (
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: 4,
+                    right: 4,
+                    minWidth: 20,
+                    height: 20,
+                    borderRadius: 10,
+                    paddingHorizontal: 4,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: tokens.primary,
+                  }}
+                >
+                  <Text style={{ color: tokens.onPrimary, fontWeight: '600' }}>
+                    {selectionNumber}
+                  </Text>
+                </View>
+              )}
+              <View style={{ position: 'absolute', bottom: 4, left: 4 }}>
+                <Chip>{badgeLabel(item.status)}</Chip>
+              </View>
+            </Pressable>
+          );
+        })}
       </View>
     </Screen>
   );

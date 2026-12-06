@@ -1,0 +1,406 @@
+import React from 'react';
+const rtr = require('react-test-renderer');
+const { act, create } = rtr;
+import { Alert } from 'react-native';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ThemeProvider } from '../../../ui/useTheme';
+import { router } from 'expo-router';
+import { PendingGrid } from '../PendingGrid';
+
+const mockLoadAll = jest.fn();
+const mockRemoveOne = jest.fn();
+
+jest.mock('expo-router', () => {
+  const React = require('react');
+  return {
+    router: { push: jest.fn(), back: jest.fn(), canGoBack: () => true, replace: jest.fn() },
+    useFocusEffect: (cb: any) => {
+      React.useEffect(() => cb(), [cb]);
+    },
+  };
+});
+
+jest.mock('../../../data/pendingItems', () => ({
+  loadAll: () => mockLoadAll(),
+  removeOne: (...args: any[]) => mockRemoveOne(...args),
+}));
+
+jest.mock('../scanEngine', () => ({
+  startBatch: jest.fn().mockResolvedValue(undefined),
+}));
+
+const ITEM_1 = {
+  id: '1',
+  imagePath: 'file:///1.jpg',
+  originalName: null,
+  capturedAt: 1,
+  status: 'scanned',
+  scanResult: null,
+  error: null,
+  paymentId: null,
+};
+
+const ITEM_2 = {
+  id: '2',
+  imagePath: 'file:///2.jpg',
+  originalName: null,
+  capturedAt: 2,
+  status: 'unscanned',
+  scanResult: null,
+  error: null,
+  paymentId: null,
+};
+
+const ITEM_3 = {
+  id: '3',
+  imagePath: 'file:///3.jpg',
+  originalName: null,
+  capturedAt: 3,
+  status: 'unscanned',
+  scanResult: null,
+  error: null,
+  paymentId: null,
+};
+
+function wrap(node: React.ReactNode) {
+  return (
+    <SafeAreaProvider
+      initialMetrics={{
+        frame: { x: 0, y: 0, width: 392, height: 844 },
+        insets: { top: 24, right: 0, bottom: 0, left: 0 },
+      }}
+    >
+      <ThemeProvider>{node}</ThemeProvider>
+    </SafeAreaProvider>
+  );
+}
+
+async function renderGrid() {
+  let root: any;
+  await act(async () => {
+    root = create(wrap(<PendingGrid />));
+  });
+  return root;
+}
+
+function textOf(node: any): string {
+  const parts: string[] = [];
+  const walk = (value: any) => {
+    if (value == null || typeof value === 'boolean') return;
+    if (typeof value === 'string' || typeof value === 'number') {
+      parts.push(String(value));
+      return;
+    }
+    if (Array.isArray(value)) {
+      value.forEach(walk);
+      return;
+    }
+    if (value.props) walk(value.props.children);
+  };
+  walk(node.props?.children);
+  return parts.join('');
+}
+
+function allText(root: any): string {
+  return root.root
+    .findAll(
+      (node: any) => typeof node.type === 'string' && node.type === 'Text',
+      { deep: true },
+    )
+    .map((node: any) =>
+      Array.isArray(node.props.children)
+        ? node.props.children.join('')
+        : String(node.props.children ?? ''),
+    )
+    .join(' | ');
+}
+
+function findButton(root: any, label: string) {
+  return root.root.findAll(
+    (node: any) =>
+      typeof node.props?.onPress === 'function' &&
+      node.props?.accessibilityRole === 'button' &&
+      textOf(node) === label,
+    { deep: true },
+  )[0];
+}
+
+function thumbnails(root: any) {
+  return root.root.findAll(
+    (node: any) =>
+      typeof node.props?.onPress === 'function' &&
+      typeof node.props?.onLongPress === 'function',
+    { deep: true },
+  );
+}
+
+function thumbText(thumb: any): string {
+  return thumb
+    .findAll(
+      (node: any) => typeof node.type === 'string' && node.type === 'Text',
+      { deep: true },
+    )
+    .map((node: any) =>
+      Array.isArray(node.props.children)
+        ? node.props.children.join('')
+        : String(node.props.children ?? ''),
+    )
+    .join('|');
+}
+
+// The selection badge is the only numeric Text inside a thumbnail; the status
+// Chip is a string.
+function badgeOf(thumb: any): number | null {
+  const nodes = thumb.findAll(
+    (node: any) =>
+      typeof node.type === 'string' &&
+      node.type === 'Text' &&
+      typeof node.props.children === 'number',
+    { deep: true },
+  );
+  return nodes.length > 0 ? nodes[0].props.children : null;
+}
+
+function buttonNode(root: any, label: string) {
+  return root.root.findAll(
+    (node: any) =>
+      node.props?.accessibilityRole === 'button' && textOf(node) === label,
+    { deep: true },
+  )[0];
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  mockLoadAll.mockReset();
+  mockRemoveOne.mockReset();
+  mockLoadAll.mockResolvedValue([ITEM_1, ITEM_2]);
+  mockRemoveOne.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+describe('PendingGrid multi-select', () => {
+  it('normal tap routes to the card', async () => {
+    const root = await renderGrid();
+
+    act(() => {
+      thumbnails(root)[0].props.onPress();
+    });
+
+    expect(router.push).toHaveBeenCalledWith('/pending/card/1');
+  });
+
+  it('long press enters selection mode and selects the thumbnail', async () => {
+    const root = await renderGrid();
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+
+    const text = allText(root);
+    expect(text).toContain('1 selected');
+    expect(findButton(root, 'Delete selected')).toBeTruthy();
+    expect(findButton(root, 'Cancel selection')).toBeTruthy();
+    expect(thumbnails(root)[0].props.accessibilityState.selected).toBe(true);
+  });
+
+  it('tapping a thumbnail while selecting toggles it without routing', async () => {
+    const root = await renderGrid();
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+    act(() => {
+      thumbnails(root)[1].props.onPress();
+    });
+    expect(allText(root)).toContain('2 selected');
+
+    act(() => {
+      thumbnails(root)[1].props.onPress();
+    });
+    expect(allText(root)).toContain('1 selected');
+
+    expect(router.push).not.toHaveBeenCalled();
+  });
+
+  it('deletes the selected screenshots after confirmation and exits selection', async () => {
+    mockLoadAll
+      .mockResolvedValueOnce([ITEM_1, ITEM_2, ITEM_3])
+      .mockResolvedValueOnce([ITEM_3]);
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((() => {}) as any);
+
+    const root = await renderGrid();
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+    act(() => {
+      thumbnails(root)[1].props.onPress();
+    });
+
+    act(() => {
+      findButton(root, 'Delete selected').props.onPress();
+    });
+
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    const [title, message, buttons] = alertSpy.mock.calls[0] as any[];
+    expect(title).toBe('Delete 2 screenshots?');
+    expect(message).toBeUndefined();
+
+    const deleteButton = buttons.find((b: any) => b.text === 'Delete');
+    expect(deleteButton).toBeTruthy();
+    await act(async () => {
+      await deleteButton.onPress();
+    });
+
+    expect(mockRemoveOne).toHaveBeenCalledWith('1');
+    expect(mockRemoveOne).toHaveBeenCalledWith('2');
+    expect(allText(root)).not.toContain('2 selected');
+    expect(findButton(root, 'Cancel selection')).toBeFalsy();
+
+    act(() => {
+      thumbnails(root)[0].props.onPress();
+    });
+    expect(router.push).toHaveBeenCalledWith('/pending/card/3');
+  });
+
+  it('Cancel selection exits without deleting anything', async () => {
+    const root = await renderGrid();
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+
+    act(() => {
+      findButton(root, 'Cancel selection').props.onPress();
+    });
+
+    expect(mockRemoveOne).not.toHaveBeenCalled();
+    expect(allText(root)).not.toContain('1 selected');
+
+    act(() => {
+      thumbnails(root)[0].props.onPress();
+    });
+    expect(router.push).toHaveBeenCalledWith('/pending/card/1');
+  });
+
+  it('numbers selected tiles in selection order and renumbers after deselect', async () => {
+    const root = await renderGrid();
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+    act(() => {
+      thumbnails(root)[1].props.onPress();
+    });
+
+    expect(thumbText(thumbnails(root)[0])).toContain('1');
+    expect(thumbText(thumbnails(root)[1])).toContain('2');
+
+    act(() => {
+      thumbnails(root)[0].props.onPress();
+    });
+
+    expect(thumbText(thumbnails(root)[0])).not.toContain('1');
+    expect(thumbText(thumbnails(root)[1])).toContain('1');
+    expect(thumbText(thumbnails(root)[1])).not.toContain('2');
+  });
+
+  it('deletes selected screenshots one at a time (no concurrent writes)', async () => {    let active = 0;
+    let maxActive = 0;
+    const deferred: Array<() => void> = [];
+    mockRemoveOne.mockImplementation(
+      () =>
+        new Promise<void>((resolve) => {
+          active += 1;
+          maxActive = Math.max(maxActive, active);
+          deferred.push(() => {
+            active -= 1;
+            resolve();
+          });
+        }),
+    );
+    jest.spyOn(Alert, 'alert').mockImplementation((() => {}) as any);
+
+    const root = await renderGrid();
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+    act(() => {
+      thumbnails(root)[1].props.onPress();
+    });
+    act(() => {
+      findButton(root, 'Delete selected').props.onPress();
+    });
+    const buttons = (Alert.alert as jest.Mock).mock.calls[0][2] as any[];
+    const deleteButton = buttons.find((b: any) => b.text === 'Delete');
+
+    let deletePromise: Promise<void>;
+    await act(async () => {
+      deletePromise = deleteButton.onPress();
+      await Promise.resolve();
+    });
+
+    expect(mockRemoveOne).toHaveBeenCalledTimes(1);
+    expect(mockRemoveOne).toHaveBeenCalledWith('1');
+    expect(maxActive).toBe(1);
+
+    await act(async () => {
+      deferred[0]();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(mockRemoveOne).toHaveBeenCalledTimes(2);
+    expect(mockRemoveOne).toHaveBeenCalledWith('2');
+    expect(maxActive).toBe(1);
+
+    await act(async () => {
+      deferred[1]();
+      await deletePromise;
+    });
+  });
+
+  it('Select all selects every tile with numbered badges in grid order', async () => {
+    mockLoadAll.mockResolvedValue([ITEM_1, ITEM_2, ITEM_3]);
+    const root = await renderGrid();
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+    act(() => {
+      findButton(root, 'Select all').props.onPress();
+    });
+
+    expect(allText(root)).toContain('3 selected');
+    expect(badgeOf(thumbnails(root)[0])).toBe(1);
+    expect(badgeOf(thumbnails(root)[1])).toBe(2);
+    expect(badgeOf(thumbnails(root)[2])).toBe(3);
+    expect(findButton(root, 'Deselect all')).toBeTruthy();
+    expect(findButton(root, 'Select all')).toBeFalsy();
+    expect(findButton(root, 'Delete selected')).toBeTruthy();
+  });
+
+  it('Deselect all clears every selection and disables Delete selected', async () => {
+    mockLoadAll.mockResolvedValue([ITEM_1, ITEM_2, ITEM_3]);
+    const root = await renderGrid();
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+    act(() => {
+      findButton(root, 'Select all').props.onPress();
+    });
+    act(() => {
+      findButton(root, 'Deselect all').props.onPress();
+    });
+
+    expect(allText(root)).toContain('0 selected');
+    expect(badgeOf(thumbnails(root)[0])).toBeNull();
+    expect(badgeOf(thumbnails(root)[1])).toBeNull();
+    expect(badgeOf(thumbnails(root)[2])).toBeNull();
+    expect(findButton(root, 'Select all')).toBeTruthy();
+    expect(findButton(root, 'Deselect all')).toBeFalsy();
+    expect(buttonNode(root, 'Delete selected').props.onPress).toBeUndefined();
+  });
+});
