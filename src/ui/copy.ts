@@ -79,6 +79,7 @@ export const copy = {
     cancelSelection: 'Cancel selection',
     selectAll: 'Select all',
     deselectAll: 'Deselect all',
+    scanSelected: 'Scan selected',
     selectedCount: (n: number) => `${n} selected`,
     deleteSelectedConfirm: (n: number) =>
       `Delete ${n} screenshot${n === 1 ? '' : 's'}?`,

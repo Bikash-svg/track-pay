@@ -104,25 +104,22 @@ async function processItem(item: PendingItem): Promise<void> {
 }
 
 // --- Public API ---
-export async function startBatch(
+async function runScans(
+  targets: PendingItem[],
   onProgress?: (current: number, total: number) => void,
 ): Promise<void> {
-  const items = await loadAll();
-  const unscanned = items.filter((i) => i.status === 'unscanned');
-  if (unscanned.length === 0) return;
-
-  await notifyBegin(unscanned.length);
+  await notifyBegin(targets.length);
 
   let scanned = 0;
-  for (let i = 0; i < unscanned.length; i++) {
-    onProgress?.(i, unscanned.length);
-    await processItem(unscanned[i]);
-    const updated = (await loadAll()).find((x) => x.id === unscanned[i].id);
+  for (let i = 0; i < targets.length; i++) {
+    onProgress?.(i, targets.length);
+    await processItem(targets[i]);
+    const updated = (await loadAll()).find((x) => x.id === targets[i].id);
     if (updated?.status === 'scanned') scanned++;
   }
-  onProgress?.(unscanned.length, unscanned.length);
+  onProgress?.(targets.length, targets.length);
 
-  await notifyComplete(scanned, unscanned.length);
+  await notifyComplete(scanned, targets.length);
   await cancelScanProgress();
 
   if (scanned > 0) {
@@ -132,6 +129,35 @@ export async function startBatch(
       // Notification permission not granted – continue silently.
     }
   }
+}
+
+export async function startBatch(
+  onProgress?: (current: number, total: number) => void,
+): Promise<void> {
+  const items = await loadAll();
+  const unscanned = items.filter((i) => i.status === 'unscanned');
+  if (unscanned.length === 0) return;
+
+  await runScans(unscanned, onProgress);
+}
+
+export async function scanIds(
+  ids: string[],
+  onProgress?: (current: number, total: number) => void,
+): Promise<void> {
+  const items = await loadAll();
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const seen = new Set<string>();
+  const targets: PendingItem[] = [];
+  for (const id of ids) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const item = byId.get(id);
+    if (item && item.status === 'unscanned') targets.push(item);
+  }
+  if (targets.length === 0) return;
+
+  await runScans(targets, onProgress);
 }
 
 export async function scanOne(

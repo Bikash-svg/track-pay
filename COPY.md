@@ -97,6 +97,7 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Cancel selection
 - Select all
 - Deselect all
+- Scan selected
 - {n} selected
 - Delete {n} screenshot{s}?
 

@@ -3,7 +3,7 @@ import { loadAll, updateOne } from '../../../data/pendingItems';
 import { recognizeImageWithMeta } from '../../../ocr/paddleOcr';
 import { extractFromLines } from '../../../domain/receipt/extractFromLines';
 import { postBatchNotification } from '../../../notifications/receipt';
-import { startBatch, scanOne } from '../scanEngine';
+import { startBatch, scanOne, scanIds } from '../scanEngine';
 
 // Hoisted mocks - MUST be at top level
 jest.mock('../../../data/pendingItems', () => ({
@@ -159,5 +159,85 @@ describe('scanEngine', () => {
     expect(calls[1][1]).toEqual(expect.objectContaining({ status: 'scanned' }));
     expect(calls[2][1]).toEqual(expect.objectContaining({ status: 'scanning' }));
     expect(calls[3][1]).toEqual(expect.objectContaining({ status: 'scanned' }));
+  });
+
+  it('scanIds: scans only the selected unscanned rows, in id order', async () => {
+    const rows: PendingItem[] = [
+      { ...mockUnscanned[0], id: '1' },
+      { ...mockUnscanned[1], id: '2' },
+      { ...mockUnscanned[1], id: '3' },
+    ];
+    const scannedRows: PendingItem[] = rows.map((row) => ({
+      ...row,
+      status: 'scanned',
+      scanResult: mockSuccessResult as any,
+    }));
+    mockLoadAll.mockResolvedValueOnce(rows).mockResolvedValue(scannedRows);
+    mockRecognize.mockResolvedValue(mockOcrResult);
+    mockExtract.mockReturnValue(mockSuccessResult);
+    const progress: Array<[number, number]> = [];
+
+    await scanIds(['1', '3'], (current, total) => progress.push([current, total]));
+
+    expect(mockUpdateOne).toHaveBeenCalledTimes(4);
+    expect(mockUpdateOne.mock.calls.map((call) => call[0])).toEqual([
+      '1',
+      '1',
+      '3',
+      '3',
+    ]);
+    expect(progress).toEqual([
+      [0, 2],
+      [1, 2],
+      [2, 2],
+    ]);
+    expect(mockPostBatch).toHaveBeenCalledTimes(1);
+    expect(mockPostBatch).toHaveBeenCalledWith(2);
+    expect(mockNotifee.cancelNotification).toHaveBeenCalledWith('scan-begin');
+    expect(mockNotifee.cancelNotification).toHaveBeenCalledWith('scan-complete');
+  });
+
+  it('scanIds: ignores selected rows that are scanned, error or verified', async () => {
+    const rows: PendingItem[] = [
+      { ...mockUnscanned[0], id: '1', status: 'unscanned' },
+      { ...mockUnscanned[1], id: '2', status: 'scanned' },
+      { ...mockUnscanned[1], id: '3', status: 'error' },
+      { ...mockUnscanned[1], id: '4', status: 'verified' },
+    ];
+    mockLoadAll.mockResolvedValueOnce(rows).mockResolvedValue([
+      { ...rows[0], status: 'scanned', scanResult: mockSuccessResult as any },
+      rows[1],
+      rows[2],
+      rows[3],
+    ]);
+    mockRecognize.mockResolvedValue(mockOcrResult);
+    mockExtract.mockReturnValue(mockSuccessResult);
+    const progress: Array<[number, number]> = [];
+
+    await scanIds(['1', '2', '3', '4'], (current, total) =>
+      progress.push([current, total]),
+    );
+
+    expect(mockUpdateOne).toHaveBeenCalledTimes(2);
+    expect(mockUpdateOne.mock.calls.every((call) => call[0] === '1')).toBe(true);
+    expect(progress).toEqual([
+      [0, 1],
+      [1, 1],
+    ]);
+    expect(mockPostBatch).toHaveBeenCalledWith(1);
+  });
+
+  it('scanIds: posts nothing when no selected row is unscanned', async () => {
+    const rows: PendingItem[] = [
+      { ...mockUnscanned[0], id: '2', status: 'scanned' },
+    ];
+    mockLoadAll.mockResolvedValue(rows);
+
+    await scanIds(['2']);
+
+    expect(mockUpdateOne).not.toHaveBeenCalled();
+    expect(mockPostBatch).not.toHaveBeenCalled();
+    expect(mockNotifee.displayNotification).not.toHaveBeenCalled();
+    expect(mockNotifee.cancelNotification).not.toHaveBeenCalled();
   });
 });

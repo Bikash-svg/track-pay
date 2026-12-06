@@ -9,6 +9,7 @@ import { PendingGrid } from '../PendingGrid';
 
 const mockLoadAll = jest.fn();
 const mockRemoveOne = jest.fn();
+const mockScanIds = jest.fn();
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -27,6 +28,7 @@ jest.mock('../../../data/pendingItems', () => ({
 
 jest.mock('../scanEngine', () => ({
   startBatch: jest.fn().mockResolvedValue(undefined),
+  scanIds: (...args: any[]) => mockScanIds(...args),
 }));
 
 const ITEM_1 = {
@@ -169,12 +171,68 @@ function buttonNode(root: any, label: string) {
   )[0];
 }
 
+const DATE_OPTIONS = { day: 'numeric', month: 'short', year: 'numeric' } as const;
+
+function formatDate(ts: number): string {
+  return new Date(ts).toLocaleDateString('en-IN', DATE_OPTIONS);
+}
+
+function localTime(
+  year: number,
+  monthIndex: number,
+  day: number,
+  hours = 12,
+  minutes = 0,
+): number {
+  return new Date(year, monthIndex, day, hours, minutes).getTime();
+}
+
+// Walk up from a thumbnail to the nearest ancestor that holds exactly one date
+// header; that ancestor is the group the thumbnail was rendered under.
+function headerForThumb(thumb: any, dates: string[]): string | null {
+  let node = thumb;
+  while (node) {
+    const found = node.findAll(
+      (n: any) =>
+        typeof n.type === 'string' &&
+        n.type === 'Text' &&
+        typeof n.props.children === 'string' &&
+        dates.includes(n.props.children),
+      { deep: true },
+    );
+    if (found.length === 1) return found[0].props.children;
+    if (found.length > 1) return null;
+    node = node.parent;
+  }
+  return null;
+}
+
+// The progress bar is the only View with height 4 and a percentage width.
+function progressBar(root: any) {
+  return root.root.findAll(
+    (node: any) => {
+      const style = node.props?.style;
+      const styles = Array.isArray(style) ? style : [style];
+      return styles.some(
+        (entry: any) =>
+          entry &&
+          entry.height === 4 &&
+          typeof entry.width === 'string' &&
+          entry.width.endsWith('%'),
+      );
+    },
+    { deep: true },
+  )[0];
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockLoadAll.mockReset();
   mockRemoveOne.mockReset();
+  mockScanIds.mockReset();
   mockLoadAll.mockResolvedValue([ITEM_1, ITEM_2]);
   mockRemoveOne.mockResolvedValue(undefined);
+  mockScanIds.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -402,5 +460,162 @@ describe('PendingGrid multi-select', () => {
     expect(findButton(root, 'Select all')).toBeTruthy();
     expect(findButton(root, 'Deselect all')).toBeFalsy();
     expect(buttonNode(root, 'Delete selected').props.onPress).toBeUndefined();
+  });
+
+  it('renders one date header per captured day, newest first, with thumbnails underneath', async () => {
+    const newer = { ...ITEM_1, id: 'new', capturedAt: localTime(2026, 11, 3) };
+    const older = { ...ITEM_2, id: 'old', capturedAt: localTime(2026, 11, 1) };
+    mockLoadAll.mockResolvedValue([older, newer]);
+
+    const root = await renderGrid();
+
+    const newerHeader = formatDate(newer.capturedAt);
+    const olderHeader = formatDate(older.capturedAt);
+    const text = allText(root);
+    expect(text).toContain(newerHeader);
+    expect(text).toContain(olderHeader);
+    expect(text.indexOf(newerHeader)).toBeLessThan(text.indexOf(olderHeader));
+
+    expect(thumbnails(root)).toHaveLength(2);
+    expect(headerForThumb(thumbnails(root)[0], [newerHeader, olderHeader])).toBe(
+      newerHeader,
+    );
+    expect(headerForThumb(thumbnails(root)[1], [newerHeader, olderHeader])).toBe(
+      olderHeader,
+    );
+  });
+
+  it('selects and deletes across date groups', async () => {
+    const newer = { ...ITEM_1, id: 'new', capturedAt: localTime(2026, 11, 3) };
+    const older = { ...ITEM_2, id: 'old', capturedAt: localTime(2026, 11, 1) };
+    mockLoadAll.mockResolvedValue([older, newer]);
+    jest.spyOn(Alert, 'alert').mockImplementation((() => {}) as any);
+
+    const root = await renderGrid();
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+    act(() => {
+      thumbnails(root)[1].props.onPress();
+    });
+
+    expect(allText(root)).toContain('2 selected');
+    expect(badgeOf(thumbnails(root)[0])).toBe(1);
+    expect(badgeOf(thumbnails(root)[1])).toBe(2);
+
+    act(() => {
+      findButton(root, 'Delete selected').props.onPress();
+    });
+    const buttons = (Alert.alert as jest.Mock).mock.calls[0][2] as any[];
+    const deleteButton = buttons.find((b: any) => b.text === 'Delete');
+    await act(async () => {
+      await deleteButton.onPress();
+    });
+
+    expect(mockRemoveOne).toHaveBeenNthCalledWith(1, 'new');
+    expect(mockRemoveOne).toHaveBeenNthCalledWith(2, 'old');
+  });
+
+  it('Scan selected is disabled until a selected row is unscanned', async () => {
+    const root = await renderGrid();
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+
+    expect(buttonNode(root, 'Scan selected')).toBeTruthy();
+    expect(buttonNode(root, 'Scan selected').props.onPress).toBeUndefined();
+
+    act(() => {
+      thumbnails(root)[1].props.onPress();
+    });
+
+    expect(buttonNode(root, 'Scan selected').props.onPress).toEqual(
+      expect.any(Function),
+    );
+  });
+
+  it('Scan selected scans only the eligible ids, then exits selection and reloads', async () => {
+    const root = await renderGrid();
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+    act(() => {
+      thumbnails(root)[1].props.onPress();
+    });
+    await act(async () => {
+      await buttonNode(root, 'Scan selected').props.onPress();
+    });
+
+    expect(mockScanIds).toHaveBeenCalledTimes(1);
+    expect(mockScanIds).toHaveBeenCalledWith(['2'], expect.any(Function));
+    expect(allText(root)).not.toContain('2 selected');
+    expect(findButton(root, 'Cancel selection')).toBeFalsy();
+    expect(allText(root)).toContain(formatDate(ITEM_1.capturedAt));
+    expect(thumbnails(root)).toHaveLength(2);
+  });
+
+  it('hides Start scanning while selecting and shows Scan selected instead', async () => {
+    const root = await renderGrid();
+
+    expect(findButton(root, 'Start scanning')).toBeTruthy();
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+
+    expect(findButton(root, 'Start scanning')).toBeFalsy();
+    expect(buttonNode(root, 'Scan selected')).toBeTruthy();
+  });
+
+  it('brings Start scanning back after Cancel selection', async () => {
+    const root = await renderGrid();
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+    act(() => {
+      findButton(root, 'Cancel selection').props.onPress();
+    });
+
+    expect(findButton(root, 'Start scanning')).toBeTruthy();
+  });
+
+  it('keeps the progress bar visible during a Scan-selected run', async () => {
+    let resolveScan: () => void = () => {};
+    mockScanIds.mockImplementation(
+      (_ids: string[], onProgress: (current: number, total: number) => void) =>
+        new Promise<void>((resolve) => {
+          onProgress(1, 2);
+          resolveScan = resolve;
+        }),
+    );
+
+    const root = await renderGrid();
+    act(() => {
+      thumbnails(root)[1].props.onLongPress();
+    });
+    await act(async () => {
+      buttonNode(root, 'Scan selected').props.onPress();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(buttonNode(root, 'Cancel selection')).toBeTruthy();
+    expect(findButton(root, 'Start scanning')).toBeFalsy();
+    expect(progressBar(root)).toBeTruthy();
+
+    await act(async () => {
+      resolveScan();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(findButton(root, 'Cancel selection')).toBeFalsy();
+    expect(findButton(root, 'Start scanning')).toBeTruthy();
+    expect(progressBar(root)).toBeFalsy();
   });
 });
