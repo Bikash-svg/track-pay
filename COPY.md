@@ -82,6 +82,8 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - See all screenshots
 - Start scanning
 - All screenshots scanned
+- No screenshots scanned yet.
+- {n} screenshot{s} scanned
 - Not scanned
 - Scanning
 - Ready

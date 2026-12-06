@@ -30,11 +30,32 @@ export function PendingPod() {
 
   useFocusEffect(reload);
 
-  if (items === null || items.length === 0) return null;
+  if (items === null) return null;
 
-  const preview = items.slice(0, MAX_THUMBNAILS);
-  const extra = items.length - preview.length;
-  const hasUnscanned = items.some((i) => i.status === 'unscanned');
+  const unscannedItems = items.filter((i) => i.status === 'unscanned');
+  const hasUnscanned = unscannedItems.length > 0;
+  const scannedCount = items.filter(
+    (i) => i.status === 'scanned' || i.status === 'verified',
+  ).length;
+  if (!hasUnscanned) {
+    return (
+      <Card>
+        <Text variant="muted">
+          {scannedCount === 0
+            ? copy.pending.summaryEmpty
+            : copy.pending.summaryCount(scannedCount)}
+        </Text>
+        <View style={{ marginTop: 8 }}>
+          <Button variant="text" onPress={() => router.push('/pending/verify')}>
+            {copy.pending.verifyPending}
+          </Button>
+        </View>
+      </Card>
+    );
+  }
+
+  const preview = unscannedItems.slice(0, MAX_THUMBNAILS);
+  const extra = unscannedItems.length - preview.length;
 
   async function requestNotificationPermission(): Promise<boolean> {
     if (Platform.OS !== 'android') return true;
@@ -83,7 +104,7 @@ export function PendingPod() {
           marginBottom: 12,
         }}
       >
-        <Text>{copy.pending.count(items.length)}</Text>
+        <Text>{copy.pending.count(unscannedItems.length)}</Text>
         <Button variant="text" onPress={() => router.push('/pending/verify')}>
           {copy.pending.verifyPending}
         </Button>

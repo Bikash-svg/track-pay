@@ -40,6 +40,7 @@ const ITEM = {
 };
 
 const SCANNED_ITEM = { ...ITEM, id: '2', status: 'scanned' };
+const VERIFIED_ITEM = { ...ITEM, id: '3', status: 'verified' };
 
 function wrap(node: React.ReactNode) {
   return (
@@ -90,6 +91,15 @@ function findText(root: any, label: string) {
       node.props.children === label,
     { deep: true },
   )[0];
+}
+
+function thumbnails(root: any) {
+  return root.root.findAll(
+    (node: any) =>
+      typeof node.props?.onPress === 'function' &&
+      node.props?.accessibilityLabel === 'Pending receipt',
+    { deep: true },
+  );
 }
 
 function progressBar(root: any) {
@@ -189,12 +199,13 @@ describe('PendingPod', () => {
     expect(findText(root, 'Scanning 0/2…')).toBeFalsy();
   });
 
-  it('shows the all-scanned placeholder when no row is unscanned', async () => {
+  it('shows the scanned summary instead of the all-scanned placeholder when nothing is unscanned', async () => {
     mockLoadAll.mockResolvedValue([SCANNED_ITEM]);
 
     const root = await renderPod();
 
-    expect(findText(root, 'All screenshots scanned')).toBeTruthy();
+    expect(findText(root, '1 screenshot scanned')).toBeTruthy();
+    expect(findText(root, 'All screenshots scanned')).toBeFalsy();
     expect(findButton(root, 'Start scanning')).toBeFalsy();
   });
 
@@ -203,5 +214,55 @@ describe('PendingPod', () => {
 
     expect(findButton(root, 'Start scanning')).toBeTruthy();
     expect(findText(root, 'All screenshots scanned')).toBeFalsy();
+  });
+
+  it('shows the empty summary and See all button with no pending rows', async () => {
+    mockLoadAll.mockResolvedValue([]);
+
+    const root = await renderPod();
+
+    expect(findText(root, 'No screenshots scanned yet.')).toBeTruthy();
+    expect(findButton(root, 'See all screenshots')).toBeTruthy();
+    expect(findButton(root, 'Start scanning')).toBeFalsy();
+    expect(thumbnails(root)).toHaveLength(0);
+
+    act(() => {
+      findButton(root, 'See all screenshots').props.onPress();
+    });
+    expect(router.push).toHaveBeenCalledWith('/pending/verify');
+  });
+
+  it('summarises scanned and verified rows when nothing is unscanned', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED_ITEM, VERIFIED_ITEM]);
+
+    const root = await renderPod();
+
+    expect(findText(root, '2 screenshots scanned')).toBeTruthy();
+    expect(findButton(root, 'See all screenshots')).toBeTruthy();
+    expect(findButton(root, 'Start scanning')).toBeFalsy();
+    expect(thumbnails(root)).toHaveLength(0);
+  });
+
+  it('shows only unscanned thumbnails and counts them', async () => {
+    mockLoadAll.mockResolvedValue([ITEM, SCANNED_ITEM, VERIFIED_ITEM]);
+
+    const root = await renderPod();
+
+    expect(findText(root, '1 pending receipt')).toBeTruthy();
+    expect(findText(root, '3 pending receipts')).toBeFalsy();
+    expect(thumbnails(root)).toHaveLength(1);
+    expect(findButton(root, 'Start scanning')).toBeTruthy();
+  });
+
+  it('keeps the full pod when an unscanned row exists', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED_ITEM, ITEM]);
+
+    const root = await renderPod();
+
+    expect(findButton(root, 'Start scanning')).toBeTruthy();
+    expect(findText(root, '2 screenshots scanned')).toBeFalsy();
+    expect(findText(root, 'No screenshots scanned yet.')).toBeFalsy();
+    expect(thumbnails(root)).toHaveLength(1);
+    expect(findText(root, '1 pending receipt')).toBeTruthy();
   });
 });

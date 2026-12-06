@@ -65,6 +65,9 @@ export const copy = {
     verifyPending: 'See all screenshots',
     startScanning: 'Start scanning',
     allScanned: 'All screenshots scanned',
+    summaryEmpty: 'No screenshots scanned yet.',
+    summaryCount: (n: number) =>
+      `${n} screenshot${n === 1 ? '' : 's'} scanned`,
     scan: 'Scan',
     verify: 'Verify',
     discard: 'Discard',
