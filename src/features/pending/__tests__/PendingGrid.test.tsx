@@ -4,12 +4,14 @@ const { act, create } = rtr;
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
+import { dark } from '../../../ui/theme';
 import { router } from 'expo-router';
 import { PendingGrid } from '../PendingGrid';
 
 const mockLoadAll = jest.fn();
 const mockRemoveOne = jest.fn();
 const mockScanIds = jest.fn();
+const mockStartBatch = jest.fn();
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -27,7 +29,7 @@ jest.mock('../../../data/pendingItems', () => ({
 }));
 
 jest.mock('../scanEngine', () => ({
-  startBatch: jest.fn().mockResolvedValue(undefined),
+  startBatch: (...args: any[]) => mockStartBatch(...args),
   scanIds: (...args: any[]) => mockScanIds(...args),
 }));
 
@@ -123,6 +125,16 @@ function findButton(root: any, label: string) {
       typeof node.props?.onPress === 'function' &&
       node.props?.accessibilityRole === 'button' &&
       textOf(node) === label,
+    { deep: true },
+  )[0];
+}
+
+function findText(root: any, label: string) {
+  return root.root.findAll(
+    (node: any) =>
+      typeof node.type === 'string' &&
+      node.type === 'Text' &&
+      node.props.children === label,
     { deep: true },
   )[0];
 }
@@ -230,9 +242,11 @@ beforeEach(() => {
   mockLoadAll.mockReset();
   mockRemoveOne.mockReset();
   mockScanIds.mockReset();
+  mockStartBatch.mockReset();
   mockLoadAll.mockResolvedValue([ITEM_1, ITEM_2]);
   mockRemoveOne.mockResolvedValue(undefined);
   mockScanIds.mockResolvedValue(undefined);
+  mockStartBatch.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -617,5 +631,67 @@ describe('PendingGrid multi-select', () => {
     expect(findButton(root, 'Cancel selection')).toBeFalsy();
     expect(findButton(root, 'Start scanning')).toBeTruthy();
     expect(progressBar(root)).toBeFalsy();
+  });
+
+  it('shows scan-all progress as plain full-contrast text while scanning', async () => {
+    let progressCb: ((current: number, total: number) => void) | undefined;
+    let resolveScan: () => void = () => {};
+    mockStartBatch.mockImplementation(
+      (onProgress: (current: number, total: number) => void) =>
+        new Promise<void>((resolve) => {
+          progressCb = onProgress;
+          resolveScan = resolve;
+        }),
+    );
+
+    const root = await renderGrid();
+    await act(async () => {
+      findButton(root, 'Start scanning').props.onPress();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    act(() => {
+      progressCb?.(0, 2);
+    });
+
+    const progressText = findText(root, 'Scanning 0/2…');
+    expect(progressText).toBeTruthy();
+    const styles = Array.isArray(progressText.props.style)
+      ? progressText.props.style
+      : [progressText.props.style];
+    expect(styles.some((entry: any) => entry && entry.color === dark.text)).toBe(
+      true,
+    );
+    expect(styles.some((entry: any) => entry && entry.opacity === 0.4)).toBe(
+      false,
+    );
+    expect(findButton(root, 'Scanning 0/2…')).toBeFalsy();
+    expect(progressBar(root)).toBeTruthy();
+
+    await act(async () => {
+      resolveScan();
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+
+    expect(findButton(root, 'Start scanning')).toBeTruthy();
+    expect(findText(root, 'Scanning 0/2…')).toBeFalsy();
+  });
+
+  it('shows the all-scanned placeholder when no row is unscanned', async () => {
+    mockLoadAll.mockResolvedValue([ITEM_1]);
+
+    const root = await renderGrid();
+
+    expect(findText(root, 'All screenshots scanned')).toBeTruthy();
+    expect(findButton(root, 'Start scanning')).toBeFalsy();
+  });
+
+  it('shows Start scanning and no placeholder while a row is unscanned', async () => {
+    const root = await renderGrid();
+
+    expect(findButton(root, 'Start scanning')).toBeTruthy();
+    expect(findText(root, 'All screenshots scanned')).toBeFalsy();
   });
 });

@@ -248,11 +248,18 @@ export function PendingGrid() {
           </Button>
         </View>
       )}
-      {!selecting && (
-        <Button disabled={!hasUnscanned || scanning} onPress={handleStartScan}>
-          {scanning ? `Scanning ${progress.current}/${progress.total}…` : copy.pending.startScanning}
-        </Button>
-      )}
+      {!selecting &&
+        (scanning ? (
+          <Text {...{ accessibilityLiveRegion: 'polite' }}>
+            {`Scanning ${progress.current}/${progress.total}…`}
+          </Text>
+        ) : !hasUnscanned ? (
+          <Text variant="muted">{copy.pending.allScanned}</Text>
+        ) : (
+          <Button disabled={!hasUnscanned} onPress={handleStartScan}>
+            {copy.pending.startScanning}
+          </Button>
+        ))}
       {scanning && progress.total > 0 && (
         <View style={{ marginTop: 8, height: 4, backgroundColor: tokens.interactive, borderRadius: 2, overflow: 'hidden' }}>
           <View style={{

@@ -62,8 +62,9 @@ export const copy = {
   pending: {
     count: (n: number) =>
       n === 1 ? '1 pending receipt' : `${n} pending receipts`,
-    verifyPending: 'Verify Pending',
+    verifyPending: 'See all screenshots',
     startScanning: 'Start scanning',
+    allScanned: 'All screenshots scanned',
     scan: 'Scan',
     verify: 'Verify',
     discard: 'Discard',

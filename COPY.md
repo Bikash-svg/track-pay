@@ -79,8 +79,9 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 
 - 1 pending receipt
 - {n} pending receipts
-- Verify Pending
+- See all screenshots
 - Start scanning
+- All screenshots scanned
 - Not scanned
 - Scanning
 - Ready
