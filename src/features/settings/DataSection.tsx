@@ -1,11 +1,17 @@
 import { useState, useEffect } from 'react';
-import { Alert, Linking, Platform, View } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
+import DateTimePicker, {
+  type DateTimePickerEvent,
+} from '@react-native-community/datetimepicker';
 import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
+import * as Sharing from 'expo-sharing';
+import * as Print from 'expo-print';
 import { Text, Button, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
 import { usePayments } from '../../data/payments';
 import { setLastExport, getLastExport } from '../../data/settings';
+import { buildStatementHtml } from '../../domain/statementHtml';
 
 const CURRENT_SCHEMA_VERSION = 1;
 
@@ -34,12 +40,40 @@ export interface DataActions {
   readonly handleExportBackup: () => Promise<void>;
   readonly handleImport: () => Promise<void>;
   readonly handlePdfStatement: () => Promise<void>;
+  // Native month picker shared by Settings and the History export dialog.
+  readonly pdfPickerVisible: boolean;
+  readonly onPdfDateChange: (
+    event: DateTimePickerEvent,
+    date?: Date,
+  ) => Promise<void>;
+  readonly onPdfPickerClose: () => void;
+}
+
+export interface PdfMonthPickerProps {
+  readonly visible: boolean;
+  readonly onDateChange: (event: DateTimePickerEvent, date?: Date) => void;
+}
+
+// The one month picker both screens render. It holds no state of its own: the
+// owning useDataActions() instance supplies visibility and the change handler,
+// so History's Export dialog drives the exact same picker as Settings.
+export function PdfMonthPicker({ visible, onDateChange }: PdfMonthPickerProps) {
+  if (!visible) return null;
+  return (
+    <DateTimePicker
+      value={new Date()}
+      mode="date"
+      display="default"
+      onChange={onDateChange}
+    />
+  );
 }
 
 // Hook that encapsulates all data export/import logic. Can be used by
 // both DataSection (Settings) and history.tsx (Export dialog).
 export function useDataActions(): DataActions {
   const { payments, addPayment, deletePayment } = usePayments();
+  const [pdfPickerVisible, setPdfPickerVisible] = useState(false);
 
   const handleExportBackup = async () => {
     Alert.alert(
@@ -59,12 +93,15 @@ export function useDataActions(): DataActions {
             const fileUri = FileSystem.cacheDirectory + 'trackpay-backup.json';
             try {
               await FileSystem.writeAsStringAsync(fileUri, json);
-              if (Platform.OS === 'android') {
-                try {
-                  await Linking.openURL(fileUri);
-                } catch {
-                  // Fallback: file written to cache, sharing not available
-                }
+              // Prefer the native share sheet so the user can send the file
+              // where they want. Only record the export once it succeeded.
+              if (await Sharing.isAvailableAsync()) {
+                await Sharing.shareAsync(fileUri, {
+                  mimeType: 'application/json',
+                  dialogTitle: copy.exportDataWarningTitle,
+                });
+              } else {
+                await Linking.openURL(fileUri);
               }
               await setLastExport(Date.now());
             } catch {
@@ -226,18 +263,58 @@ export function useDataActions(): DataActions {
   };
 
   const handlePdfStatement = async () => {
-    Alert.alert(copy.pdfComingSoonTitle, copy.pdfComingSoonMessage, [
-      { text: copy.close },
-    ]);
+    setPdfPickerVisible(true);
   };
 
-  return { handleExportBackup, handleImport, handlePdfStatement };
+  const onPdfPickerClose = () => {
+    setPdfPickerVisible(false);
+  };
+
+  const onPdfDateChange = async (
+    event: DateTimePickerEvent,
+    date?: Date,
+  ) => {
+    setPdfPickerVisible(false);
+    if (event.type !== 'set' || !date) return;
+
+    const year = date.getFullYear();
+    const month = date.getMonth();
+    try {
+      // EVALS D5: buildStatementHtml uses monthlyTotal, so this total matches
+      // the Analytics screen for the same month.
+      const html = buildStatementHtml(payments, year, month);
+      // printToFileAsync (not printAsync) is the API that yields a PDF file
+      // URI we can hand to the share sheet.
+      const { uri } = await Print.printToFileAsync({ html });
+      if (await Sharing.isAvailableAsync()) {
+        await Sharing.shareAsync(uri, { mimeType: 'application/pdf' });
+      } else {
+        await Linking.openURL(uri);
+      }
+    } catch {
+      Alert.alert(copy.error, copy.exportFailed);
+    }
+  };
+
+  return {
+    handleExportBackup,
+    handleImport,
+    handlePdfStatement,
+    pdfPickerVisible,
+    onPdfDateChange,
+    onPdfPickerClose,
+  };
 }
 
 export function DataSection() {
   const { tokens } = useTheme();
-  const { handleExportBackup, handleImport, handlePdfStatement } =
-    useDataActions();
+  const {
+    handleExportBackup,
+    handleImport,
+    handlePdfStatement,
+    pdfPickerVisible,
+    onPdfDateChange,
+  } = useDataActions();
   const [lastExport, setLastExportState] = useState<number | null>(null);
 
   useEffect(() => {
@@ -266,6 +343,10 @@ export function DataSection() {
       <Button variant="secondary" onPress={handlePdfStatement} accessibilityLabel="PDF statement">
         {copy.monthlyPdfStatement}
       </Button>
+      <PdfMonthPicker
+        visible={pdfPickerVisible}
+        onDateChange={onPdfDateChange}
+      />
       <Text variant="muted" style={{ marginTop: 16 }}>
         {copy.lastExportLabel} {lastExportText}
       </Text>
