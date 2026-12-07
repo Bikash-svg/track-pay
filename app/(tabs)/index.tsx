@@ -179,20 +179,16 @@ export default function HomeScreen() {
             notVerified={!p.reviewed}
             accessibilityLabel={`${p.payeeName}, ${p.category}`}
             onPress={
-              // Done-when "tapping a row opens Edit" is Step 4.8's; dev-gated
-              // no-op today, no onPress in a release build.
-              __DEV__
-                ? () => open({
-                    children: (
-                      <PaymentFormDialog
-                        mode="edit"
-                        initial={p}
-                        onSaved={async (input) => { await updatePayment(p.id, input); close(); }}
-                        onCancel={close}
-                      />
-                    ),
-                  })
-                : undefined
+              () => open({
+                children: (
+                  <PaymentFormDialog
+                    mode="edit"
+                    initial={p}
+                    onSaved={async (input) => { await updatePayment(p.id, input); close(); }}
+                    onCancel={close}
+                  />
+                ),
+              })
             }
           />
         ))

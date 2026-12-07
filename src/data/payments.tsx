@@ -164,6 +164,10 @@ export function PaymentsProvider({
           }),
           ...(updates.source !== undefined && { source: updates.source }),
           ...(updates.reviewed !== undefined && { reviewed: updates.reviewed }),
+          ...(updates.paidAt !== undefined && {
+            paidAt: updates.paidAt instanceof Date ? updates.paidAt.getTime() : updates.paidAt,
+          }),
+          ...(updates.upiRef !== undefined && { upiRef: updates.upiRef }),
         };
         return updatedPayment;
       }

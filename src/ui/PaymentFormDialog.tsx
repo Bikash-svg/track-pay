@@ -139,14 +139,17 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
     
     const parsedDate = parseDateFromInput(dateInput);
     
-    const input = {
+    const input: PaymentInput = {
       amountPaise: validatedAmount.value,
       payeeName: validatedPayee.value,
       label: label || null,
       category,
       createdAt: parsedDate,
-      source: 'manual' as const,
+      source: mode === 'edit' && initial ? initial.source : 'manual',
       reviewed: true,
+      ...(mode === 'edit' && initial
+        ? { paidAt: initial.paidAt ? new Date(initial.paidAt) : null, upiRef: initial.upiRef ?? null }
+        : {}),
     };
     
     await onSaved(input);

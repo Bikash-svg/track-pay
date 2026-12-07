@@ -11,6 +11,7 @@ import { filterPayments } from '../../src/features/history/filterPayments';
 import { ExportChoices } from '../../src/features/history/ExportChoices';
 import { MonthGroup } from '../../src/features/history/MonthGroup';
 import { useDataActions } from '../../src/features/settings/DataSection';
+import { PaymentFormDialog } from '../../src/ui/PaymentFormDialog';
 
 // Parses a plain YYYY-MM-DD field into a local calendar date. An invalid or
 // partial value is ignored (null) rather than throwing, so results update as
@@ -36,8 +37,8 @@ function parseDateInput(value: string, endOfDay: boolean): Date | null {
 }
 
 export default function HistoryScreen() {
-  const { payments } = usePayments();
-  const { open } = useDialog();
+  const { payments, updatePayment } = usePayments();
+  const { open, close } = useDialog();
   const { handleExportBackup, handlePdfStatement } = useDataActions();
   const [query, setQuery] = useState('');
   const [fromText, setFromText] = useState('');
@@ -117,9 +118,16 @@ export default function HistoryScreen() {
           now={now}
           defaultOpen={i === 0}
           totalPaise={totalByMonth.get(`${g.year}-${g.month}`)}
-          onRowPress={() => {
-            /* Row actions are owned by a later history step. */
-          }}
+          onRowPress={(p) => open({
+            children: (
+              <PaymentFormDialog
+                mode="edit"
+                initial={p}
+                onSaved={async (input) => { await updatePayment(p.id, input); close(); }}
+                onCancel={close}
+              />
+            ),
+          })}
         />
       ))}
       <Button variant="secondary" onPress={openExport} style={{ marginTop: 16 }}>

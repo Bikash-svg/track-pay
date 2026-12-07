@@ -196,6 +196,58 @@ describe('payments store (AsyncStorage-backed, Step 4.3)', () => {
     expect(probe.observed[0].amountPaise).toBe(15000);
   });
 
+  it('updatePayment applies paidAt (Date and null) and upiRef (string and null)', async () => {
+    const initialPayment: Payment = {
+      id: 'test-id',
+      amountPaise: 10000,
+      payeeName: 'Test',
+      payeeVpa: null,
+      label: null,
+      category: 'Food',
+      status: 'success',
+      source: 'receipt',
+      reviewed: true,
+      createdAt: 1234567890,
+      paidAt: 1000000000,
+      upiRef: 'UPI-ORIGINAL',
+    };
+    const probe = renderWithSeed([initialPayment]);
+    await act(async () => {
+      await probe.updatePayment('test-id', {
+        paidAt: new Date(2026, 9, 15, 14, 30),
+        upiRef: 'UPI-UPDATED',
+      });
+    });
+    expect(probe.observed[0].paidAt).toBe(new Date(2026, 9, 15, 14, 30).getTime());
+    expect(probe.observed[0].upiRef).toBe('UPI-UPDATED');
+    // Omitted fields stay untouched.
+    expect(probe.observed[0].amountPaise).toBe(10000);
+    expect(probe.observed[0].source).toBe('receipt');
+  });
+
+  it('updatePayment clears paidAt and upiRef when set to null', async () => {
+    const initialPayment: Payment = {
+      id: 'test-id',
+      amountPaise: 10000,
+      payeeName: 'Test',
+      payeeVpa: null,
+      label: null,
+      category: 'Food',
+      status: 'success',
+      source: 'receipt',
+      reviewed: true,
+      createdAt: 1234567890,
+      paidAt: 1000000000,
+      upiRef: 'UPI-ORIGINAL',
+    };
+    const probe = renderWithSeed([initialPayment]);
+    await act(async () => {
+      await probe.updatePayment('test-id', { paidAt: null, upiRef: null });
+    });
+    expect(probe.observed[0].paidAt).toBeNull();
+    expect(probe.observed[0].upiRef).toBeNull();
+  });
+
   it('updatePayment on non-existent id -> no-op', async () => {
     const probe = renderWithSeed([]);
     let updateResult: any;

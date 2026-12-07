@@ -1,0 +1,170 @@
+import React from 'react';
+const rtr = require('react-test-renderer');
+const { act, create } = rtr;
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { ThemeProvider } from '../../../ui/useTheme';
+import { PaymentsProvider, setPaymentsSeed, type Payment } from '../../../data/payments';
+import { DialogProvider } from '../../../ui/DialogProvider';
+import { PendingCountProvider } from '../../../ui/PendingCountProvider';
+import { setStorage } from '../../../data/settings';
+import { router } from 'expo-router';
+import HomeScreen from '../../../../app/(tabs)/index';
+
+// PendingPod pulls in heavy native modules; stub it out.
+jest.mock('../../../features/pending/PendingPod', () => ({
+  PendingPod: () => null,
+}));
+
+// PaymentFormDialog renders for real (wrapped in ThemeProvider); no native
+// modules are needed because the date picker stays closed on mount.
+jest.mock('@react-native-async-storage/async-storage', () =>
+  require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
+);
+
+jest.mock('expo-router', () => ({
+  router: { push: jest.fn() },
+}));
+
+function makePayment(overrides: Partial<Payment> = {}): Payment {
+  return {
+    id: 'p-1',
+    amountPaise: 10000,
+    payeeName: 'Alice',
+    payeeVpa: null,
+    label: null,
+    category: 'Food',
+    status: 'success',
+    source: 'manual',
+    reviewed: true,
+    createdAt: new Date(2026, 9, 5, 10, 0).getTime(),
+    paidAt: null,
+    upiRef: null,
+    ...overrides,
+  };
+}
+
+function render(node: React.ReactNode) {
+  let root: any;
+  act(() => {
+    root = create(
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 392, height: 844 },
+          insets: { top: 24, right: 0, bottom: 0, left: 0 },
+        }}
+      >
+        <ThemeProvider>
+          <PaymentsProvider>
+            <DialogProvider>
+              <PendingCountProvider>{node}</PendingCountProvider>
+            </DialogProvider>
+          </PaymentsProvider>
+        </ThemeProvider>
+      </SafeAreaProvider>,
+    );
+  });
+  return root;
+}
+
+function allText(root: any): string {
+  return root.root
+    .findAll(
+      (node: any) => typeof node.type === 'string' && node.type === 'Text',
+      { deep: true },
+    )
+    .map((node: any) =>
+      Array.isArray(node.props.children)
+        ? node.props.children.join('')
+        : String(node.props.children ?? ''),
+    )
+    .join(' | ');
+}
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  setPaymentsSeed([]);
+  setStorage({
+    getItem: jest.fn().mockResolvedValue(null),
+    setItem: jest.fn().mockResolvedValue(undefined),
+    removeItem: jest.fn().mockResolvedValue(undefined),
+  });
+});
+
+function findTextInput(root: any, accessibilityLabel: string) {
+  return root.root.findAll(
+    (n: any) =>
+      n.props?.accessibilityLabel === accessibilityLabel &&
+      typeof n.props?.onChangeText === 'function' &&
+      n.type?.name === 'TextInput',
+    { deep: true },
+  )[0];
+}
+
+function findSaveButton(root: any) {
+  return root.root.findAll(
+    (node: any) =>
+      node.props?.accessibilityLabel === 'Save changes' &&
+      typeof node.props?.onPress === 'function',
+    { deep: true },
+  )[0];
+}
+
+describe('Home row tap-to-edit', () => {
+  it('tapping a real Recent Payment row opens an edit dialog for that payment', () => {
+    const payments = [makePayment({ id: 'p-1', payeeName: 'Alice', amountPaise: 10000 })];
+    setPaymentsSeed(payments);
+    const root = render(<HomeScreen />);
+
+    const rows = root.root.findAll(
+      (node: any) =>
+        node.props?.accessibilityLabel === 'Alice, Food' &&
+        typeof node.props?.onPress === 'function',
+      { deep: true },
+    );
+    expect(rows.length).toBeGreaterThan(0);
+
+    act(() => {
+      rows[0].props.onPress();
+    });
+
+    // The edit dialog should now be visible with a Save changes button.
+    expect(findSaveButton(root)).toBeTruthy();
+  });
+
+  it('invoking Save updates the payment', async () => {
+    const payments = [makePayment({ id: 'p-1', payeeName: 'Alice', amountPaise: 10000 })];
+    setPaymentsSeed(payments);
+    const root = render(<HomeScreen />);
+
+    const rows = root.root.findAll(
+      (node: any) =>
+        node.props?.accessibilityLabel === 'Alice, Food' &&
+        typeof node.props?.onPress === 'function',
+      { deep: true },
+    );
+    act(() => {
+      rows[0].props.onPress();
+    });
+
+    // Change the amount and payee in the edit form.
+    const amountInput = findTextInput(root, 'Amount');
+    expect(amountInput).toBeTruthy();
+    act(() => {
+      amountInput.props.onChangeText('200.00');
+    });
+    const payeeInput = findTextInput(root, 'To whom');
+    expect(payeeInput).toBeTruthy();
+    act(() => {
+      payeeInput.props.onChangeText('Bob');
+    });
+
+    act(() => {
+      findSaveButton(root).props.onPress();
+    });
+
+    // HomeScreen re-renders with the updated payment.
+    const text = allText(root);
+    expect(text).toContain('Bob');
+    expect(text).toContain('₹200');
+  });
+});
