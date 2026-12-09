@@ -15,6 +15,7 @@ import { WeekdayBars } from '../../src/features/analytics/WeekdayBars';
 import { TopPayees } from '../../src/features/analytics/TopPayees';
 import { MonthlyTrend } from '../../src/features/analytics/MonthlyTrend';
 import { MonthCalendar } from '../../src/features/analytics/MonthCalendar';
+import { LendingSection } from '../../src/features/analytics/LendingSection';
 import { paceSummary } from '../../src/domain/paceSummary';
 
 export default function AnalyticsScreen() {
@@ -33,6 +34,8 @@ export default function AnalyticsScreen() {
     <Screen padTop={false}>
       <Text>Analytics</Text>
       <Text variant="muted">{copy.basedOnPayments}</Text>
+
+      <LendingSection />
 
       <TrajectoryChart payments={payments} limit={null} now={now} />
 

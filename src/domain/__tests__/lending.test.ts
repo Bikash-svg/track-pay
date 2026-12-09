@@ -1,5 +1,10 @@
 import type { LendingRecord } from '../../data/lending';
-import { pendingPaise, progressFraction, validateRepayment } from '../lending';
+import {
+  pendingPaise,
+  progressFraction,
+  validateRepayment,
+  groupLendings,
+} from '../lending';
 
 function makeRecord(overrides: Partial<LendingRecord> = {}): LendingRecord {
   return {
@@ -73,6 +78,71 @@ describe('lending domain', () => {
 
     it('accepts a partial amount', () => {
       expect(validateRepayment(makeRecord(), 2500).ok).toBe(true);
+    });
+  });
+
+  describe('groupLendings', () => {
+    it('returns [] for empty input', () => {
+      expect(groupLendings([])).toEqual([]);
+    });
+
+    it('merges names case-insensitively after trimming and sums their amounts', () => {
+      const records = [
+        makeRecord({
+          id: 'a',
+          borrowerName: 'Test Borrower',
+          amountPaise: 10000,
+          repaidPaise: 1000,
+        }),
+        makeRecord({
+          id: 'b',
+          borrowerName: ' test borrower ',
+          amountPaise: 5000,
+          repaidPaise: 500,
+        }),
+      ];
+
+      const groups = groupLendings(records);
+
+      expect(groups).toHaveLength(1);
+      expect(groups[0].borrowerName).toBe('Test Borrower');
+      expect(groups[0].amountPaise).toBe(15000);
+      expect(groups[0].repaidPaise).toBe(1500);
+      expect(groups[0].records).toEqual(records);
+    });
+
+    it('keeps different names separate and preserves first-seen group order', () => {
+      const records = [
+        makeRecord({ id: 'a', borrowerName: 'Zoe', amountPaise: 100 }),
+        makeRecord({ id: 'b', borrowerName: 'Asha', amountPaise: 200 }),
+        makeRecord({ id: 'c', borrowerName: 'ZOE', amountPaise: 50 }),
+      ];
+
+      const groups = groupLendings(records);
+
+      expect(groups.map((group) => group.borrowerName)).toEqual(['Zoe', 'Asha']);
+      expect(groups[0].amountPaise).toBe(150);
+      expect(groups[1].amountPaise).toBe(200);
+    });
+
+    it('works with pendingPaise and progressFraction on a group', () => {
+      const [group] = groupLendings([
+        makeRecord({
+          id: 'a',
+          borrowerName: 'Asha',
+          amountPaise: 10000,
+          repaidPaise: 5000,
+        }),
+        makeRecord({
+          id: 'b',
+          borrowerName: 'asha',
+          amountPaise: 20000,
+          repaidPaise: 5000,
+        }),
+      ]);
+
+      expect(pendingPaise(group)).toBe(20000);
+      expect(progressFraction(group)).toBeCloseTo(1 / 3);
     });
   });
 });

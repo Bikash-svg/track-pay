@@ -101,6 +101,15 @@ export const copy = {
     },
   },
   noSpendingThisMonth: 'No spending this month',
+  // Phase 8A lending. Separate from payment totals; shown on Home and
+  // Analytics only. Exact strings per COPY.md §Lending.
+  lending: {
+    title: 'Lending / Due',
+    total: 'Total due',
+    pending: 'Pending',
+    returned: 'Returned',
+    empty: 'No lendings yet.',
+  },
   // 7.5 Reminders settings (copy from COPY.md §Settings).
   dailyReminders: 'Daily reminders',
   reminderTimes: 'Reminder times',

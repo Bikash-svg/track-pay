@@ -22,6 +22,7 @@ import { PaymentFormDialog } from '../../src/ui/PaymentFormDialog';
 import { getProfile, getLimit } from '../../src/data/settings';
 import { greeting } from '../../src/domain/greeting';
 import { PendingPod } from '../../src/features/pending/PendingPod';
+import { LendingPod } from '../../src/features/home/LendingPod';
 import { ingest } from '../../src/data/pendingItems';
 
 const DEV_PRESETS = [
@@ -220,6 +221,7 @@ export default function HomeScreen() {
           );
         })
       )}
+      <LendingPod />
       <Button variant="text" onPress={() => router.push('/history')} accessibilityLabel={copy.history}>
         {copy.history}
       </Button>

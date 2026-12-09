@@ -124,6 +124,14 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - ● Least spent
 - Based on payments recorded in Track Pay.
 
+## Lending
+
+- Lending / Due
+- Total due
+- Pending
+- Returned
+- No lendings yet.
+
 ## History (title "History", filter "All ▾")
 
 - History
