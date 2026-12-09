@@ -14,6 +14,10 @@ const mockUpdatePayment = jest.fn();
 const mockDeletePayment = jest.fn();
 const mockOpen = jest.fn();
 const mockClose = jest.fn();
+const mockLoadLendings = jest.fn();
+const mockAddLending = jest.fn();
+const mockPostReceiptNotification = jest.fn();
+const mockGetLockScreenDetails = jest.fn();
 const mockPayments: any[] = [];
 
 jest.mock('expo-router', () => ({
@@ -39,6 +43,19 @@ jest.mock('../../../data/payments', () => ({
 
 jest.mock('../scanEngine', () => ({
   scanOne: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock('../../../data/lending', () => ({
+  loadLendings: () => mockLoadLendings(),
+  addLending: (...args: any[]) => mockAddLending(...args),
+}));
+
+jest.mock('../../../notifications/receipt', () => ({
+  postReceiptNotification: (...args: any[]) => mockPostReceiptNotification(...args),
+}));
+
+jest.mock('../../../data/settings', () => ({
+  getLockScreenDetails: () => mockGetLockScreenDetails(),
 }));
 
 jest.mock('../../../ui/DialogProvider', () => ({
@@ -69,6 +86,33 @@ const VERIFIED = {
   scanResult: null,
   error: null,
   paymentId: 'p1',
+};
+
+const SCANNED = {
+  id: 'test-id',
+  imagePath: 'file:///scan.jpg',
+  originalName: null,
+  capturedAt: 1,
+  status: 'scanned',
+  scanResult: {
+    amountPaise: 25000,
+    payeeName: 'Scanned Payee',
+    paidAt: 1,
+    rawLines: [],
+    duplicateOfPaymentId: null,
+  },
+  error: null,
+  paymentId: null,
+};
+
+const LENDING_RECORD = {
+  id: 'lending-1',
+  borrowerName: 'Asha',
+  amountPaise: 25000,
+  repaidPaise: 0,
+  note: null,
+  createdAt: 1,
+  updatedAt: 1,
 };
 
 const PAYMENT = {
@@ -135,10 +179,21 @@ function findButton(root: any, label: string) {
   )[0];
 }
 
+function findField(root: any, label: string) {
+  return root.root.findAll(
+    (node: any) =>
+      typeof node.props?.onChangeText === 'function' &&
+      node.props?.accessibilityLabel === label,
+    { deep: true },
+  )[0];
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockPayments.length = 0;
   mockLoadAll.mockResolvedValue([UNSCANNED]);
+  mockLoadLendings.mockResolvedValue([]);
+  mockGetLockScreenDetails.mockResolvedValue(false);
 });
 
 afterEach(() => {
@@ -230,5 +285,106 @@ describe('PendingCard', () => {
     const root = await renderCard();
 
     expect(root.root.findAllByType(Image)).toHaveLength(1);
+  });
+
+  it('Lending mode renders previous borrowers and tapping one fills To whom', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockLoadLendings.mockResolvedValue([
+      LENDING_RECORD,
+      { ...LENDING_RECORD, id: 'lending-2', borrowerName: 'Ravi' },
+      { ...LENDING_RECORD, id: 'lending-3', borrowerName: 'Asha' },
+    ]);
+
+    const root = await renderCard();
+    const lendingChip = findButton(root, 'Lending');
+    expect(lendingChip).toBeTruthy();
+
+    await act(async () => {
+      lendingChip.props.onPress();
+    });
+
+    expect(findButton(root, 'Asha')).toBeTruthy();
+    expect(findButton(root, 'Ravi')).toBeTruthy();
+
+    await act(async () => {
+      findButton(root, 'Asha').props.onPress();
+    });
+
+    expect(findField(root, 'To whom').props.value).toBe('Asha');
+  });
+
+  it('Lending verify blocks an empty To-whom field', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+
+    const root = await renderCard();
+    await act(async () => {
+      findButton(root, 'Lending').props.onPress();
+    });
+
+    await act(async () => {
+      findField(root, 'To whom').props.onChangeText('');
+    });
+
+    await act(async () => {
+      findButton(root, 'Verify').props.onPress();
+    });
+
+    expect(mockAddLending).not.toHaveBeenCalled();
+    expect(mockMarkVerified).not.toHaveBeenCalled();
+    const fieldWithError = root.root.findAll(
+      (node: any) =>
+        node.props?.label === 'To whom' && node.props?.error === 'To whom is required',
+      { deep: true },
+    )[0];
+    expect(fieldWithError).toBeTruthy();
+  });
+
+  it('Lending verify stores a lending record and posts no receipt notification', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockAddLending.mockResolvedValue(LENDING_RECORD);
+
+    const root = await renderCard();
+    await act(async () => {
+      findButton(root, 'Lending').props.onPress();
+    });
+
+    await act(async () => {
+      findField(root, 'To whom').props.onChangeText('Asha');
+    });
+
+    await act(async () => {
+      findButton(root, 'Verify').props.onPress();
+    });
+
+    expect(mockAddLending).toHaveBeenCalledWith({
+      borrowerName: 'Asha',
+      amountPaise: 25000,
+      note: null,
+    });
+    expect(mockMarkVerified).toHaveBeenCalledWith('test-id', 'lending-1');
+    expect(mockAddPayment).not.toHaveBeenCalled();
+    expect(mockPostReceiptNotification).not.toHaveBeenCalled();
+  });
+
+  it('non-Lending verify still creates a payment and posts the receipt notification', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockAddPayment.mockResolvedValue(PAYMENT);
+    mockGetLockScreenDetails.mockResolvedValue(false);
+
+    const root = await renderCard();
+
+    await act(async () => {
+      findButton(root, 'Verify').props.onPress();
+    });
+
+    expect(mockAddPayment).toHaveBeenCalledTimes(1);
+    expect(mockMarkVerified).toHaveBeenCalledWith('test-id', 'p1');
+    expect(mockPostReceiptNotification).toHaveBeenCalledWith(
+      'p1',
+      'Test Payee',
+      12345,
+      false,
+    );
+    expect(mockAddLending).not.toHaveBeenCalled();
   });
 });

@@ -7,6 +7,7 @@ import { useTheme } from '../../ui/useTheme';
 import { useDialog } from '../../ui/DialogProvider';
 import { PaymentFormDialog } from '../../ui/PaymentFormDialog';
 import { loadAll, removeOne, markVerified, type PendingItem } from '../../data/pendingItems';
+import { loadLendings, addLending } from '../../data/lending';
 import { usePayments } from '../../data/payments';
 import { getLockScreenDetails } from '../../data/settings';
 import { postReceiptNotification } from '../../notifications/receipt';
@@ -64,9 +65,11 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   const [amount, setAmount] = useState('');
   const [payee, setPayee] = useState('');
   const [dateInput, setDateInput] = useState('');
-  const [category, setCategory] = useState<PaymentCategory>('Other');
+  const [category, setCategory] = useState<PaymentCategory | 'Lending'>('Other');
   const [amountError, setAmountError] = useState('');
   const [dateError, setDateError] = useState('');
+  const [payeeError, setPayeeError] = useState('');
+  const [previousBorrowers, setPreviousBorrowers] = useState<string[]>([]);
 
   const currentItem = allItems[currentIndex] ?? null;
   const verifiedPayment = currentItem?.paymentId
@@ -119,7 +122,36 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
     }
     setAmountError('');
     setDateError('');
+    setPayeeError('');
+    setPreviousBorrowers([]);
   }, [currentItem?.id, manualEntry]);
+
+  // In Lending mode, offer the people this user has lent to before. Loaded
+  // only while the Lending chip is selected; cleared when the mode or item
+  // changes. Loading is best-effort: a storage error just shows no names.
+  useEffect(() => {
+    if (category !== 'Lending') {
+      setPreviousBorrowers([]);
+      return;
+    }
+    let cancelled = false;
+    void loadLendings()
+      .then((rows) => {
+        if (cancelled) return;
+        const names: string[] = [];
+        for (const row of rows) {
+          const name = row.borrowerName.trim();
+          if (name !== '' && !names.includes(name)) names.push(name);
+        }
+        setPreviousBorrowers(names);
+      })
+      .catch(() => {
+        if (!cancelled) setPreviousBorrowers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [category, currentItem?.id]);
 
   const handleScan = async () => {
     if (!currentItem) return;
@@ -173,6 +205,33 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
       setAmountError(amtResult.errors[0].message);
       return;
     }
+
+    // Lending is a Verify form mode, not a payment category: it stores a
+    // lending record only, so no payment row and no receipt notification.
+    if (category === 'Lending') {
+      if (payee.trim() === '') {
+        setPayeeError('To whom is required');
+        return;
+      }
+      const payeeResult = validatePayee(payee);
+      setVerifying(true);
+      try {
+        const lendingRecord = await addLending({
+          borrowerName: payeeResult.ok ? payeeResult.value : 'Unknown',
+          amountPaise: amtResult.value,
+          note: null,
+        });
+        await markVerified(currentItem.id, lendingRecord.id);
+        setManualEntry(false);
+        await reload();
+      } catch {
+        // fallthrough — state already reset below
+      } finally {
+        setVerifying(false);
+      }
+      return;
+    }
+
     const date = parseDateFromInput(dateInput);
     const dateResult = validatePaidAt(date, new Date());
     if (!dateResult.ok) {
@@ -309,7 +368,30 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
             }}
           />
           {amountError ? <Text>{amountError}</Text> : null}
-          <Field label="Payee" value={payee} onChangeText={setPayee} />
+          <Field
+            label={category === 'Lending' ? copy.toWhom : 'Payee'}
+            value={payee}
+            onChangeText={(v: string) => {
+              setPayee(v);
+              setPayeeError('');
+            }}
+            error={payeeError}
+          />
+          {category === 'Lending' && previousBorrowers.length > 0 && (
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+              {previousBorrowers.map((name) => (
+                <Chip
+                  key={name}
+                  onPress={() => {
+                    setPayee(name);
+                    setPayeeError('');
+                  }}
+                >
+                  {name}
+                </Chip>
+              ))}
+            </View>
+          )}
           <Field
             label="Date"
             value={dateInput}
@@ -329,6 +411,12 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
                 {c}
               </Chip>
             ))}
+            <Chip
+              selected={category === 'Lending'}
+              onPress={() => setCategory('Lending')}
+            >
+              Lending
+            </Chip>
           </View>
           <Button disabled={verifying} onPress={handleVerify}>
             {copy.pending.verify}
@@ -343,6 +431,15 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
           <Text>{badgeLabel(item.status)}</Text>
           <Button onPress={handleEdit}>{copy.pending.editPayment}</Button>
           <Button onPress={handleRemove}>{copy.pending.removePayment}</Button>
+          <Button onPress={goBack}>{copy.pending.back}</Button>
+        </View>
+      )}
+
+      {/* A verified lending row has no payment to edit or remove (that comes
+          in 8A.3). Keep it from being a dead end: show its status and Back. */}
+      {item.status === 'verified' && !verifiedPayment && (
+        <View>
+          <Text>{badgeLabel(item.status)}</Text>
           <Button onPress={goBack}>{copy.pending.back}</Button>
         </View>
       )}
