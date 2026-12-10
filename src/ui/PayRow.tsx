@@ -6,7 +6,7 @@ import { StatusTag } from './StatusTag';
 import { Text } from './Text';
 import { useTheme } from './useTheme';
 
-export type PayRowStatus = 'Done' | 'Failed' | 'Pending';
+export type PayRowStatus = 'Done' | 'Failed' | 'Pending' | 'Lended';
 
 interface PayRowProps {
   readonly avatarLetter: string;

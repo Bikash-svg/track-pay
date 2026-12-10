@@ -6,6 +6,7 @@ import { formatMoney } from '../../ui/Money';
 import { PayRow } from '../../ui/PayRow';
 import { dateLabel } from '../../domain/dateLabel';
 import type { Payment } from '../../data/payments';
+import type { LendingRecord } from '../../data/lending';
 
 interface MonthGroupProps {
   readonly year: number;
@@ -17,6 +18,9 @@ interface MonthGroupProps {
   // EVALS H4: the month spend always includes every payment in the month,
   // even when the visible rows are narrowed by History search/filters.
   readonly totalPaise?: number;
+  // Phase 8A.5: lending rows shown after the payment rows in the same month.
+  readonly lendings?: readonly LendingRecord[];
+  readonly onLendingPress?: (record: LendingRecord) => void;
 }
 
 export function MonthGroup({
@@ -27,6 +31,8 @@ export function MonthGroup({
   defaultOpen,
   onRowPress,
   totalPaise,
+  lendings = [],
+  onLendingPress,
 }: MonthGroupProps) {
   const { tokens } = useTheme();
   const [open, setOpen] = useState(defaultOpen);
@@ -68,6 +74,18 @@ export function MonthGroup({
             category={p.category}
             notVerified={!p.reviewed}
             onPress={() => onRowPress(p)}
+          />
+        ))}
+      {open &&
+        lendings.map((record) => (
+          <PayRow
+            key={record.id}
+            avatarLetter={(record.borrowerName || 'B')[0].toUpperCase()}
+            name={record.borrowerName}
+            amountPaise={record.amountPaise}
+            status="Lended"
+            date={dateLabel(new Date(record.lentAt), now)}
+            onPress={() => onLendingPress?.(record)}
           />
         ))}
     </View>

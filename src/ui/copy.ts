@@ -23,6 +23,7 @@ export const copy = {
   recentPayments: 'Recent Payments',
   today: 'Today',
   done: 'Done',
+  lended: 'Lended',
   edit: 'Edit',
   cancel: 'Cancel',
   save: 'Save',

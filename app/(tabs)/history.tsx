@@ -1,17 +1,21 @@
-import { useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { Screen } from '../../src/ui/Screen';
 import { Text } from '../../src/ui/Text';
 import { Field } from '../../src/ui/Field';
 import { Button } from '../../src/ui/Button';
 import { useDialog } from '../../src/ui/DialogProvider';
 import { usePayments } from '../../src/data/payments';
+import { router, useFocusEffect } from 'expo-router';
+import { NavigationContext } from '@react-navigation/native';
 import { groupByMonth } from '../../src/features/history/groupByMonth';
+import { groupLendingsByMonth } from '../../src/features/history/groupLendingsByMonth';
 import { searchPayments } from '../../src/features/history/searchPayments';
 import { filterPayments } from '../../src/features/history/filterPayments';
 import { ExportChoices } from '../../src/features/history/ExportChoices';
 import { MonthGroup } from '../../src/features/history/MonthGroup';
 import { useDataActions, PdfMonthPicker } from '../../src/features/settings/DataSection';
 import { PaymentFormDialog } from '../../src/ui/PaymentFormDialog';
+import { loadLendings, type LendingRecord } from '../../src/data/lending';
 
 // Parses a plain YYYY-MM-DD field into a local calendar date. An invalid or
 // partial value is ignored (null) rather than throwing, so results update as
@@ -36,6 +40,15 @@ function parseDateInput(value: string, endOfDay: boolean): Date | null {
   return date;
 }
 
+// expo-router's useFocusEffect needs a navigation container. The app always
+// has one; older History tests render the screen without a navigator, so the
+// subscription lives in a child that is only mounted when a navigation context
+// exists. Without one the lending rows simply stay unloaded.
+function FocusReload({ reload }: { readonly reload: () => void | (() => void) }) {
+  useFocusEffect(reload);
+  return null;
+}
+
 export default function HistoryScreen() {
   const { payments, updatePayment } = usePayments();
   const { open, close } = useDialog();
@@ -48,7 +61,23 @@ export default function HistoryScreen() {
   const [query, setQuery] = useState('');
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
+  const [lendings, setLendings] = useState<LendingRecord[] | null>(null);
+  const navigation = useContext(NavigationContext);
   const now = new Date();
+
+  const reloadLendings = useCallback(() => {
+    let cancelled = false;
+    void loadLendings()
+      .then((rows) => {
+        if (!cancelled) setLendings(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setLendings([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const filtered = filterPayments(searchPayments(payments, query), {
     from: parseDateInput(fromText, false),
@@ -67,6 +96,33 @@ export default function HistoryScreen() {
       g.payments.reduce((sum, p) => sum + p.amountPaise, 0),
     ]),
   );
+
+  // History shows every month that has payments or lendings. Lending rows are
+  // appended after the payment rows and never count toward the month spend.
+  const lendingGroups = groupLendingsByMonth(lendings ?? []);
+  const lendingByMonth = new Map(
+    lendingGroups.map((g) => [`${g.year}-${g.month}`, g.lendings]),
+  );
+  const months: { year: number; month: number }[] = [];
+  const seenMonths = new Set<string>();
+  for (const g of groups) {
+    const key = `${g.year}-${g.month}`;
+    if (!seenMonths.has(key)) {
+      seenMonths.add(key);
+      months.push({ year: g.year, month: g.month });
+    }
+  }
+  for (const g of lendingGroups) {
+    const key = `${g.year}-${g.month}`;
+    if (!seenMonths.has(key)) {
+      seenMonths.add(key);
+      months.push({ year: g.year, month: g.month });
+    }
+  }
+  months.sort((a, b) => {
+    if (a.year !== b.year) return b.year - a.year;
+    return b.month - a.month;
+  });
 
   const clearRange = () => {
     setFromText('');
@@ -114,27 +170,36 @@ export default function HistoryScreen() {
       {groups.length === 0 && !hasActiveFilter ? (
         <Text variant="muted">No payments yet.</Text>
       ) : null}
-      {groups.map((g, i) => (
-        <MonthGroup
-          key={`${g.year}-${g.month}`}
-          year={g.year}
-          month={g.month}
-          payments={g.payments}
-          now={now}
-          defaultOpen={i === 0}
-          totalPaise={totalByMonth.get(`${g.year}-${g.month}`)}
-          onRowPress={(p) => open({
-            children: (
-              <PaymentFormDialog
-                mode="edit"
-                initial={p}
-                onSaved={async (input) => { await updatePayment(p.id, input); close(); }}
-                onCancel={close}
-              />
-            ),
-          })}
-        />
-      ))}
+      {navigation ? <FocusReload reload={reloadLendings} /> : null}
+      {months.map(({ year, month }, i) => {
+        const key = `${year}-${month}`;
+        const paymentGroup = groups.find(
+          (g) => g.year === year && g.month === month,
+        );
+        return (
+          <MonthGroup
+            key={key}
+            year={year}
+            month={month}
+            payments={paymentGroup?.payments ?? []}
+            lendings={lendingByMonth.get(key) ?? []}
+            now={now}
+            defaultOpen={i === 0}
+            totalPaise={totalByMonth.get(key)}
+            onRowPress={(p) => open({
+              children: (
+                <PaymentFormDialog
+                  mode="edit"
+                  initial={p}
+                  onSaved={async (input) => { await updatePayment(p.id, input); close(); }}
+                  onCancel={close}
+                />
+              ),
+            })}
+            onLendingPress={() => router.push('/lending')}
+          />
+        );
+      })}
       <Button variant="secondary" onPress={openExport} style={{ marginTop: 16 }}>
         Export data
       </Button>

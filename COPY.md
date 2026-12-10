@@ -151,6 +151,7 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Export data
 - No payments yet.
 - No payments found.
+- Lended
 
 ## Settings
 

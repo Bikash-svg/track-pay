@@ -2,8 +2,9 @@ import type { ViewStyle } from 'react-native';
 import React from 'react';
 import { Text, View } from 'react-native';
 import { useTheme } from './useTheme';
+import { copy } from './copy';
 
-export type StatusTagStatus = 'Done' | 'Failed' | 'Pending';
+export type StatusTagStatus = 'Done' | 'Failed' | 'Pending' | 'Lended';
 
 interface StatusTagProps {
   readonly status: StatusTagStatus;
@@ -14,6 +15,7 @@ const STATUS_CONFIG: Record<StatusTagStatus, { bg: string; color: string }> = {
   Done: { bg: 'positive', color: 'positive' },
   Failed: { bg: 'negative', color: 'negative' },
   Pending: { bg: 'caution', color: 'caution' },
+  Lended: { bg: 'interactive', color: 'text' },
 };
 
 export function StatusTag({ status, style }: StatusTagProps) {
@@ -36,7 +38,7 @@ export function StatusTag({ status, style }: StatusTagProps) {
   return (
     <View style={parts}>
       <Text style={{ color: tokens[config.color as keyof typeof tokens] }}>
-        {status}
+        {status === 'Lended' ? copy.lended : status}
       </Text>
     </View>
   );
