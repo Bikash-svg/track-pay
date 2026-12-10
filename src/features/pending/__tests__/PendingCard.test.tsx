@@ -113,6 +113,7 @@ const LENDING_RECORD = {
   note: null,
   createdAt: 1,
   updatedAt: 1,
+  lentAt: 1,
 };
 
 const PAYMENT = {
@@ -360,10 +361,64 @@ describe('PendingCard', () => {
       borrowerName: 'Asha',
       amountPaise: 25000,
       note: null,
+      lentAt: expect.any(Number),
     });
     expect(mockMarkVerified).toHaveBeenCalledWith('test-id', 'lending-1');
     expect(mockAddPayment).not.toHaveBeenCalled();
     expect(mockPostReceiptNotification).not.toHaveBeenCalled();
+  });
+
+  it('Lending verify passes the Date field value as lentAt', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockAddLending.mockResolvedValue(LENDING_RECORD);
+
+    const root = await renderCard();
+    await act(async () => {
+      findButton(root, 'Lending').props.onPress();
+    });
+    await act(async () => {
+      findField(root, 'To whom').props.onChangeText('Asha');
+    });
+    await act(async () => {
+      findField(root, 'Date').props.onChangeText('2026-03-05 09:30');
+    });
+    await act(async () => {
+      findButton(root, 'Verify').props.onPress();
+    });
+
+    expect(mockAddLending).toHaveBeenCalledWith({
+      borrowerName: 'Asha',
+      amountPaise: 25000,
+      note: null,
+      lentAt: new Date(2026, 2, 5, 9, 30).getTime(),
+    });
+  });
+
+  it('Lending verify falls back to the scan paidAt when the Date field is empty', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockAddLending.mockResolvedValue(LENDING_RECORD);
+
+    const root = await renderCard();
+    await act(async () => {
+      findButton(root, 'Lending').props.onPress();
+    });
+    await act(async () => {
+      findField(root, 'To whom').props.onChangeText('Asha');
+    });
+    await act(async () => {
+      findField(root, 'Date').props.onChangeText('');
+    });
+    await act(async () => {
+      findButton(root, 'Verify').props.onPress();
+    });
+
+    // SCANNED.scanResult.paidAt === 1, so the fallback is that instant.
+    expect(mockAddLending).toHaveBeenCalledWith({
+      borrowerName: 'Asha',
+      amountPaise: 25000,
+      note: null,
+      lentAt: new Date(1).getTime(),
+    });
   });
 
   it('non-Lending verify still creates a payment and posts the receipt notification', async () => {

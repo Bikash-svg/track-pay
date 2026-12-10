@@ -64,6 +64,7 @@ function makeRecord(overrides: Partial<LendingRecord> = {}): LendingRecord {
     note: null,
     createdAt: 1,
     updatedAt: 1,
+    lentAt: 1,
     ...overrides,
   };
 }

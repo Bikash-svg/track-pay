@@ -131,6 +131,14 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Pending
 - Returned
 - No lendings yet.
+- Repay
+- Edit
+- Delete
+- Lent on
+- Enter a repayment between ₹1 and the pending amount
+- Save these changes to the loan?
+- Save changes
+- Delete {amount} lent to {name}?
 
 ## History (title "History", filter "All ▾")
 

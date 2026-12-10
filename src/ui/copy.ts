@@ -109,6 +109,15 @@ export const copy = {
     pending: 'Pending',
     returned: 'Returned',
     empty: 'No lendings yet.',
+    repay: 'Repay',
+    edit: 'Edit',
+    delete: 'Delete',
+    lentOn: 'Lent on',
+    repayInvalid: 'Enter a repayment between ₹1 and the pending amount',
+    editWarning: 'Save these changes to the loan?',
+    editConfirm: 'Save changes',
+    deleteConfirm: (name: string, amount: string) =>
+      `Delete ${amount} lent to ${name}?`,
   },
   // 7.5 Reminders settings (copy from COPY.md §Settings).
   dailyReminders: 'Daily reminders',

@@ -16,6 +16,7 @@ export interface LendingRecord {
   borrowerName: string;
   amountPaise: number;   // total lent
   repaidPaise: number;   // amount the borrower has already returned
+  lentAt: number;        // epoch ms: when the money was lent
   note: string | null;
   createdAt: number;     // epoch ms
   updatedAt: number;     // epoch ms
@@ -24,8 +25,14 @@ export interface LendingRecord {
 export interface LendingInput {
   borrowerName: string;
   amountPaise: number;
+  lentAt?: number | null;
   note?: string | null;
 }
+
+/** Fields an edit may change. Repayment is owned by recordRepayment. */
+export type LendingPatch = Partial<
+  Pick<LendingRecord, 'borrowerName' | 'amountPaise' | 'lentAt' | 'note'>
+>;
 
 const LENDING_KEY = 'trackpay:lending.v1';
 
@@ -69,7 +76,16 @@ export async function loadLendings(): Promise<LendingRecord[]> {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as LendingRecord[]) : [];
+    if (!Array.isArray(parsed)) return [];
+    // Additive normalization (no migration): records written before 8A.3 have
+    // no lentAt, so they fall back to createdAt.
+    return (parsed as Partial<LendingRecord>[]).map((record) => ({
+      ...(record as LendingRecord),
+      lentAt:
+        typeof record.lentAt === 'number'
+          ? record.lentAt
+          : (record.createdAt ?? 0),
+    }));
   } catch {
     return [];
   }
@@ -86,6 +102,7 @@ export async function addLending(input: LendingInput): Promise<LendingRecord> {
     borrowerName: input.borrowerName,
     amountPaise: input.amountPaise,
     repaidPaise: 0,
+    lentAt: input.lentAt ?? now,
     note: input.note ?? null,
     createdAt: now,
     updatedAt: now,
@@ -98,16 +115,22 @@ export async function addLending(input: LendingInput): Promise<LendingRecord> {
 
 export async function updateLending(
   id: string,
-  patch: Partial<Omit<LendingRecord, 'id' | 'createdAt' | 'updatedAt'>>,
+  patch: LendingPatch,
 ): Promise<LendingRecord | null> {
   const all = await loadLendings();
   const index = all.findIndex((r) => r.id === id);
   if (index < 0) return null;
+  const current = all[index];
+  // Built field by field so a stray repaidPaise patch can never overwrite the
+  // repayment total. recordRepayment is the only writer of repaidPaise.
   const updated: LendingRecord = {
-    ...all[index],
-    ...patch,
-    id: all[index].id,
-    createdAt: all[index].createdAt,
+    id: current.id,
+    borrowerName: patch.borrowerName ?? current.borrowerName,
+    amountPaise: patch.amountPaise ?? current.amountPaise,
+    repaidPaise: current.repaidPaise,
+    lentAt: patch.lentAt ?? current.lentAt,
+    note: patch.note === undefined ? current.note : patch.note,
+    createdAt: current.createdAt,
     updatedAt: Date.now(),
   };
   all[index] = updated;

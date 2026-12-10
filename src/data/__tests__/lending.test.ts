@@ -46,6 +46,86 @@ describe('lending store', () => {
     expect(all[0]).toEqual(created);
   });
 
+  it('persists lentAt from the input and defaults it to now', async () => {
+    const explicit = await addLending({
+      borrowerName: 'Asha',
+      amountPaise: 50000,
+      lentAt: 1700000000000,
+    });
+    expect(explicit.lentAt).toBe(1700000000000);
+    expect((await loadLendings())[0].lentAt).toBe(1700000000000);
+
+    const before = Date.now();
+    const fallback = await addLending({ borrowerName: 'Ravi', amountPaise: 100 });
+    const after = Date.now();
+    expect(fallback.lentAt).toBeGreaterThanOrEqual(before);
+    expect(fallback.lentAt).toBeLessThanOrEqual(after);
+
+    const explicitNull = await addLending({
+      borrowerName: 'Zoe',
+      amountPaise: 100,
+      lentAt: null,
+    });
+    expect(explicitNull.lentAt).toBeGreaterThanOrEqual(before);
+  });
+
+  it('normalizes old records without lentAt to createdAt on load', async () => {
+    setStorage(
+      makeStorage({
+        [LENDING_KEY]: JSON.stringify([
+          {
+            id: 'old',
+            borrowerName: 'Asha',
+            amountPaise: 50000,
+            repaidPaise: 1000,
+            note: null,
+            createdAt: 1234,
+            updatedAt: 5678,
+          },
+          {
+            id: 'new',
+            borrowerName: 'Ravi',
+            amountPaise: 100,
+            repaidPaise: 0,
+            note: null,
+            lentAt: 4321,
+            createdAt: 9999,
+            updatedAt: 9999,
+          },
+        ]),
+      }),
+    );
+
+    const all = await loadLendings();
+    expect(all[0].lentAt).toBe(1234);
+    expect(all[1].lentAt).toBe(4321);
+  });
+
+  it('updateLending can change lentAt but never repaidPaise', async () => {
+    const created = await addLending({
+      borrowerName: 'Asha',
+      amountPaise: 10000,
+      lentAt: 111,
+    });
+    await recordRepayment(created.id, 2500);
+
+    const updated = await updateLending(created.id, {
+      borrowerName: 'Ravi',
+      amountPaise: 12000,
+      lentAt: 222,
+      note: 'Edited',
+    });
+    expect(updated?.borrowerName).toBe('Ravi');
+    expect(updated?.amountPaise).toBe(12000);
+    expect(updated?.lentAt).toBe(222);
+    expect(updated?.note).toBe('Edited');
+    expect(updated?.repaidPaise).toBe(2500);
+
+    // A patch that tries to sneak repaidPaise through is ignored.
+    const hacked = await updateLending(created.id, { repaidPaise: 0 } as any);
+    expect(hacked?.repaidPaise).toBe(2500);
+  });
+
   it('returns [] for invalid JSON and for missing data', async () => {
     setStorage(makeStorage({ [LENDING_KEY]: '{not valid json' }));
     expect(await loadLendings()).toEqual([]);

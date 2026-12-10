@@ -216,9 +216,17 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
       const payeeResult = validatePayee(payee);
       setVerifying(true);
       try {
+        // When the money was lent: the Date field if the user gave one,
+        // otherwise the scan's paidAt, otherwise now.
+        const lentAt = dateInput.trim()
+          ? parseDateFromInput(dateInput).getTime()
+          : currentItem.scanResult?.paidAt
+            ? new Date(currentItem.scanResult.paidAt).getTime()
+            : Date.now();
         const lendingRecord = await addLending({
           borrowerName: payeeResult.ok ? payeeResult.value : 'Unknown',
           amountPaise: amtResult.value,
+          lentAt,
           note: null,
         });
         await markVerified(currentItem.id, lendingRecord.id);
