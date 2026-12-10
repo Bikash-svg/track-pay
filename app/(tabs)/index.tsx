@@ -22,7 +22,7 @@ import { PaymentFormDialog } from '../../src/ui/PaymentFormDialog';
 import { getProfile, getLimit } from '../../src/data/settings';
 import { greeting } from '../../src/domain/greeting';
 import { PendingPod } from '../../src/features/pending/PendingPod';
-import { LendingPod } from '../../src/features/home/LendingPod';
+import { LendingPod } from '../../src/features/lending/LendingPod';
 import { ingest } from '../../src/data/pendingItems';
 
 const DEV_PRESETS = [

@@ -4,8 +4,8 @@ const { act, create } = rtr;
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
-import { LendingSection, RepayLendingDialog, EditLendingDialog } from '../LendingSection';
-import AnalyticsScreen from '../../../../app/(tabs)/analytics';
+import { LendingDetails, RepayLendingDialog, EditLendingDialog } from '../LendingDetails';
+import LendingScreen from '../../../../app/lending';
 import { copy } from '../../../ui/copy';
 import { formatMoney } from '../../../ui/Money';
 import type { LendingRecord } from '../../../data/lending';
@@ -150,9 +150,9 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-describe('LendingSection', () => {
+describe('LendingDetails', () => {
   it('shows the total, one row per borrower and a progress bar per row', async () => {
-    const root = await renderAsync(<LendingSection />);
+    const root = await renderAsync(<LendingDetails />);
     const json = JSON.stringify(root.toJSON());
 
     expect(json).toContain(copy.lending.title);
@@ -191,7 +191,7 @@ describe('LendingSection', () => {
       }),
     ]);
 
-    const root = await renderAsync(<LendingSection />);
+    const root = await renderAsync(<LendingDetails />);
     const json = JSON.stringify(root.toJSON());
 
     // Test Borrower merged: 30000 lent, 15000 returned -> ₹150 pending at 50%.
@@ -211,7 +211,7 @@ describe('LendingSection', () => {
 
   it('shows the empty state and ₹0 when there are no records', async () => {
     mockLoadLendings.mockResolvedValue([]);
-    const root = await renderAsync(<LendingSection />);
+    const root = await renderAsync(<LendingDetails />);
     const json = JSON.stringify(root.toJSON());
 
     expect(json).toContain(copy.lending.title);
@@ -228,7 +228,7 @@ describe('LendingSection', () => {
       makeRecord({ id: 'b', borrowerName: 'asha', amountPaise: 20000, lentAt: second }),
     ]);
 
-    const root = await renderAsync(<LendingSection />);
+    const root = await renderAsync(<LendingDetails />);
     expect(countLoanRows(root)).toBe(0);
     expect(findHeader(root, 0).props.accessibilityState).toEqual({ expanded: false });
 
@@ -267,7 +267,7 @@ describe('LendingSection', () => {
       makeRecord({ id: 'b', borrowerName: 'Asha', amountPaise: 20000, repaidPaise: 15000 }),
     );
 
-    const root = await renderAsync(<LendingSection />);
+    const root = await renderAsync(<LendingDetails />);
     act(() => {
       findHeader(root, 0).props.onPress();
     });
@@ -390,7 +390,7 @@ describe('LendingSection', () => {
       makeRecord({ id: 'a', borrowerName: 'Asha', amountPaise: 10000 }),
     ]);
 
-    const root = await renderAsync(<LendingSection />);
+    const root = await renderAsync(<LendingDetails />);
     act(() => {
       findHeader(root, 0).props.onPress();
     });
@@ -419,7 +419,7 @@ describe('LendingSection', () => {
     ]);
     const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((() => {}) as any);
 
-    const root = await renderAsync(<LendingSection />);
+    const root = await renderAsync(<LendingDetails />);
     act(() => {
       findHeader(root, 0).props.onPress();
     });
@@ -452,13 +452,19 @@ describe('LendingSection', () => {
   });
 });
 
-describe('Analytics screen lending section placement', () => {
-  it('renders the lending section before the trajectory chart', async () => {
-    const root = await renderAsync(<AnalyticsScreen />);
+describe('lending route', () => {
+  it('renders the full expandable lending details', async () => {
+    const root = await renderAsync(<LendingScreen />);
     const json = JSON.stringify(root.toJSON());
-    const sectionIndex = json.indexOf(copy.lending.title);
-    const chartIndex = json.indexOf('trajectory-chart');
-    expect(sectionIndex).toBeGreaterThanOrEqual(0);
-    expect(chartIndex).toBeGreaterThan(sectionIndex);
+
+    expect(json).toContain(copy.lending.title);
+    expect(json).toContain(`${copy.lending.total} ₹250`);
+    expect(countRows(root)).toBe(2);
+
+    act(() => {
+      findHeader(root, 0).props.onPress();
+    });
+
+    expect(countLoanRows(root)).toBe(1);
   });
 });

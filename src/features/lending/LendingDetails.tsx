@@ -1,12 +1,12 @@
-// Analytics lending section (Phase 8A.2 + 8A.3). A plain Card listing the total
-// still owed and one expandable row per borrower. Expanding a row shows each
-// individual loan with its date, amount and pending, plus Repay / Edit /
-// Delete actions for that loan. Lending is separate from payment totals: this
-// section only reads src/data/lending.ts and never changes spend, analytics,
-// limits or notifications.
+// Lending details page (Phase 8A.4, moved from the Analytics section). A plain
+// Card listing the total still owed and one expandable row per borrower.
+// Expanding a row shows each individual loan with its date, amount and pending,
+// plus Repay / Edit / Delete actions for that loan. Lending is separate from
+// payment totals: this page only reads src/data/lending.ts and never changes
+// spend, analytics, limits or notifications.
 //
 // Owner-approved exception to the Track B design boundary: a functional
-// lending section on the already-designed Analytics screen.
+// lending details screen outside the designed Analytics surface.
 import { useCallback, useState } from 'react';
 import { Alert, Pressable, View } from 'react-native';
 import DateTimePicker, {
@@ -252,7 +252,7 @@ export function EditLendingDialog({
   );
 }
 
-export function LendingSection() {
+export function LendingDetails() {
   const [records, setRecords] = useState<LendingRecord[] | null>(null);
   const [expanded, setExpanded] = useState<string | null>(null);
   const { tokens } = useTheme();
