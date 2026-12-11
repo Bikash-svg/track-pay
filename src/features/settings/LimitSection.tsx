@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { View, TextInput, Switch, ToastAndroid } from 'react-native';
-import { Text, Button } from '../../ui';
+import { View, TextInput, ToastAndroid } from 'react-native';
+import { Text, Button, Toggle } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
 import { getLimit, setLimit } from '../../data/settings';
 
@@ -64,7 +64,11 @@ export function LimitSection() {
       </Text>
       <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
         <Text>Limit per month</Text>
-        <Switch value={limitOn} onValueChange={handleToggle} />
+        <Toggle
+          value={limitOn}
+          onValueChange={handleToggle}
+          accessibilityLabel="Limit per month"
+        />
       </View>
       {limitOn && (
         <View>

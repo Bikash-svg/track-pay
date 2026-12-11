@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import {
   View,
-  Switch,
   Linking,
   Platform,
   Pressable,
@@ -9,7 +8,7 @@ import {
   ScrollView,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Text, Button, copy } from '../../ui';
+import { Text, Button, Toggle, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
 import {
   getReminderTimes,
@@ -171,7 +170,11 @@ export function RemindersSection() {
           </Text>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
             <Text>{copy.dailyReminders}</Text>
-            <Switch value={remindersOn} onValueChange={handleToggleReminders} />
+            <Toggle
+              value={remindersOn}
+              onValueChange={handleToggleReminders}
+              accessibilityLabel={copy.dailyReminders}
+            />
           </View>
           {remindersOn && (
             <View>
@@ -181,6 +184,7 @@ export function RemindersSection() {
                   <Pressable
                     key={time}
                     onPress={() => handleRemoveTime(time)}
+                    accessibilityRole="button"
                     accessibilityLabel={`${time} ${copy.remove}`}
                     style={{
                       flexDirection: 'row',
@@ -191,6 +195,7 @@ export function RemindersSection() {
                       borderRadius: 8,
                       paddingHorizontal: 10,
                       paddingVertical: 6,
+                      minHeight: 44,
                     }}
                   >
                     <Text style={{ color: tokens.text, fontSize: 14 }}>{time}</Text>
@@ -224,6 +229,7 @@ export function RemindersSection() {
                     setQuietFromDate(new Date());
                     setShowQuietFromPicker(true);
                   }}
+                  accessibilityRole="button"
                   accessibilityLabel={`Quiet hours from ${quietFrom || '23:00'}`}
                   style={{
                     flexDirection: 'row',
@@ -235,6 +241,7 @@ export function RemindersSection() {
                     paddingHorizontal: 10,
                     paddingVertical: 8,
                     minWidth: 70,
+                    minHeight: 44,
                   }}
                 >
                   <Text style={{ color: tokens.text, fontSize: 14 }}>
@@ -247,6 +254,7 @@ export function RemindersSection() {
                     setQuietToDate(new Date());
                     setShowQuietToPicker(true);
                   }}
+                  accessibilityRole="button"
                   accessibilityLabel={`Quiet hours to ${quietTo || '07:00'}`}
                   style={{
                     flexDirection: 'row',
@@ -258,6 +266,7 @@ export function RemindersSection() {
                     paddingHorizontal: 10,
                     paddingVertical: 8,
                     minWidth: 70,
+                    minHeight: 44,
                   }}
                 >
                   <Text style={{ color: tokens.text, fontSize: 14 }}>
@@ -285,14 +294,22 @@ export function RemindersSection() {
               )}
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
                 <Text>{copy.lockScreenDetails}</Text>
-                <Switch value={lockScreenOn} onValueChange={handleToggleLockScreen} />
+                <Toggle
+                  value={lockScreenOn}
+                  onValueChange={handleToggleLockScreen}
+                  accessibilityLabel={copy.lockScreenDetails}
+                />
               </View>
               <Text variant="muted" style={{ marginBottom: 8 }}>
                 {copy.lockScreenDetailsOff}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
                 <Text>{copy.backupReminder}</Text>
-                <Switch value={backupReminderOn} onValueChange={handleToggleBackupReminder} />
+                <Toggle
+                  value={backupReminderOn}
+                  onValueChange={handleToggleBackupReminder}
+                  accessibilityLabel={copy.backupReminder}
+                />
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
                 <Text>{copy.limitAlertsAlwaysOn}</Text>

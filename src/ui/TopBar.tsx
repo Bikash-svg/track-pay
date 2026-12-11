@@ -32,6 +32,7 @@ export function TopBar({ children }: { readonly children?: ReactNode }) {
         <Text>{copy.appName}</Text>
         <Pressable
           onPress={() => router.push('/settings')}
+          accessibilityRole="button"
           accessibilityLabel={copy.profile}
           style={{
             minWidth: 44,
