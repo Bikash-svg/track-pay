@@ -93,7 +93,14 @@ describe('validatePaidAt', () => {
 });
 
 describe('CATEGORIES', () => {
-  it('has exactly 5 values in order', () => {
-    expect(CATEGORIES).toEqual(['Food', 'Shopping', 'Bills', 'Transport', 'Other']);
+  it('has exactly 6 values in order including Lending', () => {
+    expect(CATEGORIES).toEqual([
+      'Food',
+      'Shopping',
+      'Bills',
+      'Transport',
+      'Other',
+      'Lending',
+    ]);
   });
 });

@@ -8,6 +8,7 @@ import { Chip } from './Chip';
 import { Text } from './Text';
 import { Card } from './Card';
 import type { Payment, PaymentInput } from '../data/payments';
+import type { LendingInput } from '../data/lending';
 import { useTheme } from './useTheme';
 import { copy } from './copy';
 import { validateAmount, validatePayee, validatePaidAt, CATEGORIES, type PaymentCategory } from '../domain/paymentForm';
@@ -17,6 +18,7 @@ export type PaymentFormDialogProps = {
   readonly mode: 'add' | 'edit';
   readonly initial?: Payment;
   readonly onSaved: (input: PaymentInput) => void | Promise<void>;
+  readonly onLendingSaved?: (input: LendingInput) => void | Promise<void>;
   readonly onCancel: () => void;
 };
 
@@ -43,38 +45,35 @@ const parseDateFromInput = (input: string): Date => {
   return new Date(year, month, day, hours, minutes);
 };
 
-export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentFormDialogProps) {
+export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCancel }: PaymentFormDialogProps) {
   const { tokens } = useTheme();
-  
+
   // State for form fields
-  const [amount, setAmount] = useState(() => {
-    if (mode === 'edit' && initial) {
-      return formatPaise(initial.amountPaise);
-    }
-    return formatPaise(0);
-  });
-  
+  const [amount, setAmount] = useState(
+    mode === 'edit' && initial ? formatPaise(initial.amountPaise) : '',
+  );
+
   const [payeeName, setPayeeName] = useState(() => {
     if (mode === 'edit' && initial) {
       return initial.payeeName;
     }
     return '';
   });
-  
+
   const [label, setLabel] = useState(() => {
     if (mode === 'edit' && initial) {
       return initial.label ?? '';
     }
     return '';
   });
-  
+
   const [category, setCategory] = useState<PaymentCategory>(() => {
     if (mode === 'edit' && initial) {
       return initial.category as PaymentCategory;
     }
     return 'Other';
   });
-  
+
   const [dateInput, setDateInput] = useState(() => {
     if (mode === 'edit' && initial) {
       return formatDateForInput(new Date(initial.createdAt));
@@ -84,13 +83,13 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
   const [showDatePicker, setShowDatePicker] = useState(false);
   const [showTimePicker, setShowTimePicker] = useState(false);
   const [pickerDate, setPickerDate] = useState(() => parseDateFromInput(dateInput));
-  
+
   const [amountError, setAmountError] = useState('');
   const [payeeError, setPayeeError] = useState('');
   const [labelError, setLabelError] = useState('');
   const [categoryError, setCategoryError] = useState('');
   const [dateError, setDateError] = useState('');
-  
+
   // Validation functions
   const validatedAmount = useMemo(() => {
     const result = validateAmount(amount);
@@ -102,7 +101,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
     }
     return result;
   }, [amount]);
-  
+
   const validatedPayee = useMemo(() => {
     const result = validatePayee(payeeName);
     if (result.ok) {
@@ -113,7 +112,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
     }
     return result;
   }, [payeeName]);
-  
+
   const validatedDate = useMemo(() => {
     const parsedDate = parseDateFromInput(dateInput);
     const now = new Date();
@@ -126,38 +125,47 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
     }
     return result;
   }, [dateInput]);
-  
+
   const isValid = useMemo(() => {
-    return validatedAmount.ok && 
-           validatedPayee.ok && 
+    return validatedAmount.ok &&
+           validatedPayee.ok &&
            !dateError &&
            category !== undefined;
   }, [validatedAmount, validatedPayee, dateError, category]);
-  
+
   const handleSave = useCallback(async () => {
     if (!isValid || !validatedAmount.ok || !validatedPayee.ok) return;
-    
+
     const parsedDate = parseDateFromInput(dateInput);
-    
-    const input: PaymentInput = {
-      amountPaise: validatedAmount.value,
-      payeeName: validatedPayee.value,
-      label: label || null,
-      category,
-      createdAt: parsedDate,
-      source: mode === 'edit' && initial ? initial.source : 'manual',
-      reviewed: true,
-      ...(mode === 'edit' && initial
-        ? { paidAt: initial.paidAt ? new Date(initial.paidAt) : null, upiRef: initial.upiRef ?? null }
-        : {}),
-    };
-    
-    await onSaved(input);
+
+    if (category === 'Lending') {
+      const input: LendingInput = {
+        borrowerName: validatedPayee.value,
+        amountPaise: validatedAmount.value,
+        lentAt: parsedDate.getTime(),
+        note: label || null,
+      };
+      await onLendingSaved?.(input);
+    } else {
+      const input: PaymentInput = {
+        amountPaise: validatedAmount.value,
+        payeeName: validatedPayee.value,
+        label: label || null,
+        category,
+        createdAt: parsedDate,
+        source: mode === 'edit' && initial ? initial.source : 'manual',
+        reviewed: true,
+        ...(mode === 'edit' && initial
+          ? { paidAt: initial.paidAt ? new Date(initial.paidAt) : null, upiRef: initial.upiRef ?? null }
+          : {}),
+      };
+      await onSaved(input);
+    }
   }, [
     isValid, validatedAmount, validatedPayee, label, category, dateInput,
-    onSaved,
+    onSaved, onLendingSaved,
   ]);
-  
+
   const openDatePicker = () => {
     setPickerDate(parseDateFromInput(dateInput));
     setShowDatePicker(true);
@@ -167,7 +175,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
     setShowDatePicker(false);
     if (event.type !== 'set' || !picked) return;
     const merged = new Date(pickerDate);
-    merged.setFullYear(picked.getFullYear(), picked.getMonth(), picked.getDate());
+    merged.setFullYear(pickerDate.getFullYear(), pickerDate.getMonth(), pickerDate.getDate());
     setPickerDate(merged);
     setShowTimePicker(true);
   };
@@ -176,33 +184,33 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
     setShowTimePicker(false);
     if (event.type !== 'set' || !picked) return;
     const merged = new Date(pickerDate);
-    merged.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
+    merged.setHours(pickerDate.getHours(), pickerDate.getMinutes(), 0, 0);
     setPickerDate(merged);
     setDateInput(formatDateForInput(merged));
   };
-  
+
   return (
     <Card style={{ padding: 16, margin: 16, maxWidth: 500, alignSelf: 'center' }}>
       <Text variant="secondary" style={{ marginBottom: 16, fontSize: 18 }}>
         {mode === 'add' ? 'Add Payment' : 'Edit Payment'}
       </Text>
-      
+
       <Text variant="muted" style={{ marginBottom: 8 }}>{copy.amount}</Text>
       <AmountField
         value={amount}
         onChangeText={setAmount}
         error={amountError}
       />
-      
-      <Text variant="muted" style={{ marginBottom: 8 }}>{copy.toWhom}</Text>
+
+      <Text variant="muted" style={{ marginBottom: 8 }}>{category === 'Lending' ? copy.toWhom : copy.toWhom}</Text>
       <Field
-        label={copy.toWhom}
+        label={category === 'Lending' ? copy.borrower : copy.toWhom}
         value={payeeName}
         onChangeText={setPayeeName}
         error={payeeError}
-        accessibilityLabel={copy.toWhom}
+        accessibilityLabel={category === 'Lending' ? copy.borrower : copy.toWhom}
       />
-      
+
       <Text variant="muted" style={{ marginBottom: 8 }}>{copy.whatWasThisFor}</Text>
       <Field
         label={copy.whatWasThisFor}
@@ -211,7 +219,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
         error={labelError}
         accessibilityLabel={copy.whatWasThisFor}
       />
-      
+
       <Text variant="muted" style={{ marginBottom: 8 }}>{copy.category}</Text>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 }}>
         {CATEGORIES.map((cat) => (
@@ -224,7 +232,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
           </Chip>
         ))}
       </View>
-      
+
       <Text variant="muted" style={{ marginBottom: 8 }}>{copy.date}</Text>
       <View style={{ marginBottom: 16 }}>
         <Pressable
@@ -264,7 +272,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
           onChange={onTimeChange}
         />
       )}
-      
+
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 }}>
         <Button
           variant="secondary"
@@ -273,7 +281,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
         >
           {copy.cancel}
         </Button>
-        
+
         <Button
           variant="primary"
           onPress={handleSave}
@@ -286,4 +294,3 @@ export function PaymentFormDialog({ mode, initial, onSaved, onCancel }: PaymentF
     </Card>
   );
 }
-

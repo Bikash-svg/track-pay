@@ -24,6 +24,7 @@ export const copy = {
   today: 'Today',
   done: 'Done',
   lended: 'Lended',
+  borrower: 'Borrower',
   edit: 'Edit',
   cancel: 'Cancel',
   save: 'Save',

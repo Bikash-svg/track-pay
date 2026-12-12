@@ -65,5 +65,5 @@ export function validatePaidAt(date: Date, now: Date): ValidationResult<Date> {
   return { ok: true, value: date };
 }
 
-export const CATEGORIES = ['Food', 'Shopping', 'Bills', 'Transport', 'Other'] as const;
+export const CATEGORIES = ['Food', 'Shopping', 'Bills', 'Transport', 'Other', 'Lending'] as const;
 export type PaymentCategory = typeof CATEGORIES[number];

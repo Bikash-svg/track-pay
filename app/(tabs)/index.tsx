@@ -24,6 +24,7 @@ import { greeting } from '../../src/domain/greeting';
 import { PendingPod } from '../../src/features/pending/PendingPod';
 import { LendingPod } from '../../src/features/lending/LendingPod';
 import { ingest } from '../../src/data/pendingItems';
+import { addLending, updateLending } from '../../src/data/lending';
 
 const DEV_PRESETS = [
   { label: 'Default (0 / null)', spent: 0, limit: null },
@@ -151,6 +152,7 @@ export default function HomeScreen() {
             <PaymentFormDialog
               mode="add"
               onSaved={async (input) => { await addPayment(input); close(); }}
+              onLendingSaved={async (input) => { await addLending(input); close(); }}
               onCancel={close}
             />
           ),
@@ -186,6 +188,15 @@ export default function HomeScreen() {
                     mode="edit"
                     initial={p}
                     onSaved={async (input) => { await updatePayment(p.id, input); close(); }}
+                    onLendingSaved={async (input) => {
+                      await updateLending(p.id, {
+                        borrowerName: input.borrowerName,
+                        amountPaise: input.amountPaise,
+                        lentAt: input.lentAt ?? Date.now(),
+                        note: input.note ?? null,
+                      });
+                      close();
+                    }}
                     onCancel={close}
                   />
                 ),

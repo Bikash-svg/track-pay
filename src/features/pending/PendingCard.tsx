@@ -1,5 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Alert, Dimensions, FlatList, Image, View } from 'react-native';
+import {
+  Alert,
+  Dimensions,
+  FlatList,
+  Image,
+  KeyboardAvoidingView,
+  Platform,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
 import { Screen, Text, Button, Field, Chip, copy } from '../../ui';
@@ -7,8 +15,8 @@ import { useTheme } from '../../ui/useTheme';
 import { useDialog } from '../../ui/DialogProvider';
 import { PaymentFormDialog } from '../../ui/PaymentFormDialog';
 import { loadAll, removeOne, markVerified, type PendingItem } from '../../data/pendingItems';
-import { loadLendings, addLending } from '../../data/lending';
-import { usePayments } from '../../data/payments';
+import { loadLendings, addLending, deleteLending, updateLending, type LendingRecord } from '../../data/lending';
+import { usePayments, type Payment } from '../../data/payments';
 import { getLockScreenDetails } from '../../data/settings';
 import { postReceiptNotification } from '../../notifications/receipt';
 import { badgeLabel } from './badgeLabel';
@@ -70,10 +78,14 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   const [dateError, setDateError] = useState('');
   const [payeeError, setPayeeError] = useState('');
   const [previousBorrowers, setPreviousBorrowers] = useState<string[]>([]);
+  const [lendings, setLendings] = useState<LendingRecord[]>([]);
 
   const currentItem = allItems[currentIndex] ?? null;
   const verifiedPayment = currentItem?.paymentId
     ? payments.find((p) => p.id === currentItem.paymentId)
+    : undefined;
+  const verifiedLending = currentItem?.paymentId
+    ? lendings.find((l) => l.id === currentItem.paymentId)
     : undefined;
 
   const reload = useCallback(() => {
@@ -93,6 +105,14 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
       })
       .catch(() => {
         if (!cancelled) setAllItems([]);
+      });
+    void loadLendings()
+      .then((rows) => {
+        if (cancelled) return;
+        setLendings(rows);
+      })
+      .catch(() => {
+        if (!cancelled) setLendings([]);
       });
     return () => {
       cancelled = true;
@@ -280,6 +300,37 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   };
 
   const handleEdit = () => {
+    if (verifiedLending && !verifiedPayment) {
+      // Editing a lending record
+      open({
+        children: (
+          <PaymentFormDialog
+            mode="edit"
+            initial={{
+              id: verifiedLending.id,
+              amountPaise: verifiedLending.amountPaise,
+              payeeName: verifiedLending.borrowerName,
+              category: 'Lending',
+              createdAt: new Date(verifiedLending.lentAt),
+              reviewed: true,
+            } as unknown as Payment
+          }
+          onSaved={async (input) => {
+            await updateLending(verifiedLending.id, {
+              borrowerName: input.payeeName,
+              amountPaise: input.amountPaise,
+              lentAt: input.createdAt.getTime(),
+              note: input.label ?? null,
+            });
+            close();
+            await reload();
+          }}
+          onCancel={close}
+        />
+      ),
+    });
+    return;
+    }
     if (!verifiedPayment) return;
     open({
       children: (
@@ -297,9 +348,13 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   };
 
   const handleRemove = () => {
-    if (!verifiedPayment || !currentItem) return;
+    const isLending = !!verifiedLending && !verifiedPayment;
+    if (isLending && !verifiedLending) return;
+    if (!isLending && (!verifiedPayment || !currentItem)) return;
     Alert.alert(
-      copy.pending.deletePaymentConfirm(verifiedPayment.payeeName),
+      isLending
+        ? `Delete lending to ${verifiedLending!.borrowerName}?`
+        : copy.pending.deletePaymentConfirm(verifiedPayment!.payeeName),
       undefined,
       [
         { text: copy.pending.deleteReceiptCancel, style: 'cancel' },
@@ -307,7 +362,11 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
           text: copy.delete,
           style: 'destructive',
           onPress: async () => {
-            await deletePayment(verifiedPayment.id);
+            if (isLending) {
+              await deleteLending(verifiedLending!.id);
+            } else {
+              await deletePayment(verifiedPayment!.id);
+            }
             await removeOne(currentItem.id);
             goBack();
           },
@@ -317,7 +376,11 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   };
 
   const renderCardContent = (item: PendingItem) => (
-    <View style={{ padding: 16, backgroundColor: tokens.canvas }}>
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ padding: 16, backgroundColor: tokens.canvas }}
+      keyboardVerticalOffset={0}
+    >
       <Image
         source={{ uri: item.imagePath }}
         style={{ width: '100%', height: 280, resizeMode: 'contain' }}
@@ -443,15 +506,15 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
         </View>
       )}
 
-      {/* A verified lending row has no payment to edit or remove (that comes
-          in 8A.3). Keep it from being a dead end: show its status and Back. */}
-      {item.status === 'verified' && !verifiedPayment && (
+      {item.status === 'verified' && verifiedLending && !verifiedPayment && (
         <View>
           <Text>{badgeLabel(item.status)}</Text>
+          <Button onPress={handleEdit}>{copy.pending.editPayment}</Button>
+          <Button onPress={handleRemove}>{copy.pending.removePayment}</Button>
           <Button onPress={goBack}>{copy.pending.back}</Button>
         </View>
       )}
-    </View>
+    </KeyboardAvoidingView>
   );
 
   if (allItems.length === 0) {
