@@ -9,6 +9,7 @@ import {
   View,
 } from 'react-native';
 import { Text } from './Text';
+import { X } from 'lucide-react-native';
 import { useTheme } from './useTheme';
 
 export interface DialogProps {
@@ -159,9 +160,7 @@ export function Dialog({
                 borderColor: tokens.border,
               }}
             >
-              <Text variant="muted" style={{ fontSize: 18, lineHeight: 20 }}>
-                {'\u00d7'}
-              </Text>
+              <X size={18} color={tokens.textMuted} />
             </Pressable>
             {(primaryAction || secondaryAction) && (
               <View

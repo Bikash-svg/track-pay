@@ -187,6 +187,7 @@ export default function HistoryScreen() {
             defaultOpen={i === 0}
             totalPaise={totalByMonth.get(key)}
             onRowPress={(p) => open({
+              title: 'Edit Payment',
               children: (
                 <PaymentFormDialog
                   mode="edit"

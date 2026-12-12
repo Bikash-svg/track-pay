@@ -1,4 +1,4 @@
-import type { StyleProp, TextStyle, ViewStyle } from 'react-native';
+import type { ViewStyle } from 'react-native';
 import type { TextInputProps } from 'react-native';
 import React from 'react';
 import { TextInput, View } from 'react-native';
@@ -12,6 +12,11 @@ interface FieldProps {
   readonly error?: string;
   readonly accessibilityLabel?: string;
   readonly style?: ViewStyle;
+  // D4.8 designed payment form: optional placeholder and a leading icon
+  // rendered inside the field container, before the TextInput. Additive;
+  // existing callers are unchanged.
+  readonly placeholder?: string;
+  readonly icon?: React.ReactNode;
   // 4.1: additive passthrough so AmountField can ask for a decimal keyboard
   // without Field knowing anything about money. Optional, defaults to the
   // TextInput default. Nothing else in Field changes.
@@ -35,6 +40,8 @@ export function Field({
   error,
   accessibilityLabel,
   style,
+  placeholder,
+  icon,
   keyboardType,
   returnKeyType,
   submitBehavior,
@@ -42,33 +49,43 @@ export function Field({
   ref,
 }: FieldProps) {
   const { tokens } = useTheme();
-  const parts: TextStyle[] = [
-    {
-      backgroundColor: tokens.interactive,
-      borderColor: tokens.border,
-      borderWidth: 1,
-      color: tokens.text,
-      minHeight: 44,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      borderRadius: 8,
-    },
-  ];
   return (
     <View style={[{ marginBottom: 16 }, style]}>
       <Text variant="secondary">{label}</Text>
-      <TextInput
-        accessible
-        accessibilityLabel={accessibilityLabel ?? label}
-        value={value}
-        onChangeText={onChangeText}
-        keyboardType={keyboardType}
-        returnKeyType={returnKeyType}
-        submitBehavior={submitBehavior}
-        onSubmitEditing={onSubmitEditing}
-        ref={ref}
-        style={parts as StyleProp<TextStyle>}
-      />
+      <View
+        style={{
+          backgroundColor: tokens.interactive,
+          borderColor: tokens.border,
+          borderWidth: 1,
+          borderRadius: 8,
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          minHeight: 44,
+          paddingHorizontal: 12,
+        }}
+      >
+        {icon}
+        <TextInput
+          accessible
+          accessibilityLabel={accessibilityLabel ?? label}
+          value={value}
+          onChangeText={onChangeText}
+          keyboardType={keyboardType}
+          returnKeyType={returnKeyType}
+          submitBehavior={submitBehavior}
+          onSubmitEditing={onSubmitEditing}
+          placeholder={placeholder}
+          placeholderTextColor={tokens.textMuted}
+          ref={ref}
+          style={{
+            flex: 1,
+            color: tokens.text,
+            minHeight: 42,
+            paddingVertical: 10,
+          }}
+        />
+      </View>
       {error && <Text variant="muted">{error}</Text>}
     </View>
   );

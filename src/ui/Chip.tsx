@@ -8,9 +8,11 @@ interface ChipProps {
   readonly style?: StyleProp<ViewStyle>;
   readonly selected?: boolean;
   readonly onPress?: () => void;
+  // D4.8: optional leading icon, rendered before the label.
+  readonly icon?: React.ReactNode;
 }
 
-export function Chip({ children, style, selected, onPress }: ChipProps) {
+export function Chip({ children, style, selected, onPress, icon }: ChipProps) {
   const { tokens } = useTheme();
   const content = (
     <View
@@ -22,13 +24,16 @@ export function Chip({ children, style, selected, onPress }: ChipProps) {
           borderRadius: 999,
           paddingHorizontal: 8,
           paddingVertical: 4,
+          flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
+          gap: 6,
           minHeight: 24,
         },
         style,
       ]}
     >
+      {icon}
       <Text style={{ color: selected ? tokens.primary : tokens.text }}>
         {children}
       </Text>

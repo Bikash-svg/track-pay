@@ -129,6 +129,8 @@ describe('Home row tap-to-edit', () => {
 
     // The edit dialog should now be visible with a Save changes button.
     expect(findSaveButton(root)).toBeTruthy();
+    // The title now comes from the Dialog, not from the form itself.
+    expect(allText(root)).toContain('Edit Payment');
   });
 
   it('invoking Save updates the payment', async () => {

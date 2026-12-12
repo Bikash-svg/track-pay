@@ -181,6 +181,9 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Amount
 - To whom
 - What was this for?
+- Merchant or recipient name
+- e.g. Coffee, groceries, monthly bill
+- Now
 - Date
 - Cancel
 - Save

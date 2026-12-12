@@ -12,6 +12,17 @@ import {
   light,
   TOKEN_NAMES,
 } from '../index';
+import { StyleSheet } from 'react-native';
+
+// lucide icons are vector components; tests only need to know the icon
+// rendered, so each becomes a plain View with a testID.
+jest.mock('lucide-react-native', () => {
+  const React = require('react');
+  const { View } = require('react-native');
+  const make = (name: string) => (props: Record<string, unknown>) =>
+    React.createElement(View, { ...props, testID: `icon-${name}` });
+  return { X: make('X') };
+});
 
 function wrap(node: React.ReactNode) {
   return <ThemeProvider>{node}</ThemeProvider>;
@@ -94,7 +105,7 @@ describe('Dialog render output', () => {
     expect(JSON.stringify(root.toJSON())).toContain('rgba(7,9,14,0.75)');
   });
 
-  it('renders a close button when open', () => {
+  it('renders a lucide X close button when open', () => {
     let root: any;
     act(() => {
       root = create(
@@ -105,9 +116,48 @@ describe('Dialog render output', () => {
         ),
       );
     });
-    // The close button is the `×` glyph; its touch target is 36 px plus a
-    // 4 px hitSlop on each side (>= 44 px effective) per AI-RULES.md §6.6.
-    expect(JSON.stringify(root.toJSON())).toContain('\u00d7');
+    // D4.8/D5.1: the `×` glyph is replaced by a lucide X icon, same size
+    // and position.
+    expect(JSON.stringify(root.toJSON())).not.toContain('\u00d7');
+    const icon = root.root.findAll(
+      (node: any) => node.props?.testID === 'icon-X',
+      { deep: true },
+    )[0];
+    expect(icon).toBeDefined();
+  });
+
+  it('centres the close icon in its 36 px circle', () => {
+    const onClose = jest.fn();
+    let root: any;
+    act(() => {
+      root = create(
+        wrap(
+          <Dialog visible={true} onClose={onClose}>
+            <Text>body</Text>
+          </Dialog>,
+        ),
+      );
+    });
+
+    const close = root.root.findAll(
+      (node: any) =>
+        node.props?.accessibilityRole === 'button' &&
+        typeof node.props?.onPress === 'function' &&
+        node.props?.hitSlop !== undefined,
+      { deep: true },
+    )[0];
+    expect(close).toBeDefined();
+
+    const style = StyleSheet.flatten(close.props.style) as any;
+    expect(style.width).toBe(36);
+    expect(style.height).toBe(36);
+    expect(style.alignItems).toBe('center');
+    expect(style.justifyContent).toBe('center');
+
+    act(() => {
+      close.props.onPress();
+    });
+    expect(onClose).toHaveBeenCalled();
   });
 });
 

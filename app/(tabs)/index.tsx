@@ -148,6 +148,7 @@ export default function HomeScreen() {
       <Button
         variant="secondary"
         onPress={() => open({
+          title: 'Add Payment',
           children: (
             <PaymentFormDialog
               mode="add"
@@ -183,6 +184,7 @@ export default function HomeScreen() {
             accessibilityLabel={`${p.payeeName}, ${p.category}`}
             onPress={
               () => open({
+                title: 'Edit Payment',
                 children: (
                   <PaymentFormDialog
                     mode="edit"
@@ -285,6 +287,7 @@ function DevSection({
         accessibilityLabel="Add payment (dev)"
         onPress={() =>
           open({
+            title: 'Add Payment',
             children: (
               <PaymentFormDialog
                 mode="add"

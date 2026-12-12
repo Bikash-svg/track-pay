@@ -20,18 +20,21 @@ interface AmountFieldProps {
   readonly onChangeText: (v: string) => void;
   readonly error?: string;
   readonly onNext?: () => void;
+  // D4.8: optional placeholder passed straight through to Field.
+  readonly placeholder?: string;
   // React 19: ref is a normal prop, so this wrapper can forward it straight
   // to Field without forwardRef.
   readonly ref?: React.Ref<TextInput>;
 }
 
-export function AmountField({ value, onChangeText, error, onNext, ref }: AmountFieldProps) {
+export function AmountField({ value, onChangeText, error, onNext, placeholder, ref }: AmountFieldProps) {
   return (
     <Field
       label={copy.amount}
       value={value}
       onChangeText={onChangeText}
       error={error}
+      placeholder={placeholder}
       accessibilityLabel={copy.amount}
       keyboardType="decimal-pad"
       returnKeyType="next"

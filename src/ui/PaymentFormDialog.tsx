@@ -1,8 +1,19 @@
 import React, { useState, useCallback, useMemo } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, TextInput, View } from 'react-native';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
+import {
+  AlignLeft,
+  CalendarDays,
+  Car,
+  Info,
+  HandCoins,
+  ReceiptText,
+  Shapes,
+  ShoppingBag,
+  Utensils,
+  User,
+} from 'lucide-react-native';
 import { Field } from './Field';
-import { AmountField } from './AmountField';
 import { Button } from './Button';
 import { Chip } from './Chip';
 import { Text } from './Text';
@@ -20,6 +31,22 @@ export type PaymentFormDialogProps = {
   readonly onSaved: (input: PaymentInput) => void | Promise<void>;
   readonly onLendingSaved?: (input: LendingInput) => void | Promise<void>;
   readonly onCancel: () => void;
+};
+
+// D4.8 designed payment form (owner-approved pull-forward): visual scale for
+// the amount well, per the reference image. Type scale from DESIGN-TOKENS.md.
+const AMOUNT_FONT_SIZE = 32;
+const AMOUNT_LINE_HEIGHT = 40;
+
+type CategoryIcon = React.ComponentType<{ size?: number; color?: string }>;
+
+const CATEGORY_ICONS: Record<PaymentCategory, CategoryIcon> = {
+  Food: Utensils,
+  Shopping: ShoppingBag,
+  Bills: ReceiptText,
+  Transport: Car,
+  Other: Shapes,
+  Lending: HandCoins,
 };
 
 // Date utility functions
@@ -171,6 +198,14 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
     setShowDatePicker(true);
   };
 
+  // D4.8: the Now shortcut writes the current moment through the same
+  // formatted string the pickers use. No new validation or save logic.
+  const setDateToNow = () => {
+    const now = new Date();
+    setPickerDate(now);
+    setDateInput(formatDateForInput(now));
+  };
+
   const onDateChange = (event: DateTimePickerEvent, picked?: Date) => {
     setShowDatePicker(false);
     if (event.type !== 'set' || !picked) return;
@@ -190,58 +225,122 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
   };
 
   return (
-    <Card style={{ padding: 16, margin: 16, maxWidth: 500, alignSelf: 'center' }}>
-      <Text variant="secondary" style={{ marginBottom: 16, fontSize: 18 }}>
-        {mode === 'add' ? 'Add Payment' : 'Edit Payment'}
-      </Text>
+    <Card style={{ padding: 16 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          backgroundColor: tokens.interactive,
+          borderColor: tokens.border,
+          borderWidth: 1,
+          borderRadius: 8,
+          paddingHorizontal: 12,
+          paddingVertical: 8,
+          marginBottom: 4,
+        }}
+      >
+        <Text
+          variant="numeric"
+          style={{ fontSize: AMOUNT_FONT_SIZE, color: tokens.text }}
+        >
+          {'\u20b9'}
+        </Text>
+        <TextInput
+          accessible
+          accessibilityLabel={copy.amount}
+          value={amount}
+          onChangeText={setAmount}
+          keyboardType="decimal-pad"
+          placeholder="0.00"
+          placeholderTextColor={tokens.textMuted}
+          style={{
+            flex: 1,
+            minHeight: 44,
+            fontSize: AMOUNT_FONT_SIZE,
+            lineHeight: AMOUNT_LINE_HEIGHT,
+            fontFamily: tokens.fontNumeric,
+            color: tokens.text,
+            paddingVertical: 0,
+          }}
+        />
+      </View>
+      {amountError && (
+        <Text variant="muted" style={{ marginBottom: 8 }}>{amountError}</Text>
+      )}
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 6,
+          marginBottom: 16,
+        }}
+      >
+        <Info size={14} color={tokens.textMuted} />
+        <Text variant="muted" style={{ flex: 1 }}>{copy.useAtMostTwoDecimals}</Text>
+      </View>
 
-      <Text variant="muted" style={{ marginBottom: 8 }}>{copy.amount}</Text>
-      <AmountField
-        value={amount}
-        onChangeText={setAmount}
-        error={amountError}
-      />
-
-      <Text variant="muted" style={{ marginBottom: 8 }}>{category === 'Lending' ? copy.toWhom : copy.toWhom}</Text>
       <Field
         label={category === 'Lending' ? copy.borrower : copy.toWhom}
         value={payeeName}
         onChangeText={setPayeeName}
         error={payeeError}
         accessibilityLabel={category === 'Lending' ? copy.borrower : copy.toWhom}
+        icon={<User size={18} color={tokens.textMuted} />}
+        placeholder={copy.payeePlaceholder}
       />
 
-      <Text variant="muted" style={{ marginBottom: 8 }}>{copy.whatWasThisFor}</Text>
       <Field
         label={copy.whatWasThisFor}
         value={label}
         onChangeText={setLabel}
         error={labelError}
         accessibilityLabel={copy.whatWasThisFor}
+        icon={<AlignLeft size={18} color={tokens.textMuted} />}
+        placeholder={copy.notePlaceholder}
       />
 
       <Text variant="muted" style={{ marginBottom: 8 }}>{copy.category}</Text>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16 }}>
-        {CATEGORIES.map((cat) => (
-          <Chip
-            key={cat}
-            selected={category === cat}
-            onPress={() => setCategory(cat)}
-          >
-            {cat}
-          </Chip>
-        ))}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+        {CATEGORIES.map((cat) => {
+          const Icon = CATEGORY_ICONS[cat];
+          return (
+            <Chip
+              key={cat}
+              selected={category === cat}
+              onPress={() => setCategory(cat)}
+              icon={
+                <Icon
+                  size={14}
+                  color={category === cat ? tokens.primary : tokens.text}
+                />
+              }
+            >
+              {cat}
+            </Chip>
+          );
+        })}
       </View>
 
       <Text variant="muted" style={{ marginBottom: 8 }}>{copy.date}</Text>
-      <View style={{ marginBottom: 16 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          gap: 8,
+          marginBottom: 16,
+        }}
+      >
         <Pressable
           onPress={openDatePicker}
           accessibilityRole="button"
           accessibilityLabel={`${copy.date}: ${dateInput}. Tap to change.`}
           style={{
+            flex: 1,
+            flexDirection: 'row',
+            alignItems: 'center',
+            gap: 8,
             minHeight: 44,
-            justifyContent: 'center',
             paddingHorizontal: 12,
             paddingVertical: 10,
             borderWidth: 1,
@@ -250,11 +349,18 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
             backgroundColor: tokens.interactive,
           }}
         >
-          <Text variant="secondary">{copy.date}</Text>
-          <Text>{dateInput}</Text>
+          <CalendarDays size={18} color={tokens.textMuted} />
+          <Text variant="numeric">{dateInput}</Text>
         </Pressable>
-        {dateError && <Text variant="muted">{dateError}</Text>}
+        <Button
+          variant="secondary"
+          onPress={setDateToNow}
+          accessibilityLabel={copy.now}
+        >
+          {copy.now}
+        </Button>
       </View>
+      {dateError && <Text variant="muted">{dateError}</Text>}
       {showDatePicker && (
         <DateTimePicker
           value={pickerDate}

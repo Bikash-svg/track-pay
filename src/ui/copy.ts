@@ -47,6 +47,10 @@ export const copy = {
   useAtMostTwoDecimals: 'Use at most 2 decimal places',
   thatAmountIsTooLarge: 'That amount is too large',
   amount: 'Amount',
+  // D4.8 designed payment form (pulled forward).
+  now: 'Now',
+  payeePlaceholder: 'Merchant or recipient name',
+  notePlaceholder: 'e.g. Coffee, groceries, monthly bill',
   // 4-B.3 payment form (already in COPY.md dialogs).
   toWhom: 'To whom',
   whatWasThisFor: 'What was this for?',

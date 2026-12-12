@@ -303,6 +303,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
     if (verifiedLending && !verifiedPayment) {
       // Editing a lending record
       open({
+        title: 'Edit Payment',
         children: (
           <PaymentFormDialog
             mode="edit"
@@ -333,6 +334,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
     }
     if (!verifiedPayment) return;
     open({
+      title: 'Edit Payment',
       children: (
         <PaymentFormDialog
           mode="edit"
