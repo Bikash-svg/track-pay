@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { View, ToastAndroid } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Button } from '../../src/ui/Button';
@@ -10,7 +10,7 @@ import { SpendCard } from '../../src/ui/SpendCard';
 import { useDialog } from '../../src/ui/DialogProvider';
 import { usePendingCount } from '../../src/ui/PendingCountProvider';
 import { useTheme } from '../../src/ui/useTheme';
-import { router } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { copy } from '../../src/ui/copy';
 import { computeMonthStats } from '../../src/domain/monthStats';
 import { paceSummary } from '../../src/domain/paceSummary';
@@ -84,15 +84,19 @@ export default function HomeScreen() {
     };
   }, []);
 
-  useEffect(() => {
-    let mounted = true;
-    void getLimit().then((val) => {
-      if (mounted) setLimit(val);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  // Step 7.3b: re-read the saved limit whenever Home regains focus, because
+  // tab screens stay mounted after Settings saves a new limit.
+  useFocusEffect(
+    useCallback(() => {
+      let mounted = true;
+      void getLimit().then((val) => {
+        if (mounted) setLimit(val);
+      });
+      return () => {
+        mounted = false;
+      };
+    }, []),
+  );
 
   const recentPayments = payments.slice(0, 5);
   const showRealPayments = recentPayments.length > 0;

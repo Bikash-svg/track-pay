@@ -21,9 +21,15 @@ jest.mock('@react-native-async-storage/async-storage', () =>
   require('@react-native-async-storage/async-storage/jest/async-storage-mock'),
 );
 
-jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
-}));
+jest.mock('expo-router', () => {
+  const React = require('react');
+  return {
+    router: { push: jest.fn() },
+    useFocusEffect: (cb: any) => {
+      React.useEffect(cb, [cb]);
+    },
+  };
+});
 
 function makePayment(overrides: Partial<Payment> = {}): Payment {
   return {
