@@ -1,6 +1,7 @@
 import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import { Redirect, Tabs } from 'expo-router';
 import { TabBar } from '../../src/ui/TabBar';
+import { TabSwipeNav } from '../../src/ui/TabSwipeNav';
 import { PendingCountProvider } from '../../src/ui/PendingCountProvider';
 import { TopBar } from '../../src/ui/TopBar';
 import { useOnboarded } from '../../src/ui/SplashGate';
@@ -17,6 +18,9 @@ export default function TabLayout() {
       <TopBar>
         <Tabs
           screenOptions={{ headerShown: false }}
+          screenLayout={({ children }) => (
+            <TabSwipeNav>{children}</TabSwipeNav>
+          )}
           tabBar={(props: BottomTabBarProps) => <TabBar {...props} />}
         >
           <Tabs.Screen
