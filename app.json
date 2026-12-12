@@ -8,6 +8,7 @@
     "icon": "./assets/images/icon.png",
     "scheme": "trackpay",
     "userInterfaceStyle": "automatic",
+    "assetBundlePatterns": ["assets/images/**/*"],
     "newArchEnabled": true,
     "ios": {
       "supportsTablet": true,
@@ -44,21 +45,13 @@
         }
       ],
       "react-native-notify-kit",
-      [
-        "rn-mlkit-ocr",
-        {
-          "ocrUseBundled": true,
-          "ocrModels": [
-            "latin"
-          ]
-        }
-      ],
       "./plugins/withConfigChanges.js",
       "./plugins/withShareIntentAttributes.js",
       "./plugins/withStripInternet.js",
       "onnxruntime-react-native",
       "./plugins/with-rnfs",
-      "./plugins/with-onnxruntime"
+      "./plugins/with-onnxruntime",
+      "./plugins/withAbiFilters.js"
     ],
     "experiments": {
       "typedRoutes": true,

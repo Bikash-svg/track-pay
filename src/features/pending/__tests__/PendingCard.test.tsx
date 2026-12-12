@@ -1,7 +1,7 @@
 import React from 'react';
 const rtr = require('react-test-renderer');
 const { act, create } = rtr;
-import { Alert, Image } from 'react-native';
+import { Alert, FlatList, Image, KeyboardAvoidingView, ScrollView } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
 import { PendingCard } from '../PendingCard';
@@ -170,14 +170,18 @@ function textOf(node: any): string {
   return parts.join('');
 }
 
-function findButton(root: any, label: string) {
+function findAllButtons(root: any, label: string) {
   return root.root.findAll(
     (node: any) =>
       typeof node.props?.onPress === 'function' &&
       node.props?.accessibilityRole === 'button' &&
       textOf(node) === label,
     { deep: true },
-  )[0];
+  );
+}
+
+function findButton(root: any, label: string) {
+  return findAllButtons(root, label)[0];
 }
 
 function findField(root: any, label: string) {
@@ -441,5 +445,72 @@ describe('PendingCard', () => {
       false,
     );
     expect(mockAddLending).not.toHaveBeenCalled();
+  });
+
+  it('renders exactly one Lending chip and it still switches to Lending mode', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockLoadLendings.mockResolvedValue([LENDING_RECORD]);
+    mockAddLending.mockResolvedValue(LENDING_RECORD);
+
+    const root = await renderCard();
+
+    // CATEGORIES already includes 'Lending', so the category row must not
+    // render a second, hand-written Lending chip.
+    const lendingChips = findAllButtons(root, 'Lending');
+    expect(lendingChips).toHaveLength(1);
+
+    await act(async () => {
+      lendingChips[0].props.onPress();
+    });
+
+    // The chip still selects Lending mode: previous borrowers load and
+    // Verify stores a lending record instead of a payment.
+    expect(mockLoadLendings).toHaveBeenCalled();
+    expect(findButton(root, 'Asha')).toBeTruthy();
+
+    await act(async () => {
+      findField(root, 'To whom').props.onChangeText('Asha');
+    });
+    await act(async () => {
+      findButton(root, 'Verify').props.onPress();
+    });
+
+    expect(mockAddLending).toHaveBeenCalledWith({
+      borrowerName: 'Asha',
+      amountPaise: 25000,
+      note: null,
+      lentAt: expect.any(Number),
+    });
+    expect(mockAddPayment).not.toHaveBeenCalled();
+  });
+
+  it('wraps the pager in one screen-level KAV with a scrollable page', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+
+    const root = await renderCard();
+
+    // One screen-level KeyboardAvoidingView wrapping the horizontal pager.
+    const kavs = root.root.findAllByType(KeyboardAvoidingView);
+    expect(kavs).toHaveLength(1);
+    expect(kavs[0].findAllByType(FlatList)).toHaveLength(1);
+
+    // Each rendered page is vertically scrollable so the focused field can be
+    // brought out from behind the keyboard.
+    const scrollPages = root.root
+      .findAllByType(ScrollView)
+      .filter(
+        (node: any) => node.props.keyboardShouldPersistTaps === 'handled',
+      );
+    expect(scrollPages.length).toBeGreaterThan(0);
+
+    // The card content itself is a plain View — no inner KAV between the
+    // content and its page scroller (the only KAV is the screen-level one).
+    const image = root.root.findAllByType(Image)[0];
+    let parent = image.parent;
+    while (parent && parent.type !== ScrollView) {
+      expect(parent.type).not.toBe(KeyboardAvoidingView);
+      parent = parent.parent;
+    }
+    expect(parent).toBeTruthy();
   });
 });

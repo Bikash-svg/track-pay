@@ -6,6 +6,7 @@ import {
   Image,
   KeyboardAvoidingView,
   Platform,
+  ScrollView,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -378,11 +379,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   };
 
   const renderCardContent = (item: PendingItem) => (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={{ padding: 16, backgroundColor: tokens.canvas }}
-      keyboardVerticalOffset={0}
-    >
+    <View style={{ padding: 16, backgroundColor: tokens.canvas }}>
       <Image
         source={{ uri: item.imagePath }}
         style={{ width: '100%', height: 280, resizeMode: 'contain' }}
@@ -484,12 +481,6 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
                 {c}
               </Chip>
             ))}
-            <Chip
-              selected={category === 'Lending'}
-              onPress={() => setCategory('Lending')}
-            >
-              Lending
-            </Chip>
           </View>
           <Button disabled={verifying} onPress={handleVerify}>
             {copy.pending.verify}
@@ -516,7 +507,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
           <Button onPress={goBack}>{copy.pending.back}</Button>
         </View>
       )}
-    </KeyboardAvoidingView>
+    </View>
   );
 
   if (allItems.length === 0) {
@@ -529,25 +520,35 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   }
 
   return (
-    <FlatList
-      data={allItems}
-      horizontal
-      pagingEnabled
-      showsHorizontalScrollIndicator={false}
-      keyExtractor={(item) => item.id}
-      initialScrollIndex={currentIndex}
-      getItemLayout={(_, index) => ({ length: screenWidth, offset: screenWidth * index, index })}
-      onMomentumScrollEnd={(e) => {
-        const newIndex = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
-        setCurrentIndex(newIndex);
-      }}
-      renderItem={({ item }) => (
-        <View style={{ width: screenWidth, backgroundColor: tokens.canvas, paddingTop: insets.top }}>
-          {renderCardContent(item)}
-        </View>
-      )}
-      contentContainerStyle={{ backgroundColor: tokens.canvas }}
-    />
+    <KeyboardAvoidingView
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={{ flex: 1 }}
+      keyboardVerticalOffset={0}
+    >
+      <FlatList
+        data={allItems}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        keyExtractor={(item) => item.id}
+        initialScrollIndex={currentIndex}
+        getItemLayout={(_, index) => ({ length: screenWidth, offset: screenWidth * index, index })}
+        onMomentumScrollEnd={(e) => {
+          const newIndex = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
+          setCurrentIndex(newIndex);
+        }}
+        renderItem={({ item }) => (
+          <ScrollView
+            style={{ width: screenWidth, backgroundColor: tokens.canvas }}
+            contentContainerStyle={{ paddingTop: insets.top, flexGrow: 1 }}
+            keyboardShouldPersistTaps="handled"
+          >
+            {renderCardContent(item)}
+          </ScrollView>
+        )}
+        contentContainerStyle={{ backgroundColor: tokens.canvas }}
+      />
+    </KeyboardAvoidingView>
   );
 }
 
