@@ -67,7 +67,7 @@ The app is built in two plans (`README.md`). To make that possible:
 
 **pending receipts** (JSON index in AsyncStorage at `trackpay.pendingItems.v1`; image files under `documentDirectory/pending/`): `id`, `imagePath` (file:// URI), `originalName` (nullable), `capturedAt`, `status` (`unscanned` | `scanning` | `scanned` | `verified` | `error`), `scanResult` (nullable: `{ amountPaise, payeeName, paidAt, rawLines, duplicateOfPaymentId? }`), `error` (nullable), `paymentId` (nullable — set on verify). A `scanning` row at boot is demoted to `unscanned` by `sweepInterrupted` — a mid-scan kill is recoverable, not fatal.
 
-**settings and profile** (key-value): theme (`dark`, `light`, `auto`); limit on/off and `limitPaise`; quiet hours (start and end minute, default 23:00 to 07:00); `remindersEnabled` (default on); `reminderTimes` (1 to 6 times as minutes since midnight, default 10:00, 14:00, 18:00, 21:00); `backupReminderEnabled` (default on); `lastBackupReminderMonth`; `limitAlertsFired` (the month and which of 80 and 100 already fired); lock-screen details on/off (default off); last export time; and the profile: `firstName`, `surname`, `avatarUri` (nullable), `onboarded` (boolean). `preferredUpiPackage` and the persistent quick-add switch are no longer used.
+**settings and profile** (key-value): theme (`dark`, `light`, `auto`); limit on/off and `limitPaise`; quiet hours (start and end minute, default 23:00 to 07:00); reminder times (1 to 6 times as minutes since midnight, default 10:00, 14:00, 18:00, 21:00); `lastReminderTime` and `noPaymentsTapped` (daily-reminder skip state, added in Phase 8); `backupReminderEnabled` (default on); `lastExport` (time of the last export); `limitAlertsFired` (the month and which of 80 and 100 already fired); lock-screen details on/off (default off); and the profile: `firstName`, `surname`, `avatarUri` (nullable), `onboarded` (boolean). `preferredUpiPackage` and the persistent quick-add switch are no longer used. Lending records live in a separate key-value store at `trackpay:lending.v1` (`src/data/lending.ts`), additive to settings, no migration.
 
 Adding keys is additive and needs no migration. Renaming a key, changing a value's shape, and moving payments from AsyncStorage to SQLite need a numbered migration and a test.
 
@@ -79,9 +79,9 @@ shared or picked screenshot -> copied to app storage -> pending row (unscanned)
 manual add                  -> saved (reviewed = true)
 pending (unscanned) -> Start scanning (batch or single) -> OCR + parse
                     -> scanned with result (or error)
-pending (scanned)   -> verify  -> payment created (reviewed = true)
-                               -> pending row verified, image deleted
+pending (scanned)   -> verify  -> payment created (reviewed = true); pending row marked verified, the verified screenshot is kept so the user can review and edit it later
 pending (scanned)   -> discard -> pending row removed, image deleted
+payment or pending row removed -> linked verified screenshot's image deleted too
 pending (unscanned) -> discard -> pending row removed, image deleted
 saved payment       -> Edit    -> updated
 saved payment       -> Delete  -> removed
@@ -133,6 +133,8 @@ Totals are only as complete as what the user records; each analytics screen says
 **Backup reminder:** on the 1st of each month at 10:00, if the reminder is on and no export has happened since the 1st, a notification says to export the previous month's spend data. **Export now** opens the export choices (backup file or monthly PDF). **Remind me tomorrow** posts it once more the next day at 10:00.
 
 **Onboarding:** splash waits for the database and settings to load, then routes: first launch goes to onboarding, otherwise Home. Skip sets `onboarded` and leaves the name empty.
+
+**Lend money (verify as lending):** on the Verify Pending card the user can mark the item as a Lending instead of a normal payment. Verify then stores a lending record in `trackpay:lending.v1` (borrower, amount, date), marks the pending row verified, and keeps the verified screenshot. No payment row is created, no receipt notification fires, and spend/Analytics/History totals are untouched. The record appears on the /lending details page and as a Lended row inside History month groups (grouped by `lentAt`, with a "Lended" tag; tapping a row opens /lending).
 
 **Plan note (2026-10-18, owner-approved):** "Database" resolves to the Phase 3 payments store; today the splash gate keys off `loadAppData()` (`src/data/loading.ts`), which loads settings/theme and profile only. **Ownership boundary (permanent):** 2.2 owns the splash gate and "routes on" (to `/home` in 2.2's scope); 2.4 owns the `onboarded` branch and the "first launch goes to onboarding" behavior. The 1.5 theme-flash gap closes in 2.2 via `expo-splash-screen.preventAutoHideAsync()` at module scope and `hideAsync()` after the load resolves.
 

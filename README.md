@@ -12,7 +12,7 @@ GPay and PhonePe decline pre-filled `upi://pay` links from other apps, so paying
 ## What it does
 
 - **Splash and onboarding.** A short splash while the local data loads, then an optional two-step welcome where you enter your name (skippable).
-- **Add a payment.** Three ways: share a success screenshot from your UPI app, pick screenshots from your gallery (several at once), or add one by hand. Google ML Kit reads the screenshot on the phone. Failed, pending, unreadable and duplicate screenshots are refused. The image is never stored.
+- **Add a payment.** Three ways: share a success screenshot from your UPI app, pick screenshots from your gallery (several at once), or add one by hand. PaddleOCR reads the screenshot on the phone (bundled ONNX models, fully offline). Failed, pending, unreadable and duplicate screenshots are refused. A verified screenshot is kept so you can review and edit it later; its image is deleted when its payment or pending row is removed.
 - **Check it.** A payment read from a screenshot is saved as "Not verified" and shown with Looks right, Edit and Undo.
 - **Notifications.** A receipt notification after each screenshot (Looks right, Edit, Undo); daily log reminders (four a day by default, you choose 1 to 6); limit alerts at 80% and 100% (always on while a limit is set); a monthly reminder to export your data.
 - **Home.** Month card with a limit gauge, quick access (Add from screenshot, Add manually), a glance at this month, and recent payments.
@@ -26,7 +26,7 @@ It does **not** start or launch a payment, scan QR codes, read SMS or other apps
 
 ## Tech
 
-React Native with Expo SDK 54 (development build, not Expo Go), TypeScript, Android only. Expo Router, Zustand, expo-sqlite, local notifications (library chosen in Step 0.3), Google ML Kit text recognition (bundled model, through `rn-mlkit-ocr`), `expo-share-intent`, `expo-document-picker`, react-native-svg, expo-linear-gradient, Plus Jakarta Sans and JetBrains Mono.
+React Native with Expo SDK 54 (development build, not Expo Go), TypeScript, Android only. Expo Router, Zustand, expo-sqlite, local notifications (library chosen in Step 0.3), PaddleOCR (bundled ONNX models, through `ppu-paddle-ocr` + `onnxruntime-react-native` + `@shopify/react-native-skia`), `expo-share-intent`, `expo-document-picker`, react-native-svg, expo-linear-gradient, Plus Jakarta Sans and JetBrains Mono.
 
 ## Two plans, built in order
 
