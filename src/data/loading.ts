@@ -16,7 +16,7 @@ export interface AppData {
 
 // Reads theme and profile in parallel. Never throws: a storage failure or an
 // unexpected error falls back to { theme: null, profile: DEFAULT_PROFILE }
-// and the gate keeps going (it renders the child with the dark default).
+// and the gate keeps going (it renders the child with the light default).
 export async function loadAppData(): Promise<AppData> {
   try {
     const [theme, profile] = await Promise.all([getTheme(), getProfile()]);

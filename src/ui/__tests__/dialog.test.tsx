@@ -31,8 +31,8 @@ function wrap(node: React.ReactNode) {
 describe('scrim token', () => {
   it('is present in both palettes and matches the agreed values', () => {
     expect(TOKEN_NAMES).toContain('scrim');
-    expect(dark.scrim).toBe('rgba(7,9,14,0.75)');
-    expect(light.scrim).toBe('rgba(15,23,42,0.40)');
+    expect(dark.scrim).toBe('rgba(0,0,0,0.65)');
+    expect(light.scrim).toBe('rgba(17,17,17,0.45)');
   });
 
   it('is a non-empty string in both palettes', () => {
@@ -102,7 +102,7 @@ describe('Dialog render output', () => {
         ),
       );
     });
-    expect(JSON.stringify(root.toJSON())).toContain('rgba(7,9,14,0.75)');
+    expect(JSON.stringify(root.toJSON())).toContain('rgba(17,17,17,0.45)');
   });
 
   it('renders a lucide X close button when open', () => {
@@ -126,7 +126,7 @@ describe('Dialog render output', () => {
     expect(icon).toBeDefined();
   });
 
-  it('centres the close icon in its 36 px circle', () => {
+  it('centres the close icon in its 44 px circle', () => {
     const onClose = jest.fn();
     let root: any;
     act(() => {
@@ -149,8 +149,8 @@ describe('Dialog render output', () => {
     expect(close).toBeDefined();
 
     const style = StyleSheet.flatten(close.props.style) as any;
-    expect(style.width).toBe(36);
-    expect(style.height).toBe(36);
+    expect(style.width).toBe(44);
+    expect(style.height).toBe(44);
     expect(style.alignItems).toBe('center');
     expect(style.justifyContent).toBe('center');
 

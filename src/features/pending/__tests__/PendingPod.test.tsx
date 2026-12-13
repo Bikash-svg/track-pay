@@ -3,7 +3,7 @@ const rtr = require('react-test-renderer');
 const { act, create } = rtr;
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
-import { dark } from '../../../ui/theme';
+import { light } from '../../../ui/theme';
 import { router } from 'expo-router';
 import { PendingPod } from '../PendingPod';
 
@@ -93,6 +93,13 @@ function findText(root: any, label: string) {
   )[0];
 }
 
+function countBadge(root: any, label: string) {
+  return root.root.findAll(
+    (node: any) => node.props?.accessibilityLabel === label,
+    { deep: true },
+  )[0];
+}
+
 function thumbnails(root: any) {
   return root.root.findAll(
     (node: any) =>
@@ -107,10 +114,20 @@ function progressBar(root: any) {
     (node: any) => {
       const style = node.props?.style;
       const styles = Array.isArray(style) ? style : [style];
+      return styles.some((entry: any) => entry && entry.height === 16);
+    },
+    { deep: true },
+  )[0];
+}
+
+function progressFill(root: any) {
+  return root.root.findAll(
+    (node: any) => {
+      const style = node.props?.style;
+      const styles = Array.isArray(style) ? style : [style];
       return styles.some(
         (entry: any) =>
           entry &&
-          entry.height === 4 &&
           typeof entry.width === 'string' &&
           entry.width.endsWith('%'),
       );
@@ -136,10 +153,10 @@ beforeEach(() => {
 });
 
 describe('PendingPod', () => {
-  it('labels the action "See all screenshots"', async () => {
+  it('labels the action "See all"', async () => {
     const root = await renderPod();
 
-    expect(findButton(root, 'See all screenshots')).toBeTruthy();
+    expect(findButton(root, 'See all')).toBeTruthy();
     expect(findButton(root, 'Verify Pending')).toBeFalsy();
   });
 
@@ -147,7 +164,7 @@ describe('PendingPod', () => {
     const root = await renderPod();
 
     act(() => {
-      findButton(root, 'See all screenshots').props.onPress();
+      findButton(root, 'See all').props.onPress();
     });
 
     expect(router.push).toHaveBeenCalledWith('/pending/verify');
@@ -180,7 +197,7 @@ describe('PendingPod', () => {
     const styles = Array.isArray(progressText.props.style)
       ? progressText.props.style
       : [progressText.props.style];
-    expect(styles.some((entry: any) => entry && entry.color === dark.text)).toBe(
+    expect(styles.some((entry: any) => entry && entry.color === light.text)).toBe(
       true,
     );
     expect(styles.some((entry: any) => entry && entry.opacity === 0.4)).toBe(
@@ -188,6 +205,7 @@ describe('PendingPod', () => {
     );
     expect(findButton(root, 'Scanning 0/2…')).toBeFalsy();
     expect(progressBar(root)).toBeTruthy();
+    expect(progressFill(root)).toBeTruthy();
 
     await act(async () => {
       resolveScan();
@@ -222,12 +240,12 @@ describe('PendingPod', () => {
     const root = await renderPod();
 
     expect(findText(root, 'No screenshots scanned yet.')).toBeTruthy();
-    expect(findButton(root, 'See all screenshots')).toBeTruthy();
+    expect(findButton(root, 'See all')).toBeTruthy();
     expect(findButton(root, 'Start scanning')).toBeFalsy();
     expect(thumbnails(root)).toHaveLength(0);
 
     act(() => {
-      findButton(root, 'See all screenshots').props.onPress();
+      findButton(root, 'See all').props.onPress();
     });
     expect(router.push).toHaveBeenCalledWith('/pending/verify');
   });
@@ -238,7 +256,7 @@ describe('PendingPod', () => {
     const root = await renderPod();
 
     expect(findText(root, '2 screenshots scanned')).toBeTruthy();
-    expect(findButton(root, 'See all screenshots')).toBeTruthy();
+    expect(findButton(root, 'See all')).toBeTruthy();
     expect(findButton(root, 'Start scanning')).toBeFalsy();
     expect(thumbnails(root)).toHaveLength(0);
   });
@@ -248,8 +266,8 @@ describe('PendingPod', () => {
 
     const root = await renderPod();
 
-    expect(findText(root, '1 pending receipt')).toBeTruthy();
-    expect(findText(root, '3 pending receipts')).toBeFalsy();
+    expect(countBadge(root, '1 pending receipt')).toBeTruthy();
+    expect(countBadge(root, '3 pending receipts')).toBeFalsy();
     expect(thumbnails(root)).toHaveLength(1);
     expect(findButton(root, 'Start scanning')).toBeTruthy();
   });
@@ -263,6 +281,6 @@ describe('PendingPod', () => {
     expect(findText(root, '2 screenshots scanned')).toBeFalsy();
     expect(findText(root, 'No screenshots scanned yet.')).toBeFalsy();
     expect(thumbnails(root)).toHaveLength(1);
-    expect(findText(root, '1 pending receipt')).toBeTruthy();
+    expect(countBadge(root, '1 pending receipt')).toBeTruthy();
   });
 });

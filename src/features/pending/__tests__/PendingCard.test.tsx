@@ -4,7 +4,7 @@ const { act, create } = rtr;
 import { Alert, FlatList, Image, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
-import { dark } from '../../../ui/theme';
+import { light } from '../../../ui/theme';
 import { PendingCard } from '../PendingCard';
 
 const mockLoadAll = jest.fn();
@@ -525,19 +525,19 @@ describe('PendingCard', () => {
     // The keyboard-avoiding wrapper must not expose the default white window
     // when it shrinks and restores around the keyboard.
     const kav = root.root.findAllByType(KeyboardAvoidingView)[0];
-    expect(kav.props.style.backgroundColor).toBe(dark.canvas);
+    expect(kav.props.style.backgroundColor).toBe(light.canvas);
 
     // The pager and every page must cover the full height with the canvas.
     const list = root.root.findAllByType(FlatList)[0];
-    expect(list.props.style.backgroundColor).toBe(dark.canvas);
-    expect(list.props.contentContainerStyle.backgroundColor).toBe(dark.canvas);
+    expect(list.props.style.backgroundColor).toBe(light.canvas);
+    expect(list.props.contentContainerStyle.backgroundColor).toBe(light.canvas);
 
     const page = root.root
       .findAllByType(ScrollView)
       .find((node: any) => node.props.keyboardShouldPersistTaps === 'handled');
     expect(page).toBeTruthy();
-    expect(page!.props.style.backgroundColor).toBe(dark.canvas);
-    expect(page!.props.contentContainerStyle.backgroundColor).toBe(dark.canvas);
+    expect(page!.props.style.backgroundColor).toBe(light.canvas);
+    expect(page!.props.contentContainerStyle.backgroundColor).toBe(light.canvas);
   });
 
   it('paints the outer container with the canvas and no bottom padding', async () => {
@@ -552,7 +552,7 @@ describe('PendingCard', () => {
     // react-test-renderer exposes host Views as the string 'View', composite
     // form elsewhere; accept either.
     expect([View, 'View']).toContain(container.type);
-    expect(container.props.style.backgroundColor).toBe(dark.canvas);
+    expect(container.props.style.backgroundColor).toBe(light.canvas);
     expect(container.props.style.paddingBottom).toBeUndefined();
   });
 });

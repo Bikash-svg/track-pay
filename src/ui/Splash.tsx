@@ -1,18 +1,25 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { ScanQrCode } from 'lucide-react-native';
+import Constants from 'expo-constants';
 import { Text } from './Text';
 import { copy } from './copy';
 import { useTheme } from './useTheme';
+import { hardShadow } from './shadow';
+import {
+  borderWidth,
+  iconSize,
+  layout,
+  radii,
+  spacing,
+  typeScale,
+} from './theme';
 
-// Step 2.2's plain splash (Track A, D12). Track B D4.1 replaces the values —
-// the glowing brand mark, display type and the smooth width animation live
-// there, not here. This exists so the gate has one component to swap for the
-// child, and so the design plan edits a single file.
+// Step 2.2's splash gate child, restyled to DESIGN-STITCH.md §5.1 (ST3).
+// The gate and hideAsync flow live in SplashGate and are unchanged. This
+// component remains indeterminate: the gate swaps it out when loading ends.
 
-// Indeterminate, not one-shot. A 500 ms fill that ends on its own would look
-// "done" while the load was still running, which is the opposite of what the
-// gate is for. This bar never completes by itself: the gate swaps it out.
-//
 // useNativeDriver is false, not true. The native driver can only drive opacity
 // and transform; animating the `width` style property on it throws
 // "Style property 'width' is not supported by native animated module" at
@@ -21,7 +28,9 @@ const BAR_DURATION = 500;
 
 export function Splash() {
   const { tokens } = useTheme();
+  const insets = useSafeAreaInsets();
   const width = useRef(new Animated.Value(0)).current;
+  const version = Constants.expoConfig?.version ?? '1.0.0';
 
   useEffect(() => {
     const anim = Animated.loop(
@@ -49,17 +58,101 @@ export function Splash() {
 
   return (
     <View
-      style={[styles.root, { backgroundColor: tokens.canvas }]}
+      style={[
+        styles.root,
+        {
+          backgroundColor: tokens.canvas,
+          paddingTop: insets.top + spacing.lg,
+          paddingBottom: insets.bottom + spacing.lg,
+        },
+      ]}
       accessibilityLabel={`${copy.appName}, loading`}
     >
-      <Text style={styles.title}>{copy.appName}</Text>
       <View
-        style={[styles.barTrack, { backgroundColor: tokens.interactive }]}
-        accessibilityElementsHidden
+        style={[
+          styles.versionBadge,
+          {
+            top: insets.top + spacing.lg,
+            backgroundColor: tokens.accentAmber,
+            borderColor: tokens.border,
+          },
+        ]}
       >
-        <Animated.View
-          style={[styles.barFill, { backgroundColor: tokens.primary, width: barWidth }]}
-        />
+        <Text
+          style={{
+            color: tokens.onAccent,
+            fontFamily: tokens.fontNumeric,
+            fontSize: typeScale.monoSm.fontSize,
+            lineHeight: typeScale.monoSm.lineHeight,
+          }}
+        >
+          {copy.versionBadge(version)}
+        </Text>
+      </View>
+
+      <View style={styles.centre}>
+        <View
+          style={[
+            styles.brandMark,
+            {
+              backgroundColor: tokens.primary,
+              borderColor: tokens.border,
+            },
+            hardShadow(tokens.shadow),
+          ]}
+        >
+          <ScanQrCode size={iconSize.xxl} color={tokens.onPrimary} />
+        </View>
+        <Text
+          style={{
+            fontFamily: tokens.fontDisplay,
+            fontSize: typeScale.displayLg.fontSize,
+            lineHeight: typeScale.displayLg.lineHeight,
+            letterSpacing: typeScale.displayLg.letterSpacing,
+            marginTop: spacing.lg,
+          }}
+        >
+          {copy.appName}
+        </Text>
+        <Text
+          variant="muted"
+          style={{
+            fontFamily: tokens.fontBodyMedium,
+            fontSize: typeScale.bodyMd.fontSize,
+            lineHeight: typeScale.bodyMd.lineHeight,
+            marginTop: spacing.xs,
+          }}
+        >
+          {copy.splashTagline}
+        </Text>
+        <View
+          style={[
+            styles.barTrack,
+            {
+              backgroundColor: tokens.card,
+              borderColor: tokens.border,
+            },
+          ]}
+          accessibilityElementsHidden
+        >
+          <Animated.View
+            style={[
+              styles.barFill,
+              { backgroundColor: tokens.accentGreen, borderRightColor: tokens.border, width: barWidth },
+            ]}
+          />
+        </View>
+        <Text
+          variant="muted"
+          style={{
+            fontFamily: tokens.fontNumeric,
+            fontSize: typeScale.monoSm.fontSize,
+            lineHeight: typeScale.monoSm.lineHeight,
+            marginTop: spacing.sm,
+          }}
+        >
+          {copy.splashLoading}
+        </Text>
       </View>
     </View>
   );
@@ -70,21 +163,38 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 24,
+    paddingHorizontal: spacing.page,
   },
-  title: {
-    fontSize: 32,
-    fontWeight: '600',
-    marginBottom: 32,
+  versionBadge: {
+    position: 'absolute',
+    right: spacing.page,
+    borderWidth: borderWidth.thick,
+    borderRadius: radii.full,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 2,
+  },
+  centre: {
+    alignItems: 'center',
+  },
+  brandMark: {
+    width: layout.brandMark,
+    height: layout.brandMark,
+    borderRadius: radii.lg,
+    borderWidth: borderWidth.thick,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   barTrack: {
-    width: '60%',
-    height: 6,
-    borderRadius: 3,
+    width: layout.progressWidth,
+    maxWidth: '100%',
+    height: layout.progressHeight,
+    borderRadius: radii.full,
+    borderWidth: borderWidth.thick,
     overflow: 'hidden',
+    marginTop: spacing.xl,
   },
   barFill: {
     height: '100%',
-    width: '100%',
+    borderRightWidth: borderWidth.thick,
   },
 });

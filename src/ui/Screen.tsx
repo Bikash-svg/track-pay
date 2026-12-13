@@ -3,6 +3,7 @@ import React from 'react';
 import { ScrollView, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from './useTheme';
+import { spacing } from './theme';
 
 interface ScreenProps {
   readonly children: React.ReactNode;
@@ -25,7 +26,7 @@ export function Screen({ children, style, padTop = true }: ScreenProps) {
     <View style={[{ flex: 1, backgroundColor: tokens.canvas, paddingTop: topPad }, style]}>
       <ScrollView
         style={{ flex: 1 }}
-        contentContainerStyle={{ flexGrow: 1, padding: 16 }}
+        contentContainerStyle={{ flexGrow: 1, padding: spacing.page }}
       >
         {children}
       </ScrollView>

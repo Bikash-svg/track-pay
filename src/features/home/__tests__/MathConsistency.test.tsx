@@ -167,10 +167,12 @@ describe('9.1 screen-level maths agreement (October 2026 fixture)', () => {
     const text = allText(root);
 
     expect(text).toContain('₹3,630');
-    expect(text).toContain('Limit ₹15,000');
-    expect(text).toContain('₹11,370 left · about ₹568 a day for 20 days');
-    expect(text).toContain('Daily pace ₹330');
-    expect(text).toContain('Month-end estimate ₹10,230 (estimate)');
+    expect(text).toContain('of ₹15,000 limit');
+    expect(text).toContain('₹11,370 left');
+    expect(text).toContain('Excludes lending');
+    expect(text).toContain('Daily avg');
+    expect(text).toContain('₹330');
+    expect(text).toContain('Top cat');
   });
 
   it('Analytics shows the same spend and pace', async () => {

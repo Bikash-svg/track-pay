@@ -1,12 +1,14 @@
 import { useCallback, useState } from 'react';
 import { Image, Pressable, ScrollView, View, Alert, ToastAndroid, PermissionsAndroid, Platform } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
-import { Card, Text, Button, copy } from '../../ui';
+import { ScanLine } from 'lucide-react-native';
+import { FolderCard, Text, Button, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
 import { loadAll, type PendingItem } from '../../data/pendingItems';
 import { startBatch } from './scanEngine';
+import { borderWidth, iconSize, layout, radii, spacing, typeScale } from '../../ui/theme';
 
-const MAX_THUMBNAILS = 5;
+const MAX_THUMBNAILS = 4;
 
 export function PendingPod() {
   const [items, setItems] = useState<PendingItem[] | null>(null);
@@ -39,18 +41,27 @@ export function PendingPod() {
   ).length;
   if (!hasUnscanned) {
     return (
-      <Card>
-        <Text variant="muted">
-          {scannedCount === 0
-            ? copy.pending.summaryEmpty
-            : copy.pending.summaryCount(scannedCount)}
-        </Text>
-        <View style={{ marginTop: 8 }}>
+      <FolderCard tabColor={tokens.accentAmber}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+          <Text
+            style={{
+              fontFamily: tokens.fontHeading,
+              fontSize: typeScale.titleMd.fontSize,
+              lineHeight: typeScale.titleMd.lineHeight,
+            }}
+          >
+            {copy.pending.title}
+          </Text>
           <Button variant="text" onPress={() => router.push('/pending/verify')}>
             {copy.pending.verifyPending}
           </Button>
         </View>
-      </Card>
+        <Text variant="muted" style={{ marginTop: spacing.xs }}>
+          {scannedCount === 0
+            ? copy.pending.summaryEmpty
+            : copy.pending.summaryCount(scannedCount)}
+        </Text>
+      </FolderCard>
     );
   }
 
@@ -95,36 +106,74 @@ export function PendingPod() {
   };
 
   return (
-    <Card>
+    <FolderCard tabColor={tokens.accentAmber}>
       <View
         style={{
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'center',
-          marginBottom: 12,
+          gap: spacing.sm,
+          marginBottom: spacing.md,
         }}
       >
-        <Text>{copy.pending.count(unscannedItems.length)}</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm, flex: 1 }}>
+          <Text
+            style={{
+              fontFamily: tokens.fontHeading,
+              fontSize: typeScale.titleMd.fontSize,
+              lineHeight: typeScale.titleMd.lineHeight,
+            }}
+          >
+            {copy.pending.title}
+          </Text>
+          <View
+            style={{
+              minWidth: 28,
+              minHeight: 24,
+              paddingHorizontal: spacing.sm,
+              borderRadius: radii.full,
+              backgroundColor: tokens.accentAmber,
+              borderColor: tokens.border,
+              borderWidth: borderWidth.thick,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+            accessibilityLabel={copy.pending.count(unscannedItems.length)}
+          >
+            <Text
+              style={{
+                color: tokens.onAccent,
+                fontFamily: tokens.fontNumeric,
+                fontSize: typeScale.monoSm.fontSize,
+                lineHeight: typeScale.monoSm.lineHeight,
+              }}
+            >
+              {unscannedItems.length}
+            </Text>
+          </View>
+        </View>
         <Button variant="text" onPress={() => router.push('/pending/verify')}>
           {copy.pending.verifyPending}
         </Button>
       </View>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: spacing.sm }}>
         {preview.map((item) => (
           <Pressable
             key={item.id}
             onPress={() => router.push(`/pending/card/${item.id}`)}
             accessibilityRole="button"
             accessibilityLabel={copy.pending.thumbnail}
-            style={{ marginRight: 8 }}
           >
             <Image
               source={{ uri: item.imagePath }}
               style={{
-                width: 72,
-                height: 72,
-                borderRadius: 8,
-                backgroundColor: tokens.interactive,
+                width: layout.thumbnail,
+                height: layout.thumbnail,
+                borderRadius: radii.sm,
+                borderWidth: borderWidth.thick,
+                borderColor: tokens.border,
+                backgroundColor: tokens.surfaceLow,
               }}
             />
           </Pressable>
@@ -132,43 +181,60 @@ export function PendingPod() {
         {extra > 0 && (
           <View
             style={{
-              width: 72,
-              height: 72,
-              borderRadius: 8,
-              backgroundColor: tokens.interactive,
+              width: layout.thumbnail,
+              height: layout.thumbnail,
+              borderRadius: radii.sm,
+              borderWidth: borderWidth.thick,
+              borderColor: tokens.border,
+              backgroundColor: tokens.surfaceLow,
               justifyContent: 'center',
               alignItems: 'center',
             }}
           >
-            <Text>+{extra}</Text>
+            <Text>{`+${extra}`}</Text>
           </View>
         )}
       </ScrollView>
-      <View style={{ marginTop: 8, padding: 8, backgroundColor: tokens.interactive, borderRadius: 8 }}>
+
+      <View style={{ marginTop: spacing.md }}>
         {scanning ? (
-          <Text {...{ accessibilityLiveRegion: 'polite' }}>
-            {`Scanning ${progress.current}/${progress.total}…`}
-          </Text>
-        ) : !hasUnscanned ? (
-          <Text variant="muted">{copy.pending.allScanned}</Text>
+          <View style={{ gap: spacing.sm }}>
+            <Text {...{ accessibilityLiveRegion: 'polite' }}>
+              {`Scanning ${progress.current}/${progress.total}…`}
+            </Text>
+            {progress.total > 0 && (
+              <View
+                style={{
+                  height: 16,
+                  backgroundColor: tokens.surfaceLow,
+                  borderRadius: radii.full,
+                  borderWidth: borderWidth.thick,
+                  borderColor: tokens.border,
+                  overflow: 'hidden',
+                }}
+              >
+                <View
+                  style={{
+                    height: '100%',
+                    borderRadius: radii.full,
+                    backgroundColor: tokens.primary,
+                    width: `${(progress.current / progress.total) * 100}%`,
+                  }}
+                />
+              </View>
+            )}
+          </View>
         ) : (
-          <Button disabled={!hasUnscanned || scanning} onPress={handleStartScan}>
+          <Button
+            disabled={!hasUnscanned || scanning}
+            onPress={handleStartScan}
+            icon={<ScanLine size={iconSize.md} color={tokens.onPrimary} />}
+            style={{ minHeight: 44 }}
+          >
             {copy.pending.startScanning}
           </Button>
         )}
-        {scanning && progress.total > 0 && (
-          <View style={{ marginTop: 8, height: 4, backgroundColor: tokens.interactive, borderRadius: 2, overflow: 'hidden' }}>
-            <View
-              style={{
-                height: 4,
-                borderRadius: 2,
-                backgroundColor: tokens.primary,
-                width: `${(progress.current / progress.total) * 100}%`,
-              }}
-            />
-          </View>
-        )}
       </View>
-    </Card>
+    </FolderCard>
   );
 }

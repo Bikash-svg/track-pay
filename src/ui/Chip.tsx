@@ -2,6 +2,7 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useTheme } from './useTheme';
+import { borderWidth, layout, radii, spacing, typeScale } from './theme';
 
 interface ChipProps {
   readonly children: React.ReactNode;
@@ -18,23 +19,30 @@ export function Chip({ children, style, selected, onPress, icon }: ChipProps) {
     <View
       style={[
         {
-          backgroundColor: tokens.interactive,
-          borderColor: selected ? tokens.primary : tokens.border,
-          borderWidth: 1,
-          borderRadius: 999,
-          paddingHorizontal: 8,
-          paddingVertical: 4,
+          backgroundColor: selected ? tokens.accentAmber : tokens.surfaceLow,
+          borderColor: tokens.border,
+          borderWidth: borderWidth.thick,
+          borderRadius: radii.full,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.xs,
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'center',
-          gap: 6,
-          minHeight: 24,
+          gap: spacing.xs,
+          minHeight: 28,
         },
         style,
       ]}
     >
       {icon}
-      <Text style={{ color: selected ? tokens.primary : tokens.text }}>
+      <Text
+        style={{
+          color: selected ? tokens.onAccent : tokens.text,
+          fontFamily: tokens.fontHeading,
+          fontSize: typeScale.labelSm.fontSize,
+          lineHeight: typeScale.labelSm.lineHeight,
+        }}
+      >
         {children}
       </Text>
     </View>
@@ -47,7 +55,7 @@ export function Chip({ children, style, selected, onPress, icon }: ChipProps) {
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={{ minHeight: 44, minWidth: 44, justifyContent: 'center' }}
+      style={{ minHeight: layout.minTarget, minWidth: layout.minTarget, justifyContent: 'center' }}
     >
       {content}
     </Pressable>

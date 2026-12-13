@@ -172,19 +172,19 @@ describe('AnalyticsGlance', () => {
     const expected = paceSummary(payments, null, now);
     const root = render(<HomeScreen />);
     const text = allText(root);
-    expect(text).toContain(`Daily pace ${formatMoney(expected.dailyAverage)}`);
-    expect(text).toContain(
-      `Month-end estimate ${formatMoney(expected.projectedMonthEnd)} (estimate)`,
-    );
-    expect(text).toContain(formatMoney(Math.abs(expected.versusLastMonth.diff)));
+    expect(text).toContain('Daily avg');
+    expect(text).toContain(formatMoney(expected.dailyAverage));
+    expect(text).toContain('Top cat');
+    expect(text).toContain('Vs ');
   });
 
   it('shows zeros for an empty month without crashing', () => {
     const root = render(<HomeScreen />);
     const text = allText(root);
-    expect(text).toContain('Daily pace ₹0');
-    expect(text).toContain('Month-end estimate ₹0 (estimate)');
-    expect(text).toContain('vs last month, same days: — (₹0)');
+    expect(text).toContain('Daily avg');
+    expect(text).toContain('₹0');
+    expect(text).toContain('Top cat');
+    expect(text).toContain('—');
   });
 
   it('navigates to /analytics when the Analytics link is pressed', () => {
@@ -198,30 +198,30 @@ describe('7.3b limit display after save on Home', () => {
   it('shows the stored monthly limit', async () => {
     storedLimit = '1500000';
     const root = await renderAsync(<HomeScreen />);
-    expect(allText(root)).toContain('Limit ₹15,000');
+    expect(allText(root)).toContain('of ₹15,000 limit');
   });
 
   it('re-reads the saved limit when the Home tab regains focus', async () => {
     storedLimit = '1500000';
     const root = await renderAsync(<HomeScreen />);
-    expect(allText(root)).toContain('Limit ₹15,000');
+    expect(allText(root)).toContain('of ₹15,000 limit');
 
     // Settings saves a new limit while Home stays mounted.
     storedLimit = '2000000';
     await refocusHome();
 
-    expect(allText(root)).toContain('Limit ₹20,000');
-    expect(allText(root)).not.toContain('Limit ₹15,000');
+    expect(allText(root)).toContain('of ₹20,000 limit');
+    expect(allText(root)).not.toContain('of ₹15,000 limit');
   });
 
   it('drops the limit UI when the limit is turned off and Home regains focus', async () => {
     storedLimit = '1500000';
     const root = await renderAsync(<HomeScreen />);
-    expect(allText(root)).toContain('Limit ₹15,000');
+    expect(allText(root)).toContain('of ₹15,000 limit');
 
     storedLimit = null;
     await refocusHome();
 
-    expect(allText(root)).not.toContain('Limit ₹15,000');
+    expect(allText(root)).not.toContain('of ₹15,000 limit');
   });
 });

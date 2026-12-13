@@ -1,6 +1,7 @@
 import React from 'react';
 const rtr = require('react-test-renderer');
 const { act, create } = rtr;
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Text } from '../Text';
 import { ThemeProvider } from '../useTheme';
 import { SplashGate, useOnboarded, useSetOnboarded } from '../SplashGate';
@@ -59,11 +60,18 @@ function renderGate() {
   let root: any;
   act(() => {
     root = create(
-      <ThemeProvider>
-        <SplashGate>
-          <Text>{CHILD_MARKER}</Text>
-        </SplashGate>
-      </ThemeProvider>,
+      <SafeAreaProvider
+        initialMetrics={{
+          frame: { x: 0, y: 0, width: 392, height: 844 },
+          insets: { top: 24, right: 0, bottom: 0, left: 0 },
+        }}
+      >
+        <ThemeProvider>
+          <SplashGate>
+            <Text>{CHILD_MARKER}</Text>
+          </SplashGate>
+        </ThemeProvider>
+      </SafeAreaProvider>,
     );
   });
   return root;
@@ -121,11 +129,18 @@ describe('SplashGate', () => {
     let root: any;
     act(() => {
       root = create(
-        <ThemeProvider>
-          <SplashGate>
-            <Probe />
-          </SplashGate>
-        </ThemeProvider>,
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 392, height: 844 },
+            insets: { top: 24, right: 0, bottom: 0, left: 0 },
+          }}
+        >
+          <ThemeProvider>
+            <SplashGate>
+              <Probe />
+            </SplashGate>
+          </ThemeProvider>
+        </SafeAreaProvider>,
       );
     });
     await flush();
@@ -149,11 +164,18 @@ describe('SplashGate', () => {
     let root: any;
     act(() => {
       root = create(
-        <ThemeProvider>
-          <SplashGate>
-            <Probe />
-          </SplashGate>
-        </ThemeProvider>,
+        <SafeAreaProvider
+          initialMetrics={{
+            frame: { x: 0, y: 0, width: 392, height: 844 },
+            insets: { top: 24, right: 0, bottom: 0, left: 0 },
+          }}
+        >
+          <ThemeProvider>
+            <SplashGate>
+              <Probe />
+            </SplashGate>
+          </ThemeProvider>
+        </SafeAreaProvider>,
       );
     });
     await flush();

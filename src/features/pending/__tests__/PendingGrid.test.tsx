@@ -4,7 +4,7 @@ const { act, create } = rtr;
 import { Alert } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
-import { dark } from '../../../ui/theme';
+import { light } from '../../../ui/theme';
 import { router } from 'expo-router';
 import { PendingGrid } from '../PendingGrid';
 
@@ -660,7 +660,7 @@ describe('PendingGrid multi-select', () => {
     const styles = Array.isArray(progressText.props.style)
       ? progressText.props.style
       : [progressText.props.style];
-    expect(styles.some((entry: any) => entry && entry.color === dark.text)).toBe(
+    expect(styles.some((entry: any) => entry && entry.color === light.text)).toBe(
       true,
     );
     expect(styles.some((entry: any) => entry && entry.opacity === 0.4)).toBe(

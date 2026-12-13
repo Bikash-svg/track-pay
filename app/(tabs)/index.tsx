@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { View, ToastAndroid } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
+import { Camera, Pencil, ReceiptText } from 'lucide-react-native';
 import { Button } from '../../src/ui/Button';
-import { Chip } from '../../src/ui/Chip';
 import { Field } from '../../src/ui/Field';
+import { FolderCard } from '../../src/ui/FolderCard';
 import { Screen } from '../../src/ui/Screen';
 import { Text } from '../../src/ui/Text';
 import { SpendCard } from '../../src/ui/SpendCard';
@@ -14,6 +15,7 @@ import { router, useFocusEffect } from 'expo-router';
 import { copy } from '../../src/ui/copy';
 import { computeMonthStats } from '../../src/domain/monthStats';
 import { paceSummary } from '../../src/domain/paceSummary';
+import { categoryTotals } from '../../src/domain/analytics';
 import { formatMoney } from '../../src/ui/Money';
 import { dateLabel } from '../../src/domain/dateLabel';
 import { PayRow } from '../../src/ui/PayRow';
@@ -25,6 +27,13 @@ import { PendingPod } from '../../src/features/pending/PendingPod';
 import { LendingPod } from '../../src/features/lending/LendingPod';
 import { ingest } from '../../src/data/pendingItems';
 import { addLending, updateLending } from '../../src/data/lending';
+import {
+  borderWidth,
+  iconSize,
+  radii,
+  spacing,
+  typeScale,
+} from '../../src/ui/theme';
 
 const DEV_PRESETS = [
   { label: 'Default (0 / null)', spent: 0, limit: null },
@@ -50,7 +59,45 @@ const DEV_SAMPLE_PAYMENTS = [
   { avatarLetter: 'F', name: 'Friend', amountPaise: 50000, category: 'Other', status: 'Done' as const, daysAgo: 400 },
 ];
 
+function GlanceTile({ label, value }: { label: string; value: string }) {
+  const { tokens } = useTheme();
+  return (
+    <View
+      style={{
+        flex: 1,
+        backgroundColor: tokens.surfaceLow,
+        borderColor: tokens.border,
+        borderWidth: borderWidth.thick,
+        borderRadius: radii.sm,
+        padding: spacing.sm,
+        gap: 2,
+      }}
+    >
+      <Text
+        variant="muted"
+        style={{
+          fontFamily: tokens.fontHeading,
+          fontSize: typeScale.labelSm.fontSize,
+          lineHeight: typeScale.labelSm.lineHeight,
+        }}
+      >
+        {label}
+      </Text>
+      <Text
+        style={{
+          fontFamily: tokens.fontNumeric,
+          fontSize: typeScale.monoMd.fontSize,
+          lineHeight: typeScale.monoMd.lineHeight,
+        }}
+      >
+        {value}
+      </Text>
+    </View>
+  );
+}
+
 export default function HomeScreen() {
+  const { tokens } = useTheme();
   const [firstName, setFirstName] = useState<string | null>(null);
   const [limit, setLimit] = useState<number | null>(null);
   const [devSpent, setDevSpent] = useState(0);
@@ -68,11 +115,18 @@ export default function HomeScreen() {
   const stats = computeMonthStats({ spent, limit, now });
   const pace = paceSummary(payments, limit, now);
   const versus = pace.versusLastMonth;
-  const versusText =
-    versus.percentChange === null
-      ? `vs last month, same days: — (${formatMoney(Math.abs(versus.diff))})`
-      : `vs last month, same days: ${versus.diff > 0 ? '+' : ''}${versus.percentChange}% (${formatMoney(Math.abs(versus.diff))})`;
   const month = now.toLocaleString('en-IN', { month: 'long' });
+  const monthLabel = copy.monthYear(month, now.getFullYear());
+  const prevMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+    .toLocaleString('en-IN', { month: 'short' });
+  const categoryMap = categoryTotals(payments, now.getFullYear(), now.getMonth());
+  const topCategoryEntry = (Object.entries(categoryMap) as [string, number][])
+    .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0];
+  const topCategory = topCategoryEntry && topCategoryEntry[1] > 0 ? topCategoryEntry[0] : '—';
+  const versusValue =
+    versus.percentChange === null
+      ? '—'
+      : `${versus.diff > 0 ? '+' : ''}${versus.percentChange}%`;
 
   useEffect(() => {
     let mounted = true;
@@ -120,141 +174,233 @@ export default function HomeScreen() {
 
   return (
     <Screen padTop={false}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
-        <Text>{greeting(now, firstName)}</Text>
-        <Chip>{month}</Chip>
-      </View>
-      <SpendCard stats={stats} month={month} />
-      <View testID="analytics-glance">
-        <Text>This month at a glance</Text>
-        <Text>{`Daily pace ${formatMoney(pace.dailyAverage)}`}</Text>
-        <Text>{`Month-end estimate ${formatMoney(pace.projectedMonthEnd)} (estimate)`}</Text>
-        <Text>{versusText}</Text>
-        <View testID="analytics-glance-link">
-          <Button
-            variant="text"
-            onPress={() => router.push('/analytics')}
-            accessibilityLabel="Analytics"
+      <View style={{ gap: spacing.lg }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+          <Text
+            style={{
+              flex: 1,
+              fontFamily: tokens.fontDisplay,
+              fontSize: typeScale.displayLgMobile.fontSize,
+              lineHeight: typeScale.displayLgMobile.lineHeight,
+              letterSpacing: typeScale.displayLgMobile.letterSpacing,
+            }}
           >
-            Analytics
-          </Button>
+            {greeting(now, firstName)}
+          </Text>
+          <View
+            style={{
+              backgroundColor: tokens.card,
+              borderColor: tokens.border,
+              borderWidth: borderWidth.thick,
+              borderRadius: radii.full,
+              paddingHorizontal: spacing.md,
+              paddingVertical: spacing.xs,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: tokens.fontHeading,
+                fontSize: typeScale.labelSm.fontSize,
+                lineHeight: typeScale.labelSm.lineHeight,
+              }}
+            >
+              {monthLabel}
+            </Text>
+          </View>
         </View>
-      </View>
-      <PendingPod key={refreshKey} />
 
-      <Button
-        variant="primary"
-        onPress={handleAddFromGallery}
-        accessibilityLabel="Select receipts from gallery"
-      >
-        {copy.addFromScreenshot}
-      </Button>
-      <Button
-        variant="secondary"
-        onPress={() => open({
-          title: 'Add Payment',
-          children: (
-            <PaymentFormDialog
-              mode="add"
-              onSaved={async (input) => { await addPayment(input); close(); }}
-              onLendingSaved={async (input) => { await addLending(input); close(); }}
-              onCancel={close}
-            />
-          ),
-        })}
-      >
-        {copy.addManually}
-      </Button>
-      <Text variant="muted">{copy.shareHint}</Text>
+        <SpendCard stats={stats} month={month} />
 
-      <Text variant="secondary">{copy.recentPayments}</Text>
-      {showRealPayments ? (
-        recentPayments.map((p) => (
-          <PayRow
-            key={p.id}
-            avatarLetter={(p.payeeName || 'F')[0].toUpperCase()}
-            name={p.label ?? p.payeeName}
-            amountPaise={p.amountPaise}
-            category={p.category}
-            status={
-              p.status === 'success'
-                ? 'Done'
-                : p.status === 'failed'
-                  ? 'Failed'
-                  : 'Pending'
-            }
-            date={dateLabel(new Date(p.paidAt ?? p.createdAt), now)}
-            notVerified={!p.reviewed}
-            accessibilityLabel={`${p.payeeName}, ${p.category}`}
-            onPress={
-              () => open({
-                title: 'Edit Payment',
+        <View testID="analytics-glance" style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text
+              style={{
+                fontFamily: tokens.fontHeading,
+                fontSize: typeScale.titleMd.fontSize,
+                lineHeight: typeScale.titleMd.lineHeight,
+              }}
+            >
+              {copy.analyticsGlance}
+            </Text>
+            <View testID="analytics-glance-link">
+              <Button
+                variant="text"
+                onPress={() => router.push('/analytics')}
+                accessibilityLabel="Analytics"
+              >
+                {copy.analyticsLink}
+              </Button>
+            </View>
+          </View>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <GlanceTile label={copy.dailyAvg} value={formatMoney(pace.dailyAverage)} />
+            <GlanceTile label={copy.topCat} value={topCategory} />
+            <GlanceTile label={copy.vsPrevMonth(prevMonth)} value={versusValue} />
+          </View>
+        </View>
+
+        <PendingPod key={refreshKey} />
+
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', gap: spacing.md }}>
+            <Button
+              variant="primary"
+              onPress={handleAddFromGallery}
+              accessibilityLabel={copy.addFromScreenshot}
+              icon={<Camera size={iconSize.md} color={tokens.onPrimary} />}
+              style={{ flex: 1, minHeight: 48 }}
+            >
+              {copy.addFromScreenshot}
+            </Button>
+            <Button
+              variant="secondary"
+              onPress={() => open({
+                title: 'Add Payment',
                 children: (
                   <PaymentFormDialog
-                    mode="edit"
-                    initial={p}
-                    onSaved={async (input) => { await updatePayment(p.id, input); close(); }}
-                    onLendingSaved={async (input) => {
-                      await updateLending(p.id, {
-                        borrowerName: input.borrowerName,
-                        amountPaise: input.amountPaise,
-                        lentAt: input.lentAt ?? Date.now(),
-                        note: input.note ?? null,
-                      });
-                      close();
-                    }}
+                    mode="add"
+                    onSaved={async (input) => { await addPayment(input); close(); }}
+                    onLendingSaved={async (input) => { await addLending(input); close(); }}
                     onCancel={close}
                   />
                 ),
-              })
-            }
-          />
-        ))
-      ) : devPaymentCount === 0 ? (
-        <Text variant="muted">{copy.noPayments}</Text>
-      ) : (
-        DEV_SAMPLE_PAYMENTS.slice(0, Math.min(devPaymentCount, 5)).map((p, i) => {
-          const rowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - p.daysAgo);
-          return (
-            <PayRow
-              key={i}
-              avatarLetter={p.avatarLetter}
-              name={p.name}
-              amountPaise={p.amountPaise}
-              category={p.category}
-              status={p.status}
-              date={dateLabel(rowDate, now)}
-              accessibilityLabel={`${p.name}, ${p.category}`}
-              onPress={
-                // Done-when "tapping a row opens Edit" is Step 4.8's; dev-gated
-                // no-op today, no onPress in a release build.
-                __DEV__
-                  ? () => {
-                      console.warn('[3.5 dev] Row tap — Edit ships in Phase 4.8');
-                    }
-                  : undefined
-              }
-            />
-          );
-        })
-      )}
-      <LendingPod />
-      <Button variant="text" onPress={() => router.push('/history')} accessibilityLabel={copy.history}>
-        {copy.history}
-      </Button>
+              })}
+              accessibilityLabel={copy.addManually}
+              icon={<Pencil size={iconSize.md} color={tokens.text} />}
+              style={{ flex: 1, minHeight: 48 }}
+            >
+              {copy.addManually}
+            </Button>
+          </View>
+          <Text variant="muted">{copy.shareHint}</Text>
+        </View>
 
-      {__DEV__ && (
-        <DevSection
-          spent={devSpent}
-          limit={devLimit}
-          onSetSpent={setDevSpent}
-          onSetLimit={setDevLimit}
-          pendingCount={pendingCount}
-          onSetPendingCount={setPendingCount}
-          devPaymentCount={devPaymentCount}
-          onSetDevPaymentCount={setDevPaymentCount}
-        />
-      )}
+        <LendingPod />
+
+        <View style={{ gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+            <Text
+              style={{
+                fontFamily: tokens.fontHeading,
+                fontSize: typeScale.titleMd.fontSize,
+                lineHeight: typeScale.titleMd.lineHeight,
+              }}
+            >
+              {copy.recentPayments}
+            </Text>
+            <Button
+              variant="text"
+              onPress={() => router.push('/history')}
+              accessibilityLabel={copy.history}
+            >
+              {copy.recentPaymentsLink}
+            </Button>
+          </View>
+          {showRealPayments ? (
+            recentPayments.map((p) => (
+              <PayRow
+                key={p.id}
+                avatarLetter={(p.payeeName || 'F')[0].toUpperCase()}
+                name={p.label ?? p.payeeName}
+                amountPaise={p.amountPaise}
+                category={p.category}
+                status={
+                  p.status === 'success'
+                    ? 'Done'
+                    : p.status === 'failed'
+                      ? 'Failed'
+                      : 'Pending'
+                }
+                date={dateLabel(new Date(p.paidAt ?? p.createdAt), now)}
+                notVerified={!p.reviewed}
+                accessibilityLabel={`${p.payeeName}, ${p.category}`}
+                onPress={
+                  () => open({
+                    title: 'Edit Payment',
+                    children: (
+                      <PaymentFormDialog
+                        mode="edit"
+                        initial={p}
+                        onSaved={async (input) => { await updatePayment(p.id, input); close(); }}
+                        onLendingSaved={async (input) => {
+                          await updateLending(p.id, {
+                            borrowerName: input.borrowerName,
+                            amountPaise: input.amountPaise,
+                            lentAt: input.lentAt ?? Date.now(),
+                            note: input.note ?? null,
+                          });
+                          close();
+                        }}
+                        onCancel={close}
+                      />
+                    ),
+                  })
+                }
+              />
+            ))
+          ) : devPaymentCount === 0 ? (
+            <FolderCard tabColor={tokens.accentCyan}>
+              <View style={{ alignItems: 'center', gap: spacing.sm }}>
+                <View
+                  style={{
+                    width: 48,
+                    height: 48,
+                    borderRadius: 24,
+                    backgroundColor: tokens.surfaceLow,
+                    borderColor: tokens.border,
+                    borderWidth: borderWidth.thick,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  <ReceiptText size={iconSize.xl} color={tokens.textMuted} />
+                </View>
+                <Text variant="muted" style={{ textAlign: 'center' }}>
+                  {copy.noPayments}
+                </Text>
+              </View>
+            </FolderCard>
+          ) : (
+            DEV_SAMPLE_PAYMENTS.slice(0, Math.min(devPaymentCount, 5)).map((p, i) => {
+              const rowDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() - p.daysAgo);
+              return (
+                <PayRow
+                  key={i}
+                  avatarLetter={p.avatarLetter}
+                  name={p.name}
+                  amountPaise={p.amountPaise}
+                  category={p.category}
+                  status={p.status}
+                  date={dateLabel(rowDate, now)}
+                  accessibilityLabel={`${p.name}, ${p.category}`}
+                  onPress={
+                    // Done-when "tapping a row opens Edit" is Step 4.8's; dev-gated
+                    // no-op today, no onPress in a release build.
+                    __DEV__
+                      ? () => {
+                          console.warn('[3.5 dev] Row tap — Edit ships in Phase 4.8');
+                        }
+                      : undefined
+                  }
+                />
+              );
+            })
+          )}
+        </View>
+
+        {__DEV__ && (
+          <DevSection
+            spent={devSpent}
+            limit={devLimit}
+            onSetSpent={setDevSpent}
+            onSetLimit={setDevLimit}
+            pendingCount={pendingCount}
+            onSetPendingCount={setPendingCount}
+            devPaymentCount={devPaymentCount}
+            onSetDevPaymentCount={setDevPaymentCount}
+          />
+        )}
+      </View>
     </Screen>
   );
 }

@@ -1,9 +1,10 @@
 import type { ViewStyle } from 'react-native';
 import type { TextInputProps } from 'react-native';
-import React from 'react';
+import React, { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import { Text } from './Text';
 import { useTheme } from './useTheme';
+import { borderWidth, layout, radii, spacing, typeScale } from './theme';
 
 interface FieldProps {
   readonly label: string;
@@ -49,20 +50,31 @@ export function Field({
   ref,
 }: FieldProps) {
   const { tokens } = useTheme();
+  const [focused, setFocused] = useState(false);
   return (
-    <View style={[{ marginBottom: 16 }, style]}>
-      <Text variant="secondary">{label}</Text>
+    <View style={[{ marginBottom: spacing.lg }, style]}>
+      <Text
+        variant="secondary"
+        style={{
+          fontFamily: tokens.fontHeading,
+          fontSize: typeScale.labelSm.fontSize,
+          lineHeight: typeScale.labelSm.lineHeight,
+          marginBottom: spacing.xs,
+        }}
+      >
+        {label}
+      </Text>
       <View
         style={{
-          backgroundColor: tokens.interactive,
-          borderColor: tokens.border,
-          borderWidth: 1,
-          borderRadius: 8,
+          backgroundColor: focused ? tokens.surfaceMid : tokens.surfaceLow,
+          borderColor: focused ? tokens.primary : tokens.border,
+          borderWidth: borderWidth.thick,
+          borderRadius: radii.sm,
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
-          minHeight: 44,
-          paddingHorizontal: 12,
+          gap: spacing.sm,
+          minHeight: layout.minTarget,
+          paddingHorizontal: spacing.md,
         }}
       >
         {icon}
@@ -75,14 +87,18 @@ export function Field({
           returnKeyType={returnKeyType}
           submitBehavior={submitBehavior}
           onSubmitEditing={onSubmitEditing}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           placeholder={placeholder}
           placeholderTextColor={tokens.textMuted}
           ref={ref}
           style={{
             flex: 1,
             color: tokens.text,
-            minHeight: 42,
-            paddingVertical: 10,
+            fontFamily: tokens.fontBody,
+            fontSize: typeScale.bodyMd.fontSize,
+            minHeight: layout.minTarget - 2,
+            paddingVertical: spacing.sm,
           }}
         />
       </View>

@@ -12,10 +12,12 @@
 import { useCallback, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
+import { ArrowRight, Handshake } from 'lucide-react-native';
 import { Card, Money, Text, copy, formatMoney } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
 import { loadLendings, type LendingRecord } from '../../data/lending';
 import { groupLendings, pendingPaise } from '../../domain/lending';
+import { borderWidth, iconSize, layout, radii, spacing, typeScale } from '../../ui/theme';
 
 // A couple of older Home screen tests replace expo-router with a minimal mock
 // that only provides `router`. In that environment there is no focus effect to
@@ -63,31 +65,61 @@ export function LendingPod({ showBorrowers = false }: LendingPodProps) {
         accessibilityLabel={`${copy.lending.title}, ${copy.lending.total} ${formatMoney(total)}`}
         onPress={() => router.push('/lending')}
         style={{
-          minHeight: 44,
+          minHeight: layout.minTarget,
           flexDirection: 'row',
-          justifyContent: 'space-between',
           alignItems: 'center',
+          gap: spacing.md,
         }}
       >
-        <Text style={{ color: tokens.text }}>{copy.lending.title}</Text>
-        <Money paise={total} />
+        <View
+          style={{
+            width: layout.avatar,
+            height: layout.avatar,
+            borderRadius: radii.sm,
+            backgroundColor: tokens.accentPink,
+            borderWidth: borderWidth.thick,
+            borderColor: tokens.border,
+            alignItems: 'center',
+            justifyContent: 'center',
+          }}
+        >
+          <Handshake size={iconSize.md} color={tokens.onAccent} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text
+            style={{
+              fontFamily: tokens.fontHeading,
+              fontSize: typeScale.titleMd.fontSize,
+              lineHeight: typeScale.titleMd.lineHeight,
+            }}
+          >
+            {copy.lending.title}
+          </Text>
+          <Text variant="muted">
+            {empty ? copy.lending.empty : copy.borrowersPending(records.length)}
+          </Text>
+        </View>
+        <Money
+          paise={total}
+          style={{
+            fontFamily: tokens.fontNumeric,
+            fontSize: typeScale.monoMd.fontSize,
+            lineHeight: typeScale.monoMd.lineHeight,
+          }}
+        />
+        <ArrowRight size={iconSize.md} color={tokens.text} />
       </Pressable>
-      {empty ? (
-        <Text variant="muted" style={{ marginTop: 8 }}>
-          {copy.lending.empty}
-        </Text>
-      ) : null}
 
       {showBorrowers && groups.length > 0 ? (
-        <View style={{ marginTop: 12 }}>
-          <Text variant="muted" style={{ marginBottom: 6 }}>
+        <View style={{ marginTop: spacing.md }}>
+          <Text variant="muted" style={{ marginBottom: spacing.xs }}>
             {'Borrower'}
           </Text>
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             testID="lending-mini-list"
-            contentContainerStyle={{ gap: 8 }}
+            contentContainerStyle={{ gap: spacing.sm }}
           >
             {groups.map((group, index) => (
               <View
@@ -95,12 +127,12 @@ export function LendingPod({ showBorrowers = false }: LendingPodProps) {
                 testID={`lending-mini-${index}`}
                 style={{
                   minWidth: 140,
-                  borderRadius: 12,
-                  borderWidth: 1,
+                  borderRadius: radii.md,
+                  borderWidth: borderWidth.thick,
                   borderColor: tokens.border,
-                  backgroundColor: tokens.interactive,
-                  paddingHorizontal: 10,
-                  paddingVertical: 8,
+                  backgroundColor: tokens.surfaceLow,
+                  paddingHorizontal: spacing.md,
+                  paddingVertical: spacing.sm,
                 }}
               >
                 <View
@@ -108,11 +140,11 @@ export function LendingPod({ showBorrowers = false }: LendingPodProps) {
                     flexDirection: 'row',
                     justifyContent: 'space-between',
                     alignItems: 'baseline',
-                    gap: 12,
+                    gap: spacing.md,
                   }}
                 >
                   <Text style={{ color: tokens.text }}>{group.borrowerName}</Text>
-                  <Text style={{ color: tokens.text }}>
+                  <Text style={{ color: tokens.text, fontFamily: tokens.fontNumeric }}>
                     {formatMoney(pendingPaise(group))}
                   </Text>
                 </View>

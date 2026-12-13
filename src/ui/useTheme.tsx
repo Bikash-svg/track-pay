@@ -29,7 +29,7 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
 export function ThemeProvider({ children }: { readonly children: ReactNode }) {
-  const [theme, setThemeState] = useState<ThemeName>('dark'); // D4 default
+  const [theme, setThemeState] = useState<ThemeName>('light'); // Stitch default (owner, 2026-12-14)
   const osScheme = useColorScheme(); // always called; re-renders only on OS change
 
   const effectiveTheme: EffectiveTheme =
@@ -38,8 +38,7 @@ export function ThemeProvider({ children }: { readonly children: ReactNode }) {
   const tokens = useMemo(() => (effectiveTheme === 'dark' ? dark : light), [effectiveTheme]);
 
   // First-mount seed. A one-frame flash is possible if the stored value is
-  // non-dark; Step 2.2 (splash gate) will hold the app until settings load,
-  // eliminating it.
+  // not light; Step 2.2 (splash gate) holds the app until settings load.
   const seed = useRef(false);
   useEffect(() => {
     if (seed.current) return;
@@ -48,13 +47,13 @@ export function ThemeProvider({ children }: { readonly children: ReactNode }) {
       try {
         const stored = await getTheme();
         if (stored == null) {
-          await setThemeInStorage('dark'); // persist the D4 default explicitly
+          await setThemeInStorage('light'); // persist the Stitch default explicitly
         } else {
           setThemeState(stored);
         }
       } catch {
-        // Storage failed: keep the in-memory 'dark' default. Never crash.
-        if (__DEV__) console.warn('theme seed: storage read failed, defaulting to dark');
+        // Storage failed: keep the in-memory 'light' default. Never crash.
+        if (__DEV__) console.warn('theme seed: storage read failed, defaulting to light');
       }
     })();
   }, []);

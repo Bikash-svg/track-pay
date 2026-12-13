@@ -95,7 +95,7 @@ describe('useTheme persistence and seed', () => {
     resetSettingsMocks();
   });
 
-  it('seeds dark on first mount when nothing is stored, exactly once', async () => {
+  it('seeds light on first mount when nothing is stored, exactly once', async () => {
     getThemeMock.mockResolvedValue(null);
     const { Probe, getCaptured } = makeProbe();
     let root: any;
@@ -104,8 +104,8 @@ describe('useTheme persistence and seed', () => {
     });
     expect(getThemeMock).toHaveBeenCalledTimes(1);
     expect(setThemeInStorageMock).toHaveBeenCalledTimes(1);
-    expect(setThemeInStorageMock).toHaveBeenCalledWith('dark');
-    expect(getCaptured().theme).toBe('dark');
+    expect(setThemeInStorageMock).toHaveBeenCalledWith('light');
+    expect(getCaptured().theme).toBe('light');
 
     // Re-render must not re-seed.
     await act(async () => {
@@ -161,21 +161,21 @@ describe('useTheme render output', () => {
     resetSettingsMocks();
   });
 
-  it('starts dark and toggling light flips the tokens', async () => {
+  it('starts light and toggling dark flips the tokens', async () => {
     useColorSchemeMock.mockReturnValue('dark');
     getThemeMock.mockResolvedValue(null);
     const { Probe, getCaptured } = makeProbe();
     await act(async () => {
       create(<ThemeProvider>{<Probe />}</ThemeProvider>);
     });
-    expect(getCaptured().tokens.primary).toBe(dark.primary);
+    expect(getCaptured().tokens.canvas).toBe(light.canvas);
 
     await act(async () => {
-      getCaptured().setTheme('light');
+      getCaptured().setTheme('dark');
     });
-    expect(getCaptured().theme).toBe('light');
-    expect(getCaptured().effectiveTheme).toBe('light');
-    expect(getCaptured().tokens.primary).toBe(light.primary);
+    expect(getCaptured().theme).toBe('dark');
+    expect(getCaptured().effectiveTheme).toBe('dark');
+    expect(getCaptured().tokens.canvas).toBe(dark.canvas);
   });
 
   it('auto follows the OS scheme at render time', async () => {

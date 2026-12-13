@@ -109,14 +109,14 @@ beforeEach(() => {
 });
 
 describe('Lending route safe area and background', () => {
-  it('pads below the status bar and uses the dark canvas', async () => {
+  it('pads below the status bar and uses the light canvas by default', async () => {
     const root = await renderAsync(<LendingScreen />);
     const screen = findScreenRoot(root);
 
     expect(screen).toBeTruthy();
     expect(findRootPart(screen)).toMatchObject({
       paddingTop: 24,
-      backgroundColor: dark.canvas,
+      backgroundColor: light.canvas,
     });
     expect(findRootPart(screen).backgroundColor).not.toBe('#ffffff');
 

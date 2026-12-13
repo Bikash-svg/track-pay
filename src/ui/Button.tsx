@@ -1,7 +1,9 @@
 import type { TextStyle, ViewStyle } from 'react-native';
-import React from 'react';
-import { Pressable, Text } from 'react-native';
+import React, { useState } from 'react';
+import { Pressable, Text, View } from 'react-native';
 import { useTheme } from './useTheme';
+import { hardShadow } from './shadow';
+import { borderWidth, layout, radii, spacing, typeScale } from './theme';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'danger' | 'text';
 
@@ -12,6 +14,10 @@ interface ButtonProps {
   readonly disabled?: boolean;
   readonly accessibilityLabel?: string;
   readonly style?: ViewStyle;
+  // The Stitch buttons carry a leading 20 px icon. Optional and additive so
+  // every existing call site renders unchanged.
+  readonly icon?: React.ReactNode;
+  readonly loading?: boolean;
 }
 
 export function Button({
@@ -21,45 +27,71 @@ export function Button({
   disabled = false,
   accessibilityLabel,
   style,
+  icon,
+  loading = false,
 }: ButtonProps) {
   const { tokens } = useTheme();
+  const [pressed, setPressed] = useState(false);
   const isText = variant === 'text';
   let bg: string;
   let color: string;
   if (isText) {
     bg = 'transparent';
-    color = tokens.primary;
+    color = tokens.primaryText;
   } else if (variant === 'secondary') {
-    bg = tokens.interactive;
+    bg = tokens.card;
     color = tokens.text;
   } else if (variant === 'danger') {
-    bg = tokens.negative;
-    color = tokens.onPrimary;
+    bg = tokens.error;
+    color = tokens.onError;
   } else {
     bg = tokens.primary;
     color = tokens.onPrimary;
   }
+  const inactive = disabled || loading;
   const parts: ViewStyle[] = [
     {
-      minHeight: 44,
+      minHeight: layout.minTarget,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: 8,
-      paddingHorizontal: 16,
-      backgroundColor: disabled ? tokens.interactive : bg,
-      opacity: disabled ? 0.4 : undefined,
+      flexDirection: 'row',
+      gap: spacing.sm,
+      borderRadius: radii.md,
+      paddingHorizontal: spacing.lg,
+      backgroundColor: disabled ? tokens.surfaceHigh : bg,
+      borderWidth: isText ? 0 : borderWidth.thick,
+      borderColor: isText ? 'transparent' : tokens.border,
+      opacity: disabled ? 0.7 : undefined,
     },
   ];
+  if (!isText && !disabled) parts.push(hardShadow(tokens.shadow, 'small'));
+  if (!isText && pressed && !inactive) {
+    parts.push({
+      transform: [{ translateX: 2 }, { translateY: 2 }],
+      shadowOpacity: 0,
+      elevation: 0,
+    });
+  }
   if (style) parts.push(style);
-  const textStyle: TextStyle = { color, fontWeight: '600' };
+  const textStyle: TextStyle = {
+    color,
+    fontFamily: tokens.fontHeading,
+    fontSize: typeScale.labelLg.fontSize,
+    lineHeight: typeScale.labelLg.lineHeight,
+  };
   return (
     <Pressable
       accessible
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
-      onPress={disabled ? undefined : onPress}
+      accessibilityState={{ disabled: inactive }}
+      disabled={inactive}
+      onPress={inactive ? undefined : onPress}
+      onPressIn={() => setPressed(true)}
+      onPressOut={() => setPressed(false)}
       style={parts}
     >
+      {icon ? <View>{icon}</View> : null}
       <Text style={textStyle}>{children}</Text>
     </Pressable>
   );

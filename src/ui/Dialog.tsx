@@ -11,6 +11,8 @@ import {
 import { Text } from './Text';
 import { X } from 'lucide-react-native';
 import { useTheme } from './useTheme';
+import { hardShadow } from './shadow';
+import { borderWidth, layout, radii, spacing, typeScale } from './theme';
 
 export interface DialogProps {
   readonly visible: boolean;
@@ -112,30 +114,42 @@ export function Dialog({
         >
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            style={{
-              width: '100%',
-              maxWidth: 420,
-              backgroundColor: tokens.card,
-              borderRadius: 16,
-              borderWidth: 1,
-              borderColor: tokens.border,
-              maxHeight: '80%',
-            }}
+            style={[
+              {
+                width: '100%',
+                maxWidth: 420,
+                backgroundColor: tokens.card,
+                borderRadius: radii.lg,
+                borderWidth: borderWidth.thick,
+                borderColor: tokens.border,
+                maxHeight: '80%',
+              },
+              hardShadow(tokens.shadow),
+            ]}
           >
             <ScrollView
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={{
-                padding: 24,
+                padding: spacing.lg,
                 flexGrow: 1,
                 justifyContent: 'center',
                 alignItems: 'center',
               }}
             >
               {title ? (
-                <Text style={{ marginBottom: 4 }}>{title}</Text>
+                <Text
+                  style={{
+                    marginBottom: spacing.xs,
+                    fontFamily: tokens.fontHeading,
+                    fontSize: typeScale.headlineMd.fontSize,
+                    lineHeight: typeScale.headlineMd.lineHeight,
+                  }}
+                >
+                  {title}
+                </Text>
               ) : null}
               {subtitle ? (
-                <Text variant="secondary" style={{ marginBottom: 16 }}>
+                <Text variant="secondary" style={{ marginBottom: spacing.lg }}>
                   {subtitle}
                 </Text>
               ) : null}
@@ -148,28 +162,29 @@ export function Dialog({
               hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               style={{
                 position: 'absolute',
-                top: 8,
-                right: 8,
-                width: 36,
-                height: 36,
-                borderRadius: 18,
+                top: spacing.sm,
+                right: spacing.sm,
+                width: layout.minTarget,
+                height: layout.minTarget,
+                borderRadius: layout.minTarget / 2,
                 alignItems: 'center',
                 justifyContent: 'center',
-                backgroundColor: tokens.interactive,
-                borderWidth: 1,
+                backgroundColor: tokens.surfaceLow,
+                borderWidth: borderWidth.thick,
                 borderColor: tokens.border,
+                zIndex: 1,
               }}
             >
-              <X size={18} color={tokens.textMuted} />
+              <X size={20} color={tokens.text} />
             </Pressable>
             {(primaryAction || secondaryAction) && (
               <View
                 style={{
                   flexDirection: 'row',
                   justifyContent: 'flex-end',
-                  gap: 8,
-                  padding: 16,
-                  borderTopWidth: 1,
+                  gap: spacing.sm,
+                  padding: spacing.lg,
+                  borderTopWidth: borderWidth.thick,
                   borderTopColor: tokens.border,
                 }}
               >

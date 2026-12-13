@@ -5,6 +5,7 @@ export { Money, formatMoney } from './Money';
 export { Button } from './Button';
 export { Field } from './Field';
 export { Card } from './Card';
+export { FolderCard } from './FolderCard';
 export { Chip } from './Chip';
 export { StatusTag } from './StatusTag';
 export { Toggle } from './Toggle';

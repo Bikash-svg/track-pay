@@ -1,26 +1,48 @@
 export const copy = {
   appName: 'Track Pay',
   profile: 'Profile',
+  // Stitch Splash (approved 2026-12-14).
+  splashTagline: 'Scan UPI receipts. Own your spend.',
+  splashLoading: 'Loading ledger…',
+  versionBadge: (version: string) => `v${version}`,
+  // Stitch Onboarding (approved 2026-12-14).
+  onboardingTitle: 'Set up your profile',
+  onboardingSubtitle: 'Stored locally on your device. No account needed.',
+  previewLabel: 'Preview',
+  surnameOptional: 'Surname (optional)',
+  // Stitch Home (approved 2026-12-14).
+  monthYear: (month: string, year: number) => `${month} ${year}`,
+  percentUsed: (percent: number) => `${percent}% used`,
+  ofLimit: (amount: string) => `of ${amount} limit`,
+  excludesLending: 'Excludes lending',
+  analyticsGlance: 'Analytics glance',
+  analyticsLink: 'Analytics →',
+  dailyAvg: 'Daily avg',
+  topCat: 'Top cat',
+  vsPrevMonth: (month: string) => `Vs ${month}`,
+  recentPaymentsLink: 'History →',
+  borrowersPending: (n: number) =>
+    `${n} borrower${n === 1 ? '' : 's'} pending`,
   spendOn: (month: string) => `Spend on ${month}`,
   limit: (amount: string) => `Limit ${amount}`,
   leftPerDay: (left: string, perDay: string, days: number) =>
     `${left} left · about ${perDay} a day for ${days} days`,
-  overBy: (amount: string) => `Over by ${amount}`,
+  overBy: (amount: string) => `${amount} over`,
   xLeft: (amount: string) => `${amount} left`,
   dailyAverage: (amount: string) => `${amount} a day on average`,
   // 4-B.7 batch result: "Review" button for the saved payments.
   review: 'Review',
   history: 'History',
-  addFromScreenshot: 'Select receipts from gallery',
+  addFromScreenshot: 'Add screenshot',
   addManually: 'Add manually',
-  shareHint: 'Pay in any UPI app, then share the success screenshot here.',
+  shareHint: 'Pay in any UPI app and share the screenshot here.',
   basedOnPayments: 'Based on payments recorded in Track Pay',
   // NOTE (4-B.0): stale string — mentions "Scan a QR" which is retired.
   // Home is rebuilt in 4-B.4 and the new empty state per COPY.md is
   // "No payments yet. Share a payment screenshot or add one by hand."
   // Kept as-is for 4-B.0 (item 9 does not name it). Fix in 4-B.4.
-  noPayments: 'No payments yet. Share a payment screenshot or add one by hand.',
-  recentPayments: 'Recent Payments',
+  noPayments: 'No payments yet. Share a UPI screenshot or add one manually to begin.',
+  recentPayments: 'Recent payments',
   today: 'Today',
   done: 'Done',
   lended: 'Lended',
@@ -68,7 +90,8 @@ export const copy = {
   pending: {
     count: (n: number) =>
       n === 1 ? '1 pending receipt' : `${n} pending receipts`,
-    verifyPending: 'See all screenshots',
+    verifyPending: 'See all',
+    title: 'Pending receipts',
     startScanning: 'Start scanning',
     allScanned: 'All screenshots scanned',
     summaryEmpty: 'No screenshots scanned yet.',

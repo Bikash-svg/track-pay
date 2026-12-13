@@ -2,6 +2,8 @@ import type { ViewStyle } from 'react-native';
 import React from 'react';
 import { View } from 'react-native';
 import { useTheme } from './useTheme';
+import { hardShadow } from './shadow';
+import { borderWidth, radii, spacing } from './theme';
 
 interface CardProps {
   readonly children: React.ReactNode;
@@ -14,10 +16,11 @@ export function Card({ children, style }: CardProps) {
     {
       backgroundColor: tokens.card,
       borderColor: tokens.border,
-      borderWidth: 1,
-      borderRadius: 16,
-      padding: 16,
+      borderWidth: borderWidth.thick,
+      borderRadius: radii.md,
+      padding: spacing.lg,
     },
+    hardShadow(tokens.shadow),
   ];
   if (style) parts.push(style);
   return <View style={parts}>{children}</View>;

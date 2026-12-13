@@ -285,3 +285,29 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Marked as verified
 - Backup saved
 - PDF ready
+## Stitch design — approved ST1–ST4 strings (2026-12-14)
+
+- Scan UPI receipts. Own your spend.
+- Loading ledger…
+- v{version}
+- Set up your profile
+- Stored locally on your device. No account needed.
+- Preview
+- Surname (optional)
+- {Month} {Year}
+- {percent}% used
+- of {amount} limit
+- Excludes lending
+- Analytics glance
+- Analytics →
+- Daily avg
+- Top cat
+- Vs {month}
+- History →
+- {n} borrower(s) pending
+- Add screenshot
+- Pay in any UPI app and share the screenshot here.
+- No payments yet. Share a UPI screenshot or add one manually to begin.
+- Recent payments
+- Pending receipts
+- See all

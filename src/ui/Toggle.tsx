@@ -1,6 +1,7 @@
 import React from 'react';
 import { Switch, View } from 'react-native';
 import { useTheme } from './useTheme';
+import { layout } from './theme';
 
 interface ToggleProps {
   readonly value: boolean;
@@ -17,7 +18,7 @@ export function Toggle({
 }: ToggleProps) {
   const { tokens } = useTheme();
   return (
-    <View style={{ padding: 4 }}>
+    <View style={{ padding: 4, minHeight: layout.minTarget, justifyContent: 'center' }}>
       <Switch
         accessible
         accessibilityLabel={accessibilityLabel}
@@ -25,9 +26,10 @@ export function Toggle({
         value={value}
         onValueChange={disabled ? undefined : onValueChange}
         disabled={disabled}
-        trackColor={{ false: tokens.border, true: tokens.primary }}
-        thumbColor={value ? tokens.onPrimary : tokens.textMuted}
-        style={{ minHeight: 44, minWidth: 44 }}
+        trackColor={{ false: tokens.surfaceHigh, true: tokens.accentGreen }}
+        thumbColor={value ? tokens.onAccent : tokens.textMuted}
+        ios_backgroundColor={tokens.surfaceHigh}
+        style={{ minHeight: layout.minTarget, minWidth: layout.minTarget }}
       />
     </View>
   );

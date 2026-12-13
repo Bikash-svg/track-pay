@@ -13,5 +13,9 @@ interface MoneyProps {
 }
 
 export function Money({ paise, style }: MoneyProps) {
-  return <Text style={style}>{formatMoney(paise)}</Text>;
+  return (
+    <Text variant="numeric" style={style}>
+      {formatMoney(paise)}
+    </Text>
+  );
 }

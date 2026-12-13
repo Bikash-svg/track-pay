@@ -7,7 +7,7 @@ import { formatMoney } from '../Money';
 import { Field } from '../Field';
 import { Chip } from '../Chip';
 import { AmountField } from '../AmountField';
-import { dark } from '../theme';
+import { dark, light } from '../theme';
 
 describe('formatMoney', () => {
   it('formats integer paise as whole rupees', () => {
@@ -84,7 +84,7 @@ describe('Field icon and placeholder (D4.8)', () => {
     );
     const input = findHostInput(root, 'To whom');
     expect(input.props.placeholder).toBe('Merchant or recipient name');
-    expect(input.props.placeholderTextColor).toBe(dark.textMuted);
+    expect(input.props.placeholderTextColor).toBe(light.textMuted);
   });
 });
 
@@ -106,12 +106,12 @@ describe('AmountField placeholder (D4.8)', () => {
     );
     const input = findHostInput(root, 'Amount');
     expect(input.props.placeholder).toBe('0.00');
-    expect(input.props.placeholderTextColor).toBe(dark.textMuted);
+    expect(input.props.placeholderTextColor).toBe(light.textMuted);
   });
 });
 
 describe('useTheme', () => {
-  it('provides dark tokens by default', () => {
+  it('provides light tokens by default', () => {
     let captured: any;
     function Probe() {
       const { theme, tokens, setTheme } = useTheme();
@@ -125,12 +125,12 @@ describe('useTheme', () => {
         </ThemeProvider>,
       );
     });
-    expect(captured.theme).toBe('dark');
-    expect(captured.tokens.primary).toBe('#38bdf8');
-    act(() => {
-      captured.setTheme('light');
-    });
     expect(captured.theme).toBe('light');
-    expect(captured.tokens.primary).toBe('#0284c7');
+    expect(captured.tokens.primary).toBe(light.primary);
+    act(() => {
+      captured.setTheme('dark');
+    });
+    expect(captured.theme).toBe('dark');
+    expect(captured.tokens.canvas).toBe(dark.canvas);
   });
 });

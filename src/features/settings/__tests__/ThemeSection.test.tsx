@@ -38,22 +38,22 @@ describe('ThemeSection', () => {
   it('renders the current theme button as primary', () => {
     const root = render(<ThemeSection />);
     const json = JSON.stringify(root.toJSON());
-    // Default theme is 'dark', so Dark should be primary.
-    expect(json).toContain('Dark');
-    const darkBtn = root.root.find(
-      (node: any) => typeof node.props?.children === 'string' && node.props.children === 'Dark',
+    // Stitch default is 'light', so Light should be primary.
+    expect(json).toContain('Light');
+    const lightBtn = root.root.find(
+      (node: any) => typeof node.props?.children === 'string' && node.props.children === 'Light',
     );
-    expect(darkBtn.props.variant).toBe('primary');
+    expect(lightBtn.props.variant).toBe('primary');
   });
 
   it('pressing a button calls setTheme', () => {
     const root = render(<ThemeSection />);
-    const lightBtn = root.root.find(
-      (node: any) => typeof node.props?.children === 'string' && node.props.children === 'Light',
+    const darkBtn = root.root.find(
+      (node: any) => typeof node.props?.children === 'string' && node.props.children === 'Dark',
     );
-    act(() => { lightBtn.props.onPress(); });
+    act(() => { darkBtn.props.onPress(); });
     const json = JSON.stringify(root.toJSON());
-    // Light should now be primary.
-    expect(json).toContain('Light');
+    // Dark should now be primary.
+    expect(json).toContain('Dark');
   });
 });

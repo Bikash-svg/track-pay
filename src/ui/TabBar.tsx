@@ -2,8 +2,24 @@ import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import {
+  BarChart3,
+  Home as HomeIcon,
+  ReceiptText,
+  Settings as SettingsIcon,
+} from 'lucide-react-native';
 import { Text } from './Text';
 import { useTheme } from './useTheme';
+import { hardShadow } from './shadow';
+import { borderWidth, iconSize, layout, radii, spacing, typeScale } from './theme';
+
+const ICONS = {
+  index: HomeIcon,
+  home: HomeIcon,
+  analytics: BarChart3,
+  history: ReceiptText,
+  settings: SettingsIcon,
+} as const;
 
 export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
   const { tokens } = useTheme();
@@ -16,9 +32,11 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         flexDirection: 'row',
         backgroundColor: tokens.card,
         borderTopColor: tokens.border,
-        borderTopWidth: 1,
-        paddingVertical: 4,
+        borderTopWidth: borderWidth.thick,
+        paddingHorizontal: spacing.xs,
+        paddingTop: spacing.xs,
         paddingBottom: insets.bottom,
+        minHeight: layout.tabBar,
       }}
     >
       {state.routes.map((route, index) => {
@@ -30,7 +48,8 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
         const accessibilityLabel =
           (descriptor.options.tabBarAccessibilityLabel as string | undefined) ??
           label;
-        const color = isFocused ? tokens.primary : tokens.textMuted;
+        const color = isFocused ? tokens.onPrimary : tokens.textMuted;
+        const Icon = ICONS[route.name as keyof typeof ICONS] ?? HomeIcon;
         return (
           <Pressable
             key={route.key}
@@ -50,15 +69,41 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
             }}
             style={{
               flex: 1,
-              minHeight: 44,
+              minHeight: layout.minTarget,
               justifyContent: 'center',
               alignItems: 'center',
-              paddingVertical: 8,
+              paddingVertical: spacing.xs,
             }}
           >
-            <Text style={{ color, fontWeight: isFocused ? '600' : '400' }}>
-              {label}
-            </Text>
+            <View
+              style={[
+                {
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: spacing.xs,
+                  minHeight: layout.minTarget,
+                  paddingHorizontal: spacing.sm,
+                  borderRadius: radii.sm,
+                  backgroundColor: isFocused ? tokens.primary : 'transparent',
+                  borderWidth: isFocused ? borderWidth.thick : 0,
+                  borderColor: isFocused ? tokens.border : 'transparent',
+                },
+                isFocused ? hardShadow(tokens.shadow, 'small') : null,
+              ]}
+            >
+              <Icon size={iconSize.md} color={color} />
+              <Text
+                style={{
+                  color,
+                  fontFamily: tokens.fontHeading,
+                  fontSize: typeScale.labelSm.fontSize,
+                  lineHeight: typeScale.labelSm.lineHeight,
+                }}
+              >
+                {label}
+              </Text>
+            </View>
           </Pressable>
         );
       })}

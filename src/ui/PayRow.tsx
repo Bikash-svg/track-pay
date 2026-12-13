@@ -5,6 +5,8 @@ import { Money } from './Money';
 import { StatusTag } from './StatusTag';
 import { Text } from './Text';
 import { useTheme } from './useTheme';
+import { hardShadow } from './shadow';
+import { borderWidth, layout, radii, spacing, typeScale } from './theme';
 
 export type PayRowStatus = 'Done' | 'Failed' | 'Pending' | 'Lended';
 
@@ -19,6 +21,19 @@ interface PayRowProps {
   readonly onPress?: () => void;
   readonly accessibilityLabel?: string;
   readonly style?: ViewStyle;
+}
+
+const MONOGRAM_KEYS = [
+  'accentGreen',
+  'accentCyan',
+  'accentPink',
+  'accentPurple',
+  'accentAmber',
+] as const;
+
+function monogramColour(name: string, tokens: Record<string, string>): string {
+  const code = name.length > 0 ? name.charCodeAt(0) : 0;
+  return tokens[MONOGRAM_KEYS[code % MONOGRAM_KEYS.length]];
 }
 
 export function PayRow({
@@ -38,13 +53,14 @@ export function PayRow({
     {
       backgroundColor: tokens.card,
       borderColor: tokens.border,
-      borderWidth: 1,
-      borderRadius: 12,
+      borderWidth: borderWidth.thick,
+      borderRadius: radii.md,
       flexDirection: 'row',
       alignItems: 'center',
-      padding: 12,
-      minHeight: 56,
+      padding: spacing.lg,
+      minHeight: 60,
     },
+    hardShadow(tokens.shadow, 'small'),
   ];
   if (style) parts.push(style);
   return (
@@ -55,19 +71,54 @@ export function PayRow({
       onPress={onPress}
       style={parts}
     >
-      <View style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', marginRight: 12 }}>
-        <Text>{avatarLetter}</Text>
+      <View
+        style={{
+          width: layout.avatar,
+          height: layout.avatar,
+          borderRadius: layout.avatar / 2,
+          backgroundColor: monogramColour(name, tokens),
+          borderWidth: borderWidth.thick,
+          borderColor: tokens.border,
+          alignItems: 'center',
+          justifyContent: 'center',
+          marginRight: spacing.md,
+        }}
+      >
+        <Text
+          style={{
+            color: tokens.onAccent,
+            fontFamily: tokens.fontHeading,
+            fontSize: typeScale.titleMd.fontSize,
+            lineHeight: typeScale.titleMd.lineHeight,
+          }}
+        >
+          {avatarLetter}
+        </Text>
       </View>
       <View style={{ flex: 1 }}>
-        <Text style={{ fontSize: 14 }}>{name}</Text>
-        {notVerified ? <Text variant="muted">Not verified</Text> : null}
-      </View>
-<View style={{ alignItems: 'flex-end' }}>
-        <Text>
-          <Money paise={amountPaise} />{category ? ` · ${category}` : ''}
+        <Text
+          style={{
+            fontFamily: tokens.fontHeading,
+            fontSize: typeScale.titleMd.fontSize,
+            lineHeight: typeScale.titleMd.lineHeight,
+          }}
+        >
+          {name}
         </Text>
+        {notVerified ? <Text variant="muted">Not verified</Text> : null}
+        <Text
+          variant="muted"
+          style={{
+            fontFamily: tokens.fontNumeric,
+            fontSize: typeScale.monoSm.fontSize,
+            lineHeight: typeScale.monoSm.lineHeight,
+          }}
+        >
+          <Money paise={amountPaise} />{category ? ` · ${category}` : ''} · {date}
+        </Text>
+      </View>
+      <View style={{ marginLeft: spacing.sm }}>
         <StatusTag status={status} />
-        <Text variant="muted">{date}</Text>
       </View>
     </Pressable>
   );

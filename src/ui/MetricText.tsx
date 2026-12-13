@@ -9,6 +9,7 @@ import type { StyleProp, TextStyle } from 'react-native';
 import { Text } from './Text';
 import { formatMoney } from './Money';
 import { useTheme } from './useTheme';
+import { typeScale } from './theme';
 
 type MetricSize = 'hero' | 'medium' | 'small';
 
@@ -19,12 +20,11 @@ interface MetricTextProps {
   readonly style?: StyleProp<TextStyle>;
 }
 
-// Font sizes per DESIGN-TOKENS.md type table.
-const SIZE_TO_FONT_SIZE: Record<MetricSize, number> = {
-  hero: 40,
-  medium: 15,
-  small: 13,
-};
+const SIZE_TO_STYLE = {
+  hero: typeScale.monoLg,
+  medium: typeScale.monoMd,
+  small: typeScale.monoSm,
+} as const;
 
 export function MetricText({
   value,
@@ -33,14 +33,15 @@ export function MetricText({
   style,
 }: MetricTextProps) {
   const { tokens } = useTheme();
-  const fontSize = SIZE_TO_FONT_SIZE[size];
+  const type = SIZE_TO_STYLE[size];
 
   return (
     <Text
       variant="numeric"
       style={[
         {
-          fontSize,
+          fontSize: type.fontSize,
+          lineHeight: type.lineHeight,
           color: color ?? tokens.text,
         },
         style,
