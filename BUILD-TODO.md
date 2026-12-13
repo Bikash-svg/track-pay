@@ -40,11 +40,11 @@ Stop and ask, with options and a recommended default, when: the step is silent o
 
 The live checklist. The AI model updates this file after every step (`AI-RULES.md` section 5). Track A steps are in `ARCHITECTURE-BUILD-PLAN.md`. Track B steps are in Part B of `DESIGN-BUILD-PLAN.md`. **Finish Track A (milestone M1, approved) before starting Track B.**
 
-**Current step, Track A: M1 complete (approved). Ready to tag m1-raw-baseline. 10.1/10.1a/10.2 are [x]. 10.2 remains [ ]. Phase 9 complete (9.1 through 9.4 all [x]). Phase 8A complete (8A.1 through 8A.6 all [x]). Phase 4-D complete (4-D.1 through 4-D.13 all [x]). Designed payment form (B D4.8 + D5.1) and 7.3b approved and committed. 4-B.5d is [x] (APK -55%, Verify card fixes device-verified). 8.1/8.2/8.3/8.4/8.5/8.6 are [x]. 7.1/7.2/7.3/7.3b/7.5/7.7 are [x]; 7.4/7.6 retired. 6.1/6.2/6.2b/6.3/6.4 are [x]. 5.1/5.2/5.4/5.5/5.6/5.7/5.8/5.9 are [x]; 5.3 RETIRED. 4-B.5c stays [~] (deferred).
+**Current step, Track A: M1 complete (approved). Tagged m1-raw-baseline. Phase 9 complete. Phase 8A complete. Phase 4-D complete. 4-B.5c stays [~] (deferred). Design-lite (DL1–DL9) is next after m1-raw-baseline tag. 4-B.5c stays [~] (deferred).
 
 **Planned follow-on (owner, 2026-11-18):** Phase 4-D pending queue (5 steps). Does not interrupt 4-B.5c — 4-D starts after 4-B.5c is `[x]`. 4-B.5c's `paddleOcr.ts` + `extractFromLines` are reused by 4-D.4 unchanged.
 
-**Current step, Track A: M1 complete (approved). Ready to tag m1-raw-baseline. 10.1/10.1a/10.2 are [x]. 10.2 remains [ ]. Phase 9 complete (9.1 through 9.4 all [x]). Phase 8A complete (8A.1 through 8A.6 all [x]). Phase 4-D complete (4-D.1 through 4-D.13 all [x]). Designed payment form (B D4.8 + D5.1) and 7.3b approved and committed. 4-B.5d is [x] (APK -55%, Verify card fixes device-verified). 8.1/8.2/8.3/8.4/8.5/8.6 are [x]. 7.1/7.2/7.3/7.3b/7.5/7.7 are [x]; 7.4/7.6 retired. 6.1/6.2/6.2b/6.3/6.4 are [x]. 5.1/5.2/5.4/5.5/5.6/5.7/5.8/5.9 are [x]; 5.3 RETIRED. 4-B.5c stays [~] (deferred).
+**Current step, Track A: M1 complete (approved). Tagged m1-raw-baseline. Phase 9 complete. Phase 8A complete. Phase 4-D complete. 4-B.5c stays [~] (deferred). Design-lite (DL1–DL9) is next after m1-raw-baseline tag. 4-B.5c stays [~] (deferred).
 
 **Legend:** `[ ]` not started, `[~]` in progress, `[x]` done and approved, `[!]` blocked, `[-]` skipped (reason in notes).
 
