@@ -40,11 +40,11 @@ Stop and ask, with options and a recommended default, when: the step is silent o
 
 The live checklist. The AI model updates this file after every step (`AI-RULES.md` section 5). Track A steps are in `ARCHITECTURE-BUILD-PLAN.md`. Track B steps are in Part B of `DESIGN-BUILD-PLAN.md`. **Finish Track A (milestone M1, approved) before starting Track B.**
 
-**Current step, Track A: M1 complete (approved). Tagged m1-raw-baseline. Phase 9 complete. Phase 8A complete. Phase 4-D complete. 4-B.5c stays [~] (deferred). Design-lite (DL1–DL9) is next after m1-raw-baseline tag. 4-B.5c stays [~] (deferred).
+**Current step, Track A: ST1 — Stitch token, type and icon baseline (`DESIGN-STITCH.md` §2–§3) — [ ] ready to start.** M1 complete (approved); tagged m1-raw-baseline. Phase 9 complete. Phase 8A complete. Phase 4-D complete. 4-B.5c stays [~] (deferred). Design-lite DL1–DL9 is skipped `[-]` and superseded by ST1–ST11 + ST-review (owner, 2026-12-14). ST1 starts only after the owner approves the tokens, copy and neo-brutalist direction (`DESIGN-STITCH.md` §9).
 
 **Planned follow-on (owner, 2026-11-18):** Phase 4-D pending queue (5 steps). Does not interrupt 4-B.5c — 4-D starts after 4-B.5c is `[x]`. 4-B.5c's `paddleOcr.ts` + `extractFromLines` are reused by 4-D.4 unchanged.
 
-**Current step, Track A: M1 complete (approved). Tagged m1-raw-baseline. Phase 9 complete. Phase 8A complete. Phase 4-D complete. 4-B.5c stays [~] (deferred). Design-lite (DL1–DL9) is next after m1-raw-baseline tag. 4-B.5c stays [~] (deferred).
+**Current step, Track A: ST1 — Stitch token, type and icon baseline (`DESIGN-STITCH.md` §2–§3) — [ ] ready to start.** M1 complete (approved); tagged m1-raw-baseline. Phase 9 complete. Phase 8A complete. Phase 4-D complete. 4-B.5c stays [~] (deferred). Design-lite DL1–DL9 is skipped `[-]` and superseded by ST1–ST11 + ST-review (owner, 2026-12-14). ST1 starts only after the owner approves the tokens, copy and neo-brutalist direction (`DESIGN-STITCH.md` §9).
 
 **Legend:** `[ ]` not started, `[~]` in progress, `[x]` done and approved, `[!]` blocked, `[-]` skipped (reason in notes).
 
@@ -333,49 +333,51 @@ Grounded in the current app (verified by reading the code), not guessed:
 
 ## Track B: design plan (the finished look)
 
+**Active design plan: Phase ST (Stitch). All remaining D-steps are [-] superseded; D4.4/D4.8/D5.1 stay [x] as approved history.**
+
 ### Phase D1: Foundations
 
 | ID | Step | Status | Evidence / notes |
 |---|---|---|---|
-| D1.1 | Baseline and branch | [ ] | |
-| D1.2 | Tokens | [ ] | |
-| D1.3 | Fonts and type styles | [ ] | |
-| D1.4 | Theme provider visuals | [ ] | |
-| D1.5 | Component gallery | [ ] | |
+| D1.1 | Baseline and branch | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D1.2 | Tokens | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D1.3 | Fonts and type styles | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D1.4 | Theme provider visuals | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D1.5 | Component gallery | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
 
 ### Phase D2: Surfaces and controls
 
 | ID | Step | Status | Evidence / notes |
 |---|---|---|---|
-| D2.1 | Surfaces, cards, elevation | [ ] | |
-| D2.2 | Buttons | [ ] | |
-| D2.3 | Inputs | [ ] | |
-| D2.4 | Chips, tags, badges | [ ] | |
-| D2.5 | Segmented control, checkbox, switch | [ ] | |
-| D2.6 | Icons and monograms | [ ] | |
-| D2.7 | Brand assets | [ ] | |
+| D2.1 | Surfaces, cards, elevation | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D2.2 | Buttons | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D2.3 | Inputs | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D2.4 | Chips, tags, badges | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D2.5 | Segmented control, checkbox, switch | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D2.6 | Icons and monograms | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D2.7 | Brand assets | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
 
 ### Phase D3: Shell
 
 | ID | Step | Status | Evidence / notes |
 |---|---|---|---|
-| D3.1 | Screen shell | [ ] | |
-| D3.2 | Floating pod navigation | [ ] | |
-| D3.3 | Top app bar | [ ] | |
-| D3.4 | Dialog host visuals | [ ] | |
-| D3.5 | Toast | [ ] | |
+| D3.1 | Screen shell | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D3.2 | Floating pod navigation | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D3.3 | Top app bar | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D3.4 | Dialog host visuals | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D3.5 | Toast | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
 
 ### Phase D4: Screens
 
 | ID | Step | Status | Evidence / notes |
 |---|---|---|---|
-| D4.1 | Splash | [ ] | |
-| D4.2 | Onboarding | [ ] | |
-| D4.3 | Home | [ ] | |
+| D4.1 | Splash | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D4.2 | Onboarding | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D4.3 | Home | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
 | D4.4 | Analytics | [x] | 2026-11-26 — In progress (owner exception, see log). Fonts installed (@expo-google-fonts/jetbrains-mono, @expo-google-fonts/plus-jakarta-sans) and loaded in app/_layout.tsx via useFonts. theme.ts updated to DESIGN-TOKENS.md values (dark #07090e canvas, #131924 card, #38bdf8 primary; light #f8fafc canvas, #ffffff card, #0284c7 primary) plus font tokens (fontDisplay, fontHeading, fontBody, fontNumeric) and container token. src/ui/MetricText.tsx created (JetBrains Mono, tabular nums, formatMoney). app/(tabs)/analytics.tsx restyled: title "Analytics" (titleLarge), month picker "{Month} ▾", pace Level-1 card (daily average, projected month end labelled estimate, headroom, vs last month), limit Level-1 card (only when limit set), TrajectoryChart restyled to line + dashed ceiling, MonthlyTrend/CategoryBars/WeekdayBars/TopPayees restyled with tokens + JetBrains Mono amounts, MonthCalendar with day totals, highest/lowest legend, dimmed future days, month header. Footer "Based on payments recorded in Track Pay." Tests: TrajectoryChart 8, MonthCalendar 12, CategoryBars 5, WeekdayBars 3, TopPayees 4, MonthlyTrend 4, theme 3, primitives 3, dialog 7. tsc clean; guardrails passed; npm test 314/314 (39 suites). Device check deferred to M1 approval. | app/_layout.tsx, src/ui/theme.ts, src/ui/types.ts, src/ui/MetricText.tsx, src/ui/copy.ts, src/ui/__tests__/dialog.test.tsx, src/ui/__tests__/primitives.test.tsx, app/(tabs)/analytics.tsx, src/features/analytics/TrajectoryChart.tsx, src/features/analytics/MonthCalendar.tsx, src/features/analytics/CategoryBars.tsx, src/features/analytics/WeekdayBars.tsx, src/features/analytics/TopPayees.tsx, src/features/analytics/MonthlyTrend.tsx, src/features/analytics/__tests__/TrajectoryChart.test.tsx, src/features/analytics/__tests__/CategoryBars.test.tsx, src/features/analytics/__tests__/WeekdayBars.test.tsx, src/features/analytics/__tests__/TopPayees.test.tsx, BUILD-TODO.md |
-| D4.5 | History | [ ] | |
-| D4.6 | Settings | [ ] | |
-| D4.7 | Receipt result and batch result screens | [ ] | Replaces the retired Needs confirming page (2026-10-25). |
+| D4.5 | History | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D4.6 | Settings | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D4.7 | Receipt result and batch result screens | [-] | Replaces the retired Needs confirming page (2026-10-25). Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
 | D4.8 | Add and edit payment form | [x] | **2026-12-12 — built, awaiting owner approval/device check.** Track B pulled forward before M1 (owner exception, like D4.4). Designed, visual-only Add/Edit payment form in `src/ui/PaymentFormDialog.tsx`: large ₹ amount well (32 px JetBrains Mono from `tokens.fontNumeric`, TextInput stays editable; amount string and validation unchanged), Info icon + `copy.useAtMostTwoDecimals` hint, User icon + `copy.payeePlaceholder` on To whom/Borrower, AlignLeft icon + `copy.notePlaceholder` on What was this for, category chips with Utensils/ShoppingBag/ReceiptText/Car/Shapes/HandCoins icons (wrap/gap/selection unchanged), CalendarDays icon in the date field and a `copy.now` Now button writing the current moment through `formatDateForInput`. `Field` gained optional `placeholder` + `icon` (row container, minHeight 44, tokens only), `AmountField` passes placeholder, `Chip` gained optional `icon`. `lucide-react-native` ^1.90.0 plus its required peer `react-native-svg` 15.12.1 installed with `npx expo install`. Tests first: 11 assertions failed, then passed. |
 
 ### Phase D5: Dialogs
@@ -383,27 +385,55 @@ Grounded in the current app (verified by reading the code), not guessed:
 | ID | Step | Status | Evidence / notes |
 |---|---|---|---|
 | D5.1 | Payment form and edit dialogs | [x] | **2026-12-12 — built, awaiting owner approval/device check.** Designed payment form dialog (Add manually and Edit) delivered with D4.8: amount well, icon fields + placeholders, icon category chips, calendar field + Now, existing Cancel/Save footer kept inside the component. Dialog close control is now a lucide `X` at 18 px in the same 36 px centred circle, replacing the `×` glyph; affects all dialogs (accepted as dialog visual work). No logic, storage, domain or notification changes. Tests first: close-icon assertions failed, then passed. |
-| D5.2 | Delete, verify and undo | [ ] | Did it go through? and Payment failed are retired (2026-10-25). |
-| D5.3 | Reminder dialogs | [ ] | |
-| D5.4 | Data dialogs | [ ] | |
-| D5.5 | Pickers and permissions | [ ] | |
+| D5.2 | Delete, verify and undo | [-] | Did it go through? and Payment failed are retired (2026-10-25). Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D5.3 | Reminder dialogs | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D5.4 | Data dialogs | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D5.5 | Pickers and permissions | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
 
 ### Phase D6: Notifications and motion
 
 | ID | Step | Status | Evidence / notes |
 |---|---|---|---|
-| D6.1 | Notification visuals | [ ] | Four kinds: receipt received, daily log reminder, limit alert, backup reminder. |
-| D6.2 | Motion | [ ] | |
+| D6.1 | Notification visuals | [-] | Four kinds: receipt received, daily log reminder, limit alert, backup reminder. Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D6.2 | Motion | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
 
 ### Phase D7: Light-mode pass and QA
 
 | ID | Step | Status | Evidence / notes |
 |---|---|---|---|
-| D7.1 | Light mode on every screen and dialog | [ ] | |
-| D7.2 | Contrast fixes | [ ] | |
-| D7.3 | Accessibility audit | [ ] | |
-| D7.4 | Screenshot review | [ ] | |
-| D7.5 | Design sign-off | [ ] | |
+| D7.1 | Light mode on every screen and dialog | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D7.2 | Contrast fixes | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D7.3 | Accessibility audit | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D7.4 | Screenshot review | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+| D7.5 | Design sign-off | [-] | Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14). |
+
+### Phase ST: Stitch design (active Track B path, from 2026-12-14)
+
+The owner supplied a Stitch handoff (8 files) and chose a new ingestion document instead of editing the existing design docs. `DESIGN-STITCH.md` is that document and is the source for these steps. **DL1–DL9 (design-lite): `[-]` skipped — superseded by ST1–ST11 + ST-review** (owner, 2026-12-14); they existed only as placeholders in the current-step lines and the 2026-12-14 log, never as table rows. The Phase D1–D7 rows above stay as historical planning and are not the active path; do not delete or rewrite them in an ST step.
+
+**Approval gate:** token values, the neo-brutalist direction, every `NEW`/`CHANGED` copy string, Light-as-default, and the 20 missing screen HTMLs are open in `DESIGN-STITCH.md` §9. No ST step may change `theme.ts` or `copy.ts` until the owner answers the question it depends on.
+
+| ID | Step | Status | Evidence / notes |
+|---|---|---|---|
+| ST1 | Stitch token, type and icon baseline | [ ] | `DESIGN-STITCH.md` §2–§3, §7, §10.1. **Approval gate first.** Extend `src/ui/theme.ts` + `src/ui/types.ts` for both themes with the approved values (6+ conflicts: canvas, card, border, primary, text, text-muted, semantic accents, new accents, `error`/`error-container`, `surface-low/mid/high`, `divider`, hard shadows). Load Plus Jakarta Sans 800 in `app/_layout.tsx` (package already installed; confirm 400/500/600/700 legacy weights). Confirm the Lucide stroke/size map. No hex in screens. **Done when:** token table approved; both themes render on device; contrast measured for yellow-on-beige, pale amber text and white-on-accent; tsc, guardrails and tests green; screenshots in both themes. |
+| ST2 | Stitch shell and primitives | [ ] | `DESIGN-STITCH.md` §4, §5.3, §5.12. TopBar, TabBar (4 tabs + icons), Dialog/DialogShell, Screen, Button, Card, Chip, Field, AmountField, Toggle, PayRow, StatusTag, Banner, Money, MetricText. Build each in the primitives gallery before a screen uses it. **Done when:** components match §4 at the approved token values (2 px borders, hard shadows); 44 px targets; both themes; gallery screenshots; tests green. |
+| ST3 | Splash + Onboarding | [ ] | `DESIGN-STITCH.md` §5.1–§5.2, §6.1–§6.2, §8.1–§8.2. Splash brand mark/monogram/progress; onboarding avatar/monogram, name fields and limit step using approved copy. Keep the splash gate, routing and profile save unchanged. **Done when:** approved splash and onboarding strings are in `copy.ts`; both themes; 130% font; device check; tests green. |
+| ST4 | Home | [ ] | `DESIGN-STITCH.md` §5.4, §6.4, §8.4. Greeting header, month card, pending pod, quick actions, analytics glance, recent payments, Lending / Due pod. Keep all spend/math logic and the locked structure; copy only after approval (`Add screenshot`, `See all`, `Analytics glance`, `Excludes lending`, `Start scanning`). **Done when:** layout matches §5.4 in both themes; every copy change approved; 44 px targets; device check; tests green. |
+| ST5 | Analytics | [ ] | `DESIGN-STITCH.md` §5.5, §6.5, §8.5. Pace/limit cards, trajectory chart decision (open question 23), category/weekday bars, monthly trend, top payees, calendar, lending mini-list. Keep `src/domain` math untouched. **Done when:** layout matches §5.5; chart decision recorded; both themes; 130% font; device check; tests green. |
+| ST6 | History | [ ] | `DESIGN-STITCH.md` §5.6, §6.6, §8.6. Rows, filter chips (open question 24), date groups, empty state, export entry. **Done when:** layout matches §5.6; filter decision recorded; both themes; device check; tests green. |
+| ST7 | Settings | [ ] | `DESIGN-STITCH.md` §5.7, §6.7, §8.7. Profile block, theme choice, monthly limit, reminders, data actions, privacy footer (open question 41). **Done when:** layout matches §5.7; all copy approved; both themes; device check; tests green. |
+| ST8 | Verify Pending Grid | [ ] | `DESIGN-STITCH.md` §5.8, §6.8, §8.8. Grid, selection bar and badge position (open question 26), date groups (open question 25), scan/discard actions, empty state. Scan/selection/delete logic unchanged. **Done when:** layout matches §5.8; both themes; keyboard and 130% font checked; device check; tests green. |
+| ST9 | Pending Card | [ ] | `DESIGN-STITCH.md` §5.9, §6.9, §8.9. Payment/Lending mode selector, amount/payee/date fields, category chips, verify action, keyboard behaviour already fixed in 4-B.5d. **Done when:** layout matches §5.9; both themes; keyboard-open and 130% font checked; device check; tests green. |
+| ST10 | Lending / Due Details | [ ] | `DESIGN-STITCH.md` §5.10, §6.10, §8.10. Compact Home-style pod + full `/lending` page, per-loan Repay/Edit/Delete dialogs, `2 active` definition (open question 39). Lending math and stores unchanged. **Done when:** layout matches §5.10; copy approved; both themes; device check; tests green. |
+| ST11 | Add/Edit Payment + other dialogs + UI states gallery | [ ] | `DESIGN-STITCH.md` §5.11–§5.12, §6.11, §8.11, §2.7. Apply the exact Add/Edit HTML values (resolve the 4 px vs 3 px shadow, open question 33), remaining export/import/delete/reminder dialogs, and cover every state in the UI States Gallery. **Done when:** all dialogs match §5.11–§5.12; states gallery checklist covered; both themes; keyboard checked; device check; tests green. |
+| ST-review | Stitch review pass | [ ] | `DESIGN-STITCH.md` §10.3–§10.4. Walk every screen in both themes at default and 130% font; contrast and accessibility audit; 44 px targets; reduce motion stays an open gap (question 32) and must not be claimed as done; full screenshot set. **Done when:** no regressions against M1 behaviour; no unapproved token or copy string; screenshots reviewed; owner sign-off requested. |
+
+**Known gaps (recorded, not solved here):**
+
+- 20 of the 22 screen HTMLs were never supplied — only Add/Edit Payment and the UI States Gallery have exact HTML. Ten screens are prose-only in `DESIGN-STITCH.md`.
+- No Dark-mode or keyboard-open HTML exists; both themes must be derived from the tokens and checked on device.
+- Reduce-motion design is absent; `src/ui/Splash.tsx` still loops `Animated.loop` without checking the OS setting.
+- Token approval, copy approval (14-item short list plus every `NEW`/`CHANGED` string), Light-as-default and the neo-brutalist direction are all pending owner decisions.
 
 ## Decisions
 
@@ -443,6 +473,8 @@ D1 to D12 are in `AI-RULES.md` section 4. Add new ones here with the date and wh
 | 2026-12-12 | **B D4.8 + D5.1 pulled forward before M1 and approved for build.** Owner decision, like the earlier D4.4 Analytics exception: design the Add/Edit payment form now in `src/ui` (visual only). `lucide-react-native` installed with its required `react-native-svg` peer via `npx expo install`. New copy strings `now` "Now", `payeePlaceholder` "Merchant or recipient name", `notePlaceholder` "e.g. Coffee, groceries, monthly bill". Jest maps `lucide-react-native` to its CJS build because the package ships ESM-only `.mjs` that jest-expo does not transform; test-only mapping, the app bundle is unchanged. No logic, storage, domain, notification or screen-logic changes. | owner |
 | 2026-12-11 | **A 9.2a accessibility fixes approved.** Owner decided to fix the clear 9.2 gaps now: replace the four raw `<Switch>` controls with the labelled `Toggle` primitive, add `accessibilityRole="button"` to the TopBar profile and RemindersSection time/quiet-hour Pressables, and give the reminder-time pills and quiet-hour buttons a 44 px minimum height. No copy or logic changes. Reduce motion stays a recorded gap and `src/ui/Splash.tsx` is not touched (deferred). 9.2 stays `[~]` with the device check deferred to daily use; tests first, no commit. | owner |
 | 2026-12-13 | **A 10.2 Handover to the design plan.** M1 docs handed over: README.md and ARCHITECTURE.md updated to the shipped app (PaddleOCR replaces ML Kit; verified-screenshot retention per owner decision 2026-12-03; settings keys extended with limitAlertsFired / lastReminderTime / noPaymentsTapped / trackpay:lending.v1; §8 flows gains the Lending flow and Lended rows in History). Visual leftovers logged under "M1 handover — visual items left plain" and deferred to Part B. No source, copy, dependency, permission or config changes; no commit. The design plan (Part B of `DESIGN-BUILD-PLAN.md`) can start once the owner approves M1 and tags `m1-raw-baseline`. | owner |
+| 2026-12-14 | **Stitch design handoff received; DL1–DL9 superseded.** The owner supplied 8 Stitch handoff files (tokens, screen spec, copy, components, assets, Add/Edit Payment HTML, UI States Gallery HTML, readme) at `/home/bkas/Documents/trackPay-design-/` and chose a new ingestion document rather than editing the existing design docs. All 8 files were read in full and recorded in `DESIGN-STITCH.md`; the raw handoff stays outside the repo and was not copied in. DL1–DL9 are skipped `[-]` and replaced by ST1–ST11 + ST-review in Track B. **Not approved by this step:** token values, the neo-brutalist direction, every `NEW`/`CHANGED` copy string, Light-as-default, and the 20 missing screen HTMLs — all remain open in `DESIGN-STITCH.md` §9 and block ST1. `DESIGN.md`, `DESIGN-TOKENS.md` and `DESIGN-BUILD-PLAN.md` were not edited. No source, copy, dependency, permission or config change; no commit. | owner |
+| 2026-12-14 | **ST replaces the D plan.** The owner chose the Stitch-based ST1–ST11 + ST-review as the active design plan. Every remaining D-step is `[-]` skipped/superseded with the reason in its evidence cell; D4.4, D4.8 and D5.1 stay `[x]` as approved history (D4.4 Analytics exception, D4.8/D5.1 payment form). Phase D sections remain in the file as history, not as work. This cleanup plus the new `DESIGN-STITCH.md` lands in one docs commit. | owner |
 
 
 ## Open questions (ask before guessing; defaults in brackets)
@@ -785,3 +817,5 @@ In processReceipt.ts OCR_PASSES, append:
 | 2026-12-13 | A 10.1 / 10.1a approved | Owner confirmed usable; EAS preview build 1cfb5d62... finished (internal, models included via .easignore). Marked [x]; next step A 10.2 Handover to the design plan (M1 completion). |
 | 2026-12-14 | M1 complete (owner approved) | Tag m1-raw-baseline; next: Part B design-lite (DL1–DL9) starting from m1-raw-baseline tag. |
 | 2026-12-14 | M1 status cleanup | Marked 9.1, 9.2 and D4.4 [x] — all were approved/verified as part of M1; status rows were stale. Tag m1-raw-baseline left unchanged. |
+| 2026-12-14 | Docs — Stitch handoff ingested (planning only) | Read all 8 owner-supplied Stitch files in full and wrote `DESIGN-STITCH.md` (1185 lines): verbatim Light/Dark tokens plus HTML-only colours, Stitch→`theme.ts` mapping with every conflict, 8 components, 11 screens with layout/copy/diff, full copy inventory with `NEW`/`CHANGED` flags, Lucide map, 41 open questions, implementation notes and the ST order. Replaced the design-lite plan: DL1–DL9 are skipped/superseded by ST1–ST11 + ST-review; both current-step lines now point at ST1 `[ ] ready to start`. No source, copy, dependency, permission, config or other `.md` change; no commit; no `[x]`. Known gaps: 20 of 22 screen HTMLs not supplied; no dark or keyboard-open HTML; no reduce-motion design; token/copy/Light-default approvals pending. | DESIGN-STITCH.md, BUILD-TODO.md |
+| 2026-12-14 | Docs — D plan retired for ST | Marked all 34 remaining D-steps `[-]` with "Skipped — superseded by Stitch-based ST1–ST11 + ST-review (owner, 2026-12-14)" in the evidence cell; D4.4, D4.8 and D5.1 left `[x]` as approved history. Added the active-plan line above Phase D1 and a Decisions row. Current step stays ST1 `[ ] ready to start` in both duplicated lines. No source, copy, dependency, permission or config change; one docs commit with `DESIGN-STITCH.md`. | BUILD-TODO.md |
