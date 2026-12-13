@@ -1,9 +1,10 @@
 import React from 'react';
 const rtr = require('react-test-renderer');
 const { act, create } = rtr;
-import { Alert, FlatList, Image, KeyboardAvoidingView, ScrollView } from 'react-native';
+import { Alert, FlatList, Image, KeyboardAvoidingView, ScrollView, View } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
+import { dark } from '../../../ui/theme';
 import { PendingCard } from '../PendingCard';
 
 const mockLoadAll = jest.fn();
@@ -131,12 +132,14 @@ const PAYMENT = {
   upiRef: null,
 };
 
+const TEST_INSETS = { top: 24, right: 0, bottom: 24, left: 0 } as const;
+
 function wrap(node: React.ReactNode) {
   return (
     <SafeAreaProvider
       initialMetrics={{
         frame: { x: 0, y: 0, width: 392, height: 844 },
-        insets: { top: 24, right: 0, bottom: 0, left: 0 },
+        insets: TEST_INSETS,
       }}
     >
       <ThemeProvider>{node}</ThemeProvider>
@@ -512,5 +515,44 @@ describe('PendingCard', () => {
       parent = parent.parent;
     }
     expect(parent).toBeTruthy();
+  });
+
+  it('paints the KAV, pager and pages with the canvas colour (no white bar)', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+
+    const root = await renderCard();
+
+    // The keyboard-avoiding wrapper must not expose the default white window
+    // when it shrinks and restores around the keyboard.
+    const kav = root.root.findAllByType(KeyboardAvoidingView)[0];
+    expect(kav.props.style.backgroundColor).toBe(dark.canvas);
+
+    // The pager and every page must cover the full height with the canvas.
+    const list = root.root.findAllByType(FlatList)[0];
+    expect(list.props.style.backgroundColor).toBe(dark.canvas);
+    expect(list.props.contentContainerStyle.backgroundColor).toBe(dark.canvas);
+
+    const page = root.root
+      .findAllByType(ScrollView)
+      .find((node: any) => node.props.keyboardShouldPersistTaps === 'handled');
+    expect(page).toBeTruthy();
+    expect(page!.props.style.backgroundColor).toBe(dark.canvas);
+    expect(page!.props.contentContainerStyle.backgroundColor).toBe(dark.canvas);
+  });
+
+  it('paints the outer container with the canvas and no bottom padding', async () => {
+    mockLoadAll.mockResolvedValue([SCANNED]);
+
+    const root = await renderCard();
+
+    // The outer container paints the canvas but must not add an empty band
+    // under the content; the page's own paddingTop handles the top inset.
+    const kav = root.root.findAllByType(KeyboardAvoidingView)[0];
+    const container = kav.parent;
+    // react-test-renderer exposes host Views as the string 'View', composite
+    // form elsewhere; accept either.
+    expect([View, 'View']).toContain(container.type);
+    expect(container.props.style.backgroundColor).toBe(dark.canvas);
+    expect(container.props.style.paddingBottom).toBeUndefined();
   });
 });

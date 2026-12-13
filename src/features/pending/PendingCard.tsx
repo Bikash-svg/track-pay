@@ -520,35 +520,38 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={{ flex: 1 }}
-      keyboardVerticalOffset={0}
-    >
-      <FlatList
-        data={allItems}
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        keyExtractor={(item) => item.id}
-        initialScrollIndex={currentIndex}
-        getItemLayout={(_, index) => ({ length: screenWidth, offset: screenWidth * index, index })}
-        onMomentumScrollEnd={(e) => {
-          const newIndex = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
-          setCurrentIndex(newIndex);
-        }}
-        renderItem={({ item }) => (
-          <ScrollView
-            style={{ width: screenWidth, backgroundColor: tokens.canvas }}
-            contentContainerStyle={{ paddingTop: insets.top, flexGrow: 1 }}
-            keyboardShouldPersistTaps="handled"
-          >
-            {renderCardContent(item)}
-          </ScrollView>
-        )}
-        contentContainerStyle={{ backgroundColor: tokens.canvas }}
-      />
-    </KeyboardAvoidingView>
+    <View style={{ flex: 1, backgroundColor: tokens.canvas }}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        style={{ flex: 1, backgroundColor: tokens.canvas }}
+        keyboardVerticalOffset={0}
+      >
+        <FlatList
+          data={allItems}
+          horizontal
+          pagingEnabled
+          showsHorizontalScrollIndicator={false}
+          style={{ flex: 1, backgroundColor: tokens.canvas }}
+          keyExtractor={(item) => item.id}
+          initialScrollIndex={currentIndex}
+          getItemLayout={(_, index) => ({ length: screenWidth, offset: screenWidth * index, index })}
+          onMomentumScrollEnd={(e) => {
+            const newIndex = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
+            setCurrentIndex(newIndex);
+          }}
+          renderItem={({ item }) => (
+            <ScrollView
+              style={{ width: screenWidth, backgroundColor: tokens.canvas }}
+              contentContainerStyle={{ paddingTop: insets.top, flexGrow: 1, backgroundColor: tokens.canvas }}
+              keyboardShouldPersistTaps="handled"
+            >
+              {renderCardContent(item)}
+            </ScrollView>
+          )}
+          contentContainerStyle={{ backgroundColor: tokens.canvas }}
+        />
+      </KeyboardAvoidingView>
+    </View>
   );
 }
 
