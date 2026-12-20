@@ -11,7 +11,7 @@
 // month by the local-time fields of createdAt, exactly like monthlyTotal.
 
 import type { Payment } from '../data/payments';
-import { monthlyTotal } from './analytics';
+import { isSpendPayment, monthlyTotal } from './analytics';
 
 const MONTH_NAMES = [
   'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
@@ -40,10 +40,6 @@ function formatDate(ts: number): string {
   return `${d.getDate()} ${MONTH_NAMES[d.getMonth()]} ${d.getFullYear()}`;
 }
 
-function isSuccess(p: Payment): boolean {
-  return (p.status as string) === 'success';
-}
-
 function inMonth(p: Payment, year: number, month: number): boolean {
   const d = new Date(p.createdAt);
   return d.getFullYear() === year && d.getMonth() === month;
@@ -54,8 +50,9 @@ export function buildStatementHtml(
   year: number,
   month: number,
 ): string {
+  // A 9.6: the statement lists and totals Spend rows only.
   const rows = payments
-    .filter((p) => isSuccess(p) && inMonth(p, year, month))
+    .filter((p) => isSpendPayment(p) && inMonth(p, year, month))
     .sort((a, b) => a.createdAt - b.createdAt)
     .map((p) => {
       const meta = p.label

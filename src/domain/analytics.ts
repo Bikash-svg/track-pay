@@ -21,8 +21,10 @@ function toYearMonthDay(ts: number): { year: number; month: number; day: number 
   return { year: d.getFullYear(), month: d.getMonth(), day: d.getDate() };
 }
 
-function isSuccess(p: PaymentLike): boolean {
-  return (p.status as string) === 'success';
+// A 9.6: old rows without direction default to Spend; only Spend rows count
+// toward spending maths. Received rows are stored and listed, never summed.
+export function isSpendPayment(p: PaymentLike): boolean {
+  return (p.status as string) === 'success' && p.direction !== 'received';
 }
 
 export function monthlyTotal(
@@ -32,7 +34,7 @@ export function monthlyTotal(
 ): number {
   let sum = 0;
   for (const p of payments) {
-    if (!isSuccess(p)) continue;
+    if (!isSpendPayment(p)) continue;
     const { year: y, month: m } = toYearMonthDay(p.createdAt);
     if (y === year && m === month) sum += p.amountPaise;
   }
@@ -56,7 +58,7 @@ export function sameDayComparison(
   }
 
   for (const p of payments) {
-    if (!isSuccess(p)) continue;
+    if (!isSpendPayment(p)) continue;
     const { year: y, month: m, day: d } = toYearMonthDay(p.createdAt);
     if (d > day) continue;
     if (y === year && m === month) thisMonth += p.amountPaise;
@@ -76,7 +78,7 @@ export function cumulativeSpendPerDay(
   const dim = daysInMonth(year, month);
   const perDay = new Array<number>(dim).fill(0);
   for (const p of payments) {
-    if (!isSuccess(p)) continue;
+    if (!isSpendPayment(p)) continue;
     const { year: y, month: m, day: d } = toYearMonthDay(p.createdAt);
     if (y !== year || m !== month) continue;
     if (d < 1 || d > dim) continue;
@@ -106,7 +108,7 @@ export function categoryTotals(
   year: number,
   month: number,
 ): Record<PaymentCategory, number> {
-  const totals: Record<PaymentCategory, number> = {
+  const totals: Record<string, number> = {
     Food: 0,
     Shopping: 0,
     Bills: 0,
@@ -114,10 +116,10 @@ export function categoryTotals(
     Other: 0,
   };
   for (const p of payments) {
-    if (!isSuccess(p)) continue;
+    if (!isSpendPayment(p)) continue;
     const { year: y, month: m } = toYearMonthDay(p.createdAt);
     if (y !== year || m !== month) continue;
-    totals[p.category] += p.amountPaise;
+    totals[p.category] = (totals[p.category] ?? 0) + p.amountPaise;
   }
   return totals;
 }
@@ -129,7 +131,7 @@ export function weekdayTotals(
 ): number[] {
   const result = [0, 0, 0, 0, 0, 0, 0];
   for (const p of payments) {
-    if (!isSuccess(p)) continue;
+    if (!isSpendPayment(p)) continue;
     const d = new Date(p.createdAt);
     if (d.getFullYear() !== year || d.getMonth() !== month) continue;
     const wd = d.getDay(); // 0 = Sunday
@@ -145,7 +147,7 @@ export function topFivePayees(
 ): { payeeName: string; totalPaise: number; count: number }[] {
   const map = new Map<string, { totalPaise: number; count: number }>();
   for (const p of payments) {
-    if (!isSuccess(p)) continue;
+    if (!isSpendPayment(p)) continue;
     const { year: y, month: m } = toYearMonthDay(p.createdAt);
     if (y !== year || m !== month) continue;
     const cur = map.get(p.payeeName) ?? { totalPaise: 0, count: 0 };
@@ -175,7 +177,7 @@ export function daysWithoutPayment(
   const dim = daysInMonth(year, month);
   const hasPayment = new Array<boolean>(dim).fill(false);
   for (const p of payments) {
-    if (!isSuccess(p)) continue;
+    if (!isSpendPayment(p)) continue;
     const { year: y, month: m, day: d } = toYearMonthDay(p.createdAt);
     if (y !== year || m !== month) continue;
     if (d >= 1 && d <= dim) hasPayment[d - 1] = true;

@@ -41,6 +41,15 @@ export const copy = {
   noPaymentsYet: 'No payments yet.',
   noPaymentsFound: 'No payments found.',
   recentPaymentsLink: 'History →',
+  // A 6.6 History multi-select (2026-12-19). Mirrors the approved Pending
+  // strings but names payments, not screenshots.
+  historySelectAll: 'Select all',
+  historyCancelAll: 'Cancel all',
+  historyDeleteSelected: 'Delete selected',
+  historyCancelSelection: 'Cancel selection',
+  historySelectedCount: (n: number) => `${n} selected`,
+  historyDeleteSelectedConfirm: (n: number) =>
+    `Delete ${n} payment${n === 1 ? '' : 's'}?`,
   borrowersPending: (n: number) =>
     `${n} borrower${n === 1 ? '' : 's'} pending`,
   spendOn: (month: string) => `Spend on ${month}`,
@@ -55,6 +64,21 @@ export const copy = {
   history: 'History',
   addFromScreenshot: 'Add screenshot',
   addManually: 'Add manually',
+  // A 9.6 two-step full-page Add Payment (owner, 2026-12-20).
+  addPayment: 'Add payment',
+  add: 'add',
+  acceptResult: (amount: string) => `Use ${amount} as the amount`,
+  backspace: 'Backspace',
+  received: 'Received',
+  spend: 'Spend',
+  editAmount: 'Edit amount',
+  whatFor: 'what for?',
+  lendingButton: 'lending',
+  addCategory: 'Add category',
+  categoryChips: ['Food', 'Travel', 'Groceries', 'Bills'] as const,
+  payeeExamples: 'Swiggy, Rohan, Uber...',
+  noteExamples: 'Lunch, cab, split...',
+  addAnother: '+ Add another',
   shareHint: 'Pay in any UPI app and share the screenshot here.',
   basedOnPayments: 'Based on payments recorded in Track Pay',
   // NOTE (4-B.0): stale string — mentions "Scan a QR" which is retired.

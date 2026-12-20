@@ -14,7 +14,7 @@ export function ThemeSection() {
   const { theme, setTheme } = useTheme();
   return (
     <Card>
-      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
         {OPTIONS.map((opt) => (
           <Button
             key={opt.value}

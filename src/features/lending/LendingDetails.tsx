@@ -91,7 +91,7 @@ export function RepayLendingDialog({
   };
 
   return (
-    <Card style={{ padding: spacing.lg, margin: spacing.lg, maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+    <Card style={{ padding: spacing.lg, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
       <Text variant="secondary" style={{ marginBottom: spacing.xs, fontSize: typeScale.headlineMd.fontSize }}>
         {copy.lending.repay}
       </Text>
@@ -107,7 +107,7 @@ export function RepayLendingDialog({
         }}
         error={error}
       />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xl }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.xl }}>
         <Button variant="secondary" onPress={onCancel} accessibilityLabel={copy.cancel}>
           {copy.cancel}
         </Button>
@@ -176,7 +176,7 @@ export function EditLendingDialog({
   };
 
   return (
-    <Card style={{ padding: spacing.lg, margin: spacing.lg, maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+    <Card style={{ padding: spacing.lg, width: '100%', maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
       <Text variant="secondary" style={{ marginBottom: spacing.sm, fontSize: typeScale.headlineMd.fontSize }}>
         {copy.lending.edit}
       </Text>
@@ -237,7 +237,7 @@ export function EditLendingDialog({
         accessibilityLabel={copy.whatWasThisFor}
       />
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xl }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.xl }}>
         <Button variant="secondary" onPress={onCancel} accessibilityLabel={copy.cancel}>
           {copy.cancel}
         </Button>
@@ -355,13 +355,14 @@ export function LendingDetails() {
   return (
     <View style={{ gap: spacing.md }}>
       <FolderCard tabColor={tokens.accentPink}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
           <Text
             style={{
               fontFamily: tokens.fontHeading,
               fontSize: typeScale.headlineMd.fontSize,
               lineHeight: typeScale.headlineMd.lineHeight,
               color: tokens.text,
+              flexShrink: 1,
             }}
           >
             {copy.lending.title}
@@ -428,12 +429,14 @@ export function LendingDetails() {
                 <View
                   style={{
                     flexDirection: 'row',
+                    flexWrap: 'wrap',
                     justifyContent: 'space-between',
                     alignItems: 'baseline',
+                    gap: spacing.sm,
                   }}
                 >
-                  <Text style={{ color: tokens.text }}>{group.borrowerName}</Text>
-                  <Text style={{ color: tokens.text }}>
+                  <Text style={{ color: tokens.text, flexShrink: 1 }}>{group.borrowerName}</Text>
+                  <Text style={{ color: tokens.text, flexShrink: 1 }}>
                     {`${copy.lending.pending} ${formatMoney(pending)}`}
                   </Text>
                 </View>

@@ -245,6 +245,7 @@ export function PendingGrid() {
         <View
           style={{
             flexDirection: 'row',
+            flexWrap: 'wrap',
             justifyContent: 'space-between',
             alignItems: 'center',
             gap: spacing.sm,
@@ -264,6 +265,7 @@ export function PendingGrid() {
               fontFamily: tokens.fontHeading,
               fontSize: typeScale.titleMd.fontSize,
               lineHeight: typeScale.titleMd.lineHeight,
+              flexShrink: 1,
             }}
           >
             {copy.pending.count(items.length)}

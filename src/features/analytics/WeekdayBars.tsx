@@ -5,7 +5,7 @@
 // All amounts are integer paise. Colour values come from tokens only.
 //
 import React from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { Payment } from '../../data/payments';
 import { Card } from '../../ui/Card';
 import { weekdayTotals } from '../../domain/analytics';
@@ -38,21 +38,28 @@ export function WeekdayBars({ payments, year, month }: WeekdayBarsProps) {
   return (
     <Card>
       <Text style={typeScale.titleMd}>{copy.weekdaysTitle}</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ minWidth: '100%', gap: spacing.xs }}
+      >
       <View
         testID="weekday-bars"
         style={{
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'flex-end',
+          flexGrow: 1,
           marginTop: spacing.md,
           height: layout.avatarLarge * 2,
+          gap: spacing.xs,
         }}
       >
         {totals.map((value, index) => (
           <View
             key={DAY_NAMES[index]}
             testID={`weekday-bar-${index}`}
-            style={{ alignItems: 'center', flex: 1, gap: spacing.xs }}
+            style={{ alignItems: 'center', flex: 1, minWidth: layout.minTarget, gap: spacing.xs }}
           >
             <View style={{ flex: 1, justifyContent: 'flex-end' }}>
               <View
@@ -66,16 +73,17 @@ export function WeekdayBars({ payments, year, month }: WeekdayBarsProps) {
                 }}
               />
             </View>
-            <MetricText value={value} size="small" />
+            <MetricText value={value} size="small" style={{ textAlign: 'center' }} />
             <Text
               variant="numeric"
-              style={{ fontSize: typeScale.monoSm.fontSize, color: tokens.textMuted }}
+              style={{ fontSize: typeScale.monoSm.fontSize, color: tokens.textMuted, textAlign: 'center' }}
             >
               {DAY_NAMES[index]}
             </Text>
           </View>
         ))}
       </View>
+      </ScrollView>
       {!anySpend ? (
         <Text variant="muted" style={[typeScale.bodySm, { marginTop: spacing.md }]}>
           {copy.noSpendingThisMonth}

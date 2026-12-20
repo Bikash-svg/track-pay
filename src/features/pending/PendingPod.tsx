@@ -42,12 +42,13 @@ export function PendingPod() {
   if (!hasUnscanned) {
     return (
       <FolderCard tabColor={tokens.accentAmber}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
           <Text
             style={{
               fontFamily: tokens.fontHeading,
               fontSize: typeScale.titleMd.fontSize,
               lineHeight: typeScale.titleMd.lineHeight,
+              flexShrink: 1,
             }}
           >
             {copy.pending.title}
@@ -110,6 +111,7 @@ export function PendingPod() {
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'center',
           gap: spacing.sm,

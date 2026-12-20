@@ -7,6 +7,7 @@ import { Text } from './Text';
 import { useTheme } from './useTheme';
 import { hardShadow } from './shadow';
 import { borderWidth, layout, radii, spacing, typeScale } from './theme';
+import type { PaymentDirection } from '../data/payments';
 
 export type PayRowStatus = 'Done' | 'Failed' | 'Pending' | 'Lended';
 
@@ -18,6 +19,7 @@ interface PayRowProps {
   readonly date: string;
   readonly category?: string;
   readonly notVerified?: boolean;
+  readonly direction?: PaymentDirection;
   readonly onPress?: () => void;
   readonly accessibilityLabel?: string;
   readonly style?: ViewStyle;
@@ -44,6 +46,7 @@ export function PayRow({
   date,
   category,
   notVerified = false,
+  direction,
   onPress,
   accessibilityLabel,
   style,
@@ -59,6 +62,7 @@ export function PayRow({
       alignItems: 'center',
       padding: spacing.lg,
       minHeight: 60,
+      maxWidth: '100%',
     },
     hardShadow(tokens.shadow, 'small'),
   ];
@@ -101,6 +105,7 @@ export function PayRow({
             fontFamily: tokens.fontHeading,
             fontSize: typeScale.titleMd.fontSize,
             lineHeight: typeScale.titleMd.lineHeight,
+            flexShrink: 1,
           }}
         >
           {name}
@@ -112,13 +117,15 @@ export function PayRow({
             fontFamily: tokens.fontNumeric,
             fontSize: typeScale.monoSm.fontSize,
             lineHeight: typeScale.monoSm.lineHeight,
+            flexShrink: 1,
           }}
         >
           <Money paise={amountPaise} />{category ? ` · ${category}` : ''} · {date}
         </Text>
       </View>
-      <View style={{ marginLeft: spacing.sm }}>
+      <View style={{ marginLeft: spacing.sm, alignItems: 'flex-end', gap: spacing.xs }}>
         <StatusTag status={status} />
+        {direction === 'received' ? <StatusTag status="Received" /> : null}
       </View>
     </Pressable>
   );

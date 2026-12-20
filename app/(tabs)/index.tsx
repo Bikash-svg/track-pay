@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { View, ToastAndroid } from 'react-native';
+import { Alert, View, ToastAndroid } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { Camera, Pencil, ReceiptText } from 'lucide-react-native';
 import { Button } from '../../src/ui/Button';
@@ -19,14 +19,14 @@ import { categoryTotals } from '../../src/domain/analytics';
 import { formatMoney } from '../../src/ui/Money';
 import { dateLabel } from '../../src/domain/dateLabel';
 import { PayRow } from '../../src/ui/PayRow';
-import { usePayments } from '../../src/data/payments';
+import { usePayments, type Payment } from '../../src/data/payments';
 import { PaymentFormDialog } from '../../src/ui/PaymentFormDialog';
 import { getProfile, getLimit } from '../../src/data/settings';
 import { greeting } from '../../src/domain/greeting';
 import { PendingPod } from '../../src/features/pending/PendingPod';
 import { LendingPod } from '../../src/features/lending/LendingPod';
 import { ingest } from '../../src/data/pendingItems';
-import { addLending, updateLending } from '../../src/data/lending';
+import { updateLending, deleteLending } from '../../src/data/lending';
 import {
   borderWidth,
   iconSize,
@@ -71,6 +71,7 @@ function GlanceTile({ label, value }: { label: string; value: string }) {
         borderRadius: radii.sm,
         padding: spacing.sm,
         gap: 2,
+        maxWidth: '100%',
       }}
     >
       <Text
@@ -79,6 +80,7 @@ function GlanceTile({ label, value }: { label: string; value: string }) {
           fontFamily: tokens.fontHeading,
           fontSize: typeScale.labelSm.fontSize,
           lineHeight: typeScale.labelSm.lineHeight,
+          flexShrink: 1,
         }}
       >
         {label}
@@ -88,6 +90,7 @@ function GlanceTile({ label, value }: { label: string; value: string }) {
           fontFamily: tokens.fontNumeric,
           fontSize: typeScale.monoMd.fontSize,
           lineHeight: typeScale.monoMd.lineHeight,
+          flexShrink: 1,
         }}
       >
         {value}
@@ -105,12 +108,17 @@ export default function HomeScreen() {
   const { pendingCount, setPendingCount } = usePendingCount();
   const [devPaymentCount, setDevPaymentCount] = useState(0);
   const [refreshKey, setRefreshKey] = useState(0);
-  const { payments, addPayment, updatePayment } = usePayments();
+  const { payments, updatePayment, deletePayment } = usePayments();
   const { open, close } = useDialog();
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const spent = payments
-    .filter((payment) => payment.status === 'success' && new Date(payment.createdAt) >= monthStart)
+    .filter(
+      (payment) =>
+        payment.status === 'success' &&
+        payment.direction !== 'received' &&
+        new Date(payment.createdAt) >= monthStart,
+    )
     .reduce((sum, payment) => sum + payment.amountPaise, 0);
   const stats = computeMonthStats({ spent, limit, now });
   const pace = paceSummary(payments, limit, now);
@@ -155,6 +163,29 @@ export default function HomeScreen() {
   const recentPayments = payments.slice(0, 5);
   const showRealPayments = recentPayments.length > 0;
 
+  // A 6.5: the Delete button in an edit dialog asks before removing exactly
+  // that record. Lending rows are stored separately, so they use deleteLending.
+  const confirmDelete = (p: Payment) => {
+    Alert.alert(
+      copy.pending.deletePaymentConfirm(p.payeeName),
+      undefined,
+      [
+        { text: copy.cancel, style: 'cancel' },
+        {
+          text: copy.delete,
+          style: 'destructive',
+          onPress: async () => {
+            // Legacy lending-shaped rows can carry this category even though
+            // the current PaymentCategory union no longer includes it.
+            if ((p.category as string) === 'Lending') await deleteLending(p.id);
+            else await deletePayment(p.id);
+            close();
+          },
+        },
+      ],
+    );
+  };
+
   const handleAddFromGallery = async () => {
     try {
       const result = await DocumentPicker.getDocumentAsync({
@@ -175,7 +206,7 @@ export default function HomeScreen() {
   return (
     <Screen padTop={false}>
       <View style={{ gap: spacing.lg }}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
           <Text
             style={{
               flex: 1,
@@ -212,12 +243,13 @@ export default function HomeScreen() {
         <SpendCard stats={stats} month={month} />
 
         <View testID="analytics-glance" style={{ gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
             <Text
               style={{
                 fontFamily: tokens.fontHeading,
                 fontSize: typeScale.titleMd.fontSize,
                 lineHeight: typeScale.titleMd.lineHeight,
+                flexShrink: 1,
               }}
             >
               {copy.analyticsGlance}
@@ -232,7 +264,7 @@ export default function HomeScreen() {
               </Button>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             <GlanceTile label={copy.dailyAvg} value={formatMoney(pace.dailyAverage)} />
             <GlanceTile label={copy.topCat} value={topCategory} />
             <GlanceTile label={copy.vsPrevMonth(prevMonth)} value={versusValue} />
@@ -242,7 +274,7 @@ export default function HomeScreen() {
         <PendingPod key={refreshKey} />
 
         <View style={{ gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', gap: spacing.md }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
             <Button
               variant="primary"
               onPress={handleAddFromGallery}
@@ -254,17 +286,7 @@ export default function HomeScreen() {
             </Button>
             <Button
               variant="secondary"
-              onPress={() => open({
-                title: 'Add Payment',
-                children: (
-                  <PaymentFormDialog
-                    mode="add"
-                    onSaved={async (input) => { await addPayment(input); close(); }}
-                    onLendingSaved={async (input) => { await addLending(input); close(); }}
-                    onCancel={close}
-                  />
-                ),
-              })}
+              onPress={() => router.push('/add-payment')}
               accessibilityLabel={copy.addManually}
               icon={<Pencil size={iconSize.md} color={tokens.text} />}
               style={{ flex: 1, minHeight: 48 }}
@@ -278,12 +300,13 @@ export default function HomeScreen() {
         <LendingPod />
 
         <View style={{ gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
             <Text
               style={{
                 fontFamily: tokens.fontHeading,
                 fontSize: typeScale.titleMd.fontSize,
                 lineHeight: typeScale.titleMd.lineHeight,
+                flexShrink: 1,
               }}
             >
               {copy.recentPayments}
@@ -304,6 +327,7 @@ export default function HomeScreen() {
                 name={p.label ?? p.payeeName}
                 amountPaise={p.amountPaise}
                 category={p.category}
+                direction={p.direction}
                 status={
                   p.status === 'success'
                     ? 'Done'
@@ -332,6 +356,7 @@ export default function HomeScreen() {
                           close();
                         }}
                         onCancel={close}
+                        onDelete={() => confirmDelete(p)}
                       />
                     ),
                   })
@@ -425,7 +450,6 @@ function DevSection({
   onSetPendingCount: (n: number) => void;
 }) {
   const { open, close } = useDialog();
-  const { addPayment } = usePayments();
   const { theme, effectiveTheme, setTheme } = useTheme();
 
   return (
@@ -435,18 +459,7 @@ function DevSection({
       <Text variant="muted">Payments (dev): {devPaymentCount}</Text>
       <Button
         accessibilityLabel="Add payment (dev)"
-        onPress={() =>
-          open({
-            title: 'Add Payment',
-            children: (
-              <PaymentFormDialog
-                mode="add"
-                onSaved={async (input) => { await addPayment(input); close(); }}
-                onCancel={close}
-              />
-            ),
-          })
-        }
+        onPress={() => router.push('/add-payment')}
       >
         Add payment (dev)
       </Button>

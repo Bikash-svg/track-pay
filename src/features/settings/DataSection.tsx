@@ -29,6 +29,7 @@ export interface StoredPayment {
   readonly createdAt: number;
   readonly paidAt: number | null;
   readonly upiRef: string | null;
+  readonly direction?: 'spend' | 'received';
 }
 
 export interface StoredExport {
@@ -87,7 +88,10 @@ export function useDataActions(): DataActions {
           onPress: async () => {
             const data: StoredExport = {
               version: CURRENT_SCHEMA_VERSION,
-              payments: payments as unknown as StoredPayment[],
+              payments: payments.map((p) => ({
+                ...p,
+                direction: p.direction === 'received' ? 'received' : 'spend',
+              })) as unknown as StoredPayment[],
               exportedAt: Date.now(),
             };
             const json = JSON.stringify(data, null, 2);
@@ -165,12 +169,18 @@ export function useDataActions(): DataActions {
         typeof p.status !== 'string' ||
         typeof p.source !== 'string' ||
         typeof p.reviewed !== 'boolean' ||
-        typeof p.createdAt !== 'number'
+        typeof p.createdAt !== 'number' ||
+        (p.direction !== undefined &&
+          p.direction !== 'spend' &&
+          p.direction !== 'received')
       ) {
         Alert.alert(copy.error, copy.importInvalidFile);
         return;
       }
-      validPayments.push(p);
+      validPayments.push({
+        ...p,
+        direction: p.direction === 'received' ? 'received' : 'spend',
+      });
     }
 
     // Ask merge vs replace
@@ -216,6 +226,7 @@ export function useDataActions(): DataActions {
         createdAt: new Date(p.createdAt),
         paidAt: p.paidAt ? new Date(p.paidAt) : null,
         upiRef: p.upiRef ?? null,
+        direction: p.direction === 'received' ? 'received' : 'spend',
         source: p.source as any,
         reviewed: p.reviewed,
       });
@@ -248,6 +259,7 @@ export function useDataActions(): DataActions {
         createdAt: new Date(p.createdAt),
         paidAt: p.paidAt ? new Date(p.paidAt) : null,
         upiRef: p.upiRef ?? null,
+        direction: p.direction === 'received' ? 'received' : 'spend',
         source: p.source as any,
         reviewed: p.reviewed,
       });
@@ -336,7 +348,7 @@ export function DataSection() {
         <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
           {copy.dataAndBackup}
         </Text>
-        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
           <Button onPress={handleExportBackup} accessibilityLabel="Export data" style={{ flex: 1, minHeight: layout.minTarget }}>
             {copy.exportAction}
           </Button>

@@ -64,8 +64,8 @@ export function LimitSection() {
         <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
           {copy.monthlyLimit}
         </Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-          <Text>Limit per month</Text>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+          <Text style={{ flexShrink: 1 }}>Limit per month</Text>
           <Toggle
             value={limitOn}
             onValueChange={handleToggle}
@@ -93,7 +93,7 @@ export function LimitSection() {
                 borderRadius: radii.md,
               }}
             />
-            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
               <Button variant="secondary" onPress={() => quickStep(200000)} style={{ flex: 1, minHeight: layout.minTarget }}>+₹2,000</Button>
               <Button variant="secondary" onPress={() => quickStep(500000)} style={{ flex: 1, minHeight: layout.minTarget }}>+₹5,000</Button>
               <Button variant="secondary" onPress={() => quickStep(-100000)} style={{ flex: 1, minHeight: layout.minTarget }}>−₹1,000</Button>

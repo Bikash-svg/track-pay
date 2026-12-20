@@ -52,7 +52,7 @@ export function Field({
   const { tokens } = useTheme();
   const [focused, setFocused] = useState(false);
   return (
-    <View style={[{ marginBottom: spacing.lg }, style]}>
+    <View style={[{ marginBottom: spacing.lg, maxWidth: '100%' }, style]}>
       <Text
         variant="secondary"
         style={{
@@ -60,6 +60,7 @@ export function Field({
           fontSize: typeScale.labelSm.fontSize,
           lineHeight: typeScale.labelSm.lineHeight,
           marginBottom: spacing.xs,
+          flexShrink: 1,
         }}
       >
         {label}
@@ -74,6 +75,7 @@ export function Field({
           alignItems: 'center',
           gap: spacing.sm,
           minHeight: layout.minTarget,
+          maxWidth: '100%',
           paddingHorizontal: spacing.md,
         }}
       >
@@ -94,6 +96,7 @@ export function Field({
           ref={ref}
           style={{
             flex: 1,
+            flexShrink: 1,
             color: tokens.text,
             fontFamily: tokens.fontBody,
             fontSize: typeScale.bodyMd.fontSize,

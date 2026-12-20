@@ -38,11 +38,13 @@ export function CategoryBars({ payments, year, month }: CategoryBarsProps) {
             <View
               style={{
                 flexDirection: 'row',
+                flexWrap: 'wrap',
                 justifyContent: 'space-between',
                 alignItems: 'baseline',
+                gap: spacing.sm,
               }}
             >
-              <Text variant="secondary" style={typeScale.bodySm}>
+              <Text variant="secondary" style={[typeScale.bodySm, { flexShrink: 1 }]}>
                 {category}
               </Text>
               <MetricText value={value} size="small" />

@@ -161,6 +161,13 @@ export const shadowOffset = {
 } as const;
 
 export const typeScale = {
+  displayXl: {
+    fontFamily: 'PlusJakartaSans_800ExtraBold',
+    fontSize: 48,
+    lineHeight: 52,
+    letterSpacing: -1,
+    fontWeight: '800',
+  },
   displayLg: {
     fontFamily: 'PlusJakartaSans_800ExtraBold',
     fontSize: 36,

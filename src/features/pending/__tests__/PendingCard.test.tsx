@@ -286,6 +286,34 @@ describe('PendingCard', () => {
     expect(mockUpdatePayment).toHaveBeenCalledWith('p1', input);
   });
 
+  it('the edit dialog Delete asks first, then deletes exactly that payment', async () => {
+    mockLoadAll.mockResolvedValue([VERIFIED]);
+    mockPayments.push(PAYMENT);
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((() => {}) as any);
+
+    const root = await renderCard();
+    act(() => {
+      findButton(root, 'Edit payment').props.onPress();
+    });
+
+    const dialog = mockOpen.mock.calls[0][0].children;
+    expect(typeof dialog.props.onDelete).toBe('function');
+    act(() => {
+      dialog.props.onDelete();
+    });
+
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    const [title, , buttons] = alertSpy.mock.calls[0] as any[];
+    expect(title).toBe('Delete payment to Test Payee?');
+    const confirm = buttons.find((b: any) => b.text === 'Delete');
+    await act(async () => {
+      await confirm.onPress();
+    });
+
+    expect(mockDeletePayment).toHaveBeenCalledWith('p1');
+    expect(mockClose).toHaveBeenCalled();
+  });
+
   it('Remove asks first and deletes the persisted payment and its row', async () => {
     mockLoadAll.mockResolvedValue([VERIFIED]);
     mockPayments.push(PAYMENT);

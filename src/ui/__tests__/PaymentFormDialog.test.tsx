@@ -13,6 +13,19 @@ import type { Payment } from '../../data/payments';
 
 // lucide icons are vector components; in tests we only need to know which
 // icon rendered and where, so each becomes a plain View with a testID.
+// A 7.3c: record the native picker props so a test can drive the two-step
+// Android date → time flow. Named with a `mock` prefix so the jest factory may
+// reference it.
+const mockPickerProps: any[] = [];
+jest.mock('@react-native-community/datetimepicker', () => {
+  const React = require('react');
+  const MockDateTimePicker = (props: any) => {
+    mockPickerProps.push(props);
+    return null;
+  };
+  return { __esModule: true, default: MockDateTimePicker };
+});
+
 jest.mock('lucide-react-native', () => {
   const React = require('react');
   const { View } = require('react-native');
@@ -33,6 +46,8 @@ jest.mock('lucide-react-native', () => {
     Receipt: make('Receipt'),
     ShoppingBasket: make('ShoppingBasket'),
     Handshake: make('Handshake'),
+    Check: make('Check'),
+    ArrowUpRight: make('ArrowUpRight'),
   };
 });
 
@@ -56,6 +71,7 @@ function makePayment(overrides: Partial<Payment> = {}): Payment {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  mockPickerProps.length = 0;
 });
 
 function renderForm(node: React.ReactNode) {
@@ -497,5 +513,120 @@ describe('ST11 gap fixes: categories, amount well, Now, note placeholder', () =>
       { deep: true },
     );
     expect(placeholders.length).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('A 6.5 Delete button', () => {
+  it('renders Delete beside Cancel/Save only when onDelete is supplied', () => {
+    const plain = renderForm(
+      <PaymentFormDialog mode="edit" initial={makePayment()} onSaved={() => {}} onCancel={() => {}} />,
+    );
+    const plainDelete = plain.root.findAll(
+      (n: any) => n.props?.accessibilityLabel === copy.deletePayment,
+      { deep: true },
+    );
+    expect(plainDelete).toHaveLength(0);
+
+    const withDelete = renderForm(
+      <PaymentFormDialog
+        mode="edit"
+        initial={makePayment()}
+        onSaved={() => {}}
+        onCancel={() => {}}
+        onDelete={() => {}}
+      />,
+    );
+    const buttons = withDelete.root.findAll(
+      (n: any) =>
+        typeof n.props?.accessibilityLabel === 'string' &&
+        [copy.deletePayment, copy.cancel, copy.saveChanges].includes(n.props.accessibilityLabel) &&
+        n.props?.accessibilityRole === 'button',
+      { deep: true },
+    );
+    const labels = buttons.map((n: any) => n.props.accessibilityLabel);
+    expect(labels).toContain(copy.deletePayment);
+    expect(labels).toContain(copy.cancel);
+    expect(labels).toContain(copy.saveChanges);
+  });
+
+  it('calls onDelete when Delete is pressed', () => {
+    const onDelete = jest.fn();
+    const root = renderForm(
+      <PaymentFormDialog
+        mode="edit"
+        initial={makePayment()}
+        onSaved={() => {}}
+        onCancel={() => {}}
+        onDelete={onDelete}
+      />,
+    );
+    const del = root.root.findAll(
+      (n: any) => n.props?.accessibilityLabel === copy.deletePayment && typeof n.props?.onPress === 'function',
+      { deep: true },
+    )[0];
+    act(() => {
+      del.props.onPress();
+    });
+    expect(onDelete).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('A 7.3c chosen date', () => {
+  it('saves the picked year/month/day, not the day the form opened', async () => {
+    jest.useFakeTimers();
+    jest.setSystemTime(new Date(2026, 5, 10, 9, 0));
+    try {
+      const onSaved = jest.fn();
+      const root = renderForm(
+        <PaymentFormDialog mode="add" onSaved={onSaved} onCancel={() => {}} />,
+      );
+
+      act(() => {
+        findHostInput(root, copy.amount).props.onChangeText('120.00');
+      });
+      act(() => {
+        findHostInput(root, copy.toWhom).props.onChangeText('Bob');
+      });
+
+      const dateField = root.root.findAll(
+        (n: any) =>
+          typeof n.props?.accessibilityLabel === 'string' &&
+          n.props.accessibilityLabel.startsWith(`${copy.date}:`) &&
+          typeof n.props?.onPress === 'function',
+        { deep: true },
+      )[0];
+      expect(dateField).toBeTruthy();
+      act(() => {
+        dateField.props.onPress();
+      });
+
+      const datePicker = mockPickerProps.find((p) => p.mode === 'date');
+      expect(datePicker).toBeTruthy();
+      act(() => {
+        datePicker.onChange({ type: 'set' }, new Date(2026, 0, 15, 9, 0));
+      });
+
+      const timePicker = mockPickerProps.find((p) => p.mode === 'time');
+      expect(timePicker).toBeTruthy();
+      act(() => {
+        timePicker.onChange({ type: 'set' }, new Date(2026, 0, 15, 14, 30));
+      });
+
+      const save = root.root.findAll(
+        (n: any) =>
+          n.props?.accessibilityLabel === copy.save &&
+          n.props?.accessibilityRole === 'button' &&
+          typeof n.props?.onPress === 'function',
+        { deep: true },
+      )[0];
+      await act(async () => {
+        await save.props.onPress();
+      });
+
+      expect(onSaved).toHaveBeenCalledTimes(1);
+      expect(onSaved.mock.calls[0][0].createdAt).toEqual(new Date(2026, 0, 15, 14, 30));
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

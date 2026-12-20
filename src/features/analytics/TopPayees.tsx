@@ -53,6 +53,7 @@ export function TopPayees({ payments, year, month }: TopPayeesProps) {
               testID={`top-payee-${index}`}
               style={{
                 flexDirection: 'row',
+                flexWrap: 'wrap',
                 justifyContent: 'space-between',
                 alignItems: 'baseline',
                 gap: spacing.md,
@@ -60,7 +61,7 @@ export function TopPayees({ payments, year, month }: TopPayeesProps) {
             >
               <Text
                 variant="secondary"
-                style={typeScale.bodySm}
+                style={[typeScale.bodySm, { flexShrink: 1 }]}
               >
                 {`${index + 1}. ${payee.payeeName}`}
               </Text>

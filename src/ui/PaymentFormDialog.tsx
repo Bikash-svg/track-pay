@@ -3,8 +3,10 @@ import { Pressable, TextInput, View } from 'react-native';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
   AlignLeft,
+  ArrowUpRight,
   CalendarDays,
   Car,
+  Check,
   Info,
   Handshake,
   Receipt,
@@ -18,7 +20,7 @@ import { Button } from './Button';
 import { Chip } from './Chip';
 import { Text } from './Text';
 import { Card } from './Card';
-import type { Payment, PaymentInput } from '../data/payments';
+import type { Payment, PaymentDirection, PaymentInput } from '../data/payments';
 import type { LendingInput } from '../data/lending';
 import { useTheme } from './useTheme';
 import { copy } from './copy';
@@ -32,6 +34,9 @@ export type PaymentFormDialogProps = {
   readonly onSaved: (input: PaymentInput) => void | Promise<void>;
   readonly onLendingSaved?: (input: LendingInput) => void | Promise<void>;
   readonly onCancel: () => void;
+  // A 6.5: optional, so Add dialogs and any other embedded use render exactly
+  // as before. Edit call sites pass a confirm-then-delete handler.
+  readonly onDelete?: () => void;
 };
 
 // D4.8 designed payment form (owner-approved pull-forward): visual scale for
@@ -73,7 +78,7 @@ const parseDateFromInput = (input: string): Date => {
   return new Date(year, month, day, hours, minutes);
 };
 
-export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCancel }: PaymentFormDialogProps) {
+export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCancel, onDelete }: PaymentFormDialogProps) {
   const { tokens } = useTheme();
 
   // State for form fields
@@ -101,6 +106,13 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
       return initial.category as PaymentCategory;
     }
     return 'Other';
+  });
+
+  const [direction, setDirection] = useState<PaymentDirection>(() => {
+    if (mode === 'edit' && initial) {
+      return initial.direction === 'received' ? 'received' : 'spend';
+    }
+    return 'spend';
   });
 
   const [dateInput, setDateInput] = useState(() => {
@@ -182,6 +194,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
         label: label || null,
         category,
         createdAt: parsedDate,
+        direction,
         source: mode === 'edit' && initial ? initial.source : 'manual',
         reviewed: true,
         ...(mode === 'edit' && initial
@@ -192,7 +205,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
     }
   }, [
     isValid, validatedAmount, validatedPayee, label, category, dateInput,
-    onSaved, onLendingSaved,
+    direction, mode, initial, onSaved, onLendingSaved,
   ]);
 
   const openDatePicker = () => {
@@ -212,7 +225,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
     setShowDatePicker(false);
     if (event.type !== 'set' || !picked) return;
     const merged = new Date(pickerDate);
-    merged.setFullYear(pickerDate.getFullYear(), pickerDate.getMonth(), pickerDate.getDate());
+    merged.setFullYear(picked.getFullYear(), picked.getMonth(), picked.getDate());
     setPickerDate(merged);
     setShowTimePicker(true);
   };
@@ -221,13 +234,13 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
     setShowTimePicker(false);
     if (event.type !== 'set' || !picked) return;
     const merged = new Date(pickerDate);
-    merged.setHours(pickerDate.getHours(), pickerDate.getMinutes(), 0, 0);
+    merged.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
     setPickerDate(merged);
     setDateInput(formatDateForInput(merged));
   };
 
   return (
-    <Card style={{ padding: spacing.lg }}>
+    <Card style={{ padding: spacing.lg, width: '100%', maxWidth: '100%' }}>
       <Text variant="muted" style={{ marginBottom: spacing.xs }}>{copy.amount}</Text>
       <View
         style={{
@@ -289,6 +302,72 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
         <Text variant="muted" style={{ flex: 1 }}>{copy.useAtMostTwoDecimals}</Text>
       </View>
 
+      <View
+        testID="payment-direction-toggle"
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: spacing.sm,
+          marginBottom: spacing.lg,
+        }}
+      >
+        {(
+          [
+            { value: 'received', label: copy.received, icon: Check },
+            { value: 'spend', label: copy.spend, icon: ArrowUpRight },
+          ] as const
+        ).map(({ value, label, icon: Icon }) => {
+          const selected = direction === value;
+          const selectedBg = value === 'received' ? tokens.positive : tokens.negative;
+          const selectedColor = value === 'received' ? tokens.onAccent : tokens.onError;
+          return (
+            <Pressable
+              key={value}
+              testID={`payment-direction-${value}`}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              accessibilityState={{ selected }}
+              onPress={() => setDirection(value)}
+              style={{
+                flex: 1,
+                minHeight: layout.minTarget,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: spacing.xs,
+                paddingHorizontal: spacing.sm,
+                borderRadius: radii.sm,
+                borderWidth: borderWidth.thick,
+                borderColor: tokens.border,
+                backgroundColor: selected ? selectedBg : tokens.card,
+              }}
+            >
+              <Icon
+                size={16}
+                color={
+                  selected
+                    ? selectedColor
+                    : value === 'received'
+                      ? tokens.positive
+                      : tokens.negative
+                }
+              />
+              <Text
+                style={{
+                  color: selected ? selectedColor : tokens.text,
+                  fontFamily: tokens.fontHeading,
+                  fontSize: typeScale.labelLg.fontSize,
+                  lineHeight: typeScale.labelLg.lineHeight,
+                  flexShrink: 1,
+                }}
+              >
+                {label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
       <Field
         label={category === 'Lending' ? copy.borrower : copy.toWhom}
         value={payeeName}
@@ -336,6 +415,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
           alignItems: 'center',
           gap: spacing.sm,
           marginBottom: spacing.lg,
@@ -360,7 +440,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
           }}
         >
           <CalendarDays size={18} color={tokens.textMuted} />
-          <Text variant="numeric">{dateInput}</Text>
+          <Text variant="numeric" style={{ flexShrink: 1 }}>{dateInput}</Text>
         </Pressable>
         <Button
           variant="secondary"
@@ -395,7 +475,16 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
         />
       )}
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xl }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.sm, marginTop: spacing.xl }}>
+        {onDelete ? (
+          <Button
+            variant="danger"
+            onPress={onDelete}
+            accessibilityLabel={copy.deletePayment}
+          >
+            {copy.delete}
+          </Button>
+        ) : null}
         <Button
           variant="secondary"
           onPress={onCancel}

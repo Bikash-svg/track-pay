@@ -181,6 +181,7 @@ export function Dialog({
               <View
                 style={{
                   flexDirection: 'row',
+                  flexWrap: 'wrap',
                   justifyContent: 'flex-end',
                   gap: spacing.sm,
                   padding: spacing.lg,

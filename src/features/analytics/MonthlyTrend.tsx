@@ -6,7 +6,7 @@
 // All amounts are integer paise. Colour values come from tokens only.
 //
 import React from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import type { Payment } from '../../data/payments';
 import { monthlyTotal } from '../../domain/analytics';
 import { Card } from '../../ui/Card';
@@ -66,20 +66,27 @@ export function MonthlyTrend({ payments, limit, now }: MonthlyTrendProps) {
   return (
     <Card>
       <Text style={typeScale.titleMd}>{copy.sixMonthTrend}</Text>
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ minWidth: '100%', gap: spacing.xs }}
+      >
       <View
         testID="trend-bars"
         style={{
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'flex-end',
+          flexGrow: 1,
           height: layout.avatarLarge * 2,
           marginTop: spacing.md,
+          gap: spacing.xs,
         }}
       >
         {months.map((m, index) => (
           <View
             key={`${m.year}-${m.month}`}
-            style={{ alignItems: 'center', flex: 1, gap: spacing.xs }}
+            style={{ alignItems: 'center', flex: 1, minWidth: layout.minTarget, gap: spacing.xs }}
           >
             <View style={{ flex: 1, width: '100%', justifyContent: 'flex-end', alignItems: 'center' }}>
               <View
@@ -95,16 +102,17 @@ export function MonthlyTrend({ payments, limit, now }: MonthlyTrendProps) {
                 }}
               />
             </View>
-            <MetricText value={m.total} size="small" />
+            <MetricText value={m.total} size="small" style={{ textAlign: 'center' }} />
             <Text
               variant="numeric"
-              style={{ fontSize: typeScale.monoSm.fontSize, color: tokens.textMuted }}
+              style={{ fontSize: typeScale.monoSm.fontSize, color: tokens.textMuted, textAlign: 'center' }}
             >
               {monthShortName(m.month)}
             </Text>
           </View>
         ))}
       </View>
+      </ScrollView>
       {limit !== null && limit > 0 ? (
         <Text variant="numeric" style={[typeScale.monoSm, { marginTop: spacing.md, color: tokens.textMuted }]}>
           {copy.limitInline(formatMoney(limit))}

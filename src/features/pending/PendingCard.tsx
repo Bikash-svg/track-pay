@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
-  Dimensions,
   FlatList,
   Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   View,
+  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
@@ -27,8 +27,6 @@ import { scanOne } from './scanEngine';
 import { validateAmount, validatePayee, validatePaidAt, CATEGORIES, type PaymentCategory } from '../../domain/paymentForm';
 
 export type PendingCardProps = { id?: string };
-
-const screenWidth = Dimensions.get('window').width;
 
 const formatDateForInput = (date: Date | null): string => {
   if (!date) return '';
@@ -64,6 +62,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   const startId = idProp ?? params.id;
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
+  const { width: screenWidth } = useWindowDimensions();
   const { addPayment, updatePayment, deletePayment, payments } = usePayments();
   const { open, close } = useDialog();
   const [allItems, setAllItems] = useState<PendingItem[]>([]);
@@ -330,6 +329,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
             await reload();
           }}
           onCancel={close}
+          onDelete={handleRemove}
         />
       ),
     });
@@ -347,6 +347,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
             close();
           }}
           onCancel={close}
+          onDelete={handleRemove}
         />
       ),
     });
@@ -372,6 +373,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
             } else {
               await deletePayment(verifiedPayment!.id);
             }
+            close();
             await removeOne(currentItem.id);
             goBack();
           },
@@ -384,7 +386,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
     <View style={{ padding: spacing.lg, gap: spacing.md, backgroundColor: tokens.canvas }}>
       <View
         testID="pending-card-header"
-        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}
+        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}
       >
         <Button
           variant="secondary"

@@ -1,5 +1,6 @@
 import { useCallback, useContext, useState } from 'react';
-import { View } from 'react-native';
+import { Alert, View, useWindowDimensions } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Download, ReceiptText, Search } from 'lucide-react-native';
 import { Screen } from '../../src/ui/Screen';
 import { Text } from '../../src/ui/Text';
@@ -7,9 +8,9 @@ import { Field } from '../../src/ui/Field';
 import { Button } from '../../src/ui/Button';
 import { copy } from '../../src/ui/copy';
 import { useTheme } from '../../src/ui/useTheme';
-import { iconSize, layout, spacing, typeScale } from '../../src/ui/theme';
+import { borderWidth, iconSize, layout, radii, spacing, typeScale } from '../../src/ui/theme';
 import { useDialog } from '../../src/ui/DialogProvider';
-import { usePayments } from '../../src/data/payments';
+import { usePayments, type Payment } from '../../src/data/payments';
 import { router, useFocusEffect } from 'expo-router';
 import { NavigationContext } from '@react-navigation/native';
 import { groupByMonth } from '../../src/features/history/groupByMonth';
@@ -55,8 +56,11 @@ function FocusReload({ reload }: { readonly reload: () => void | (() => void) })
 }
 
 export default function HistoryScreen() {
-  const { payments, updatePayment } = usePayments();
+  const { payments, updatePayment, deletePayment } = usePayments();
   const { tokens } = useTheme();
+  const insets = useSafeAreaInsets();
+  const { width: windowWidth } = useWindowDimensions();
+  const podStacked = windowWidth < 360;
   const { open, close } = useDialog();
   const {
     handleExportBackup,
@@ -68,6 +72,10 @@ export default function HistoryScreen() {
   const [fromText, setFromText] = useState('');
   const [toText, setToText] = useState('');
   const [lendings, setLendings] = useState<LendingRecord[] | null>(null);
+  // A 6.6: selection state is owned here so the Delete selected action can
+  // span month groups while each month still shows its own Select all.
+  const [selecting, setSelecting] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const navigation = useContext(NavigationContext);
   const now = new Date();
 
@@ -99,7 +107,9 @@ export default function HistoryScreen() {
   const totalByMonth = new Map(
     groupByMonth(payments).map((g) => [
       `${g.year}-${g.month}`,
-      g.payments.reduce((sum, p) => sum + p.amountPaise, 0),
+      g.payments
+        .filter((p) => p.direction !== 'received' && p.status === 'success')
+        .reduce((sum, p) => sum + p.amountPaise, 0),
     ]),
   );
 
@@ -135,6 +145,75 @@ export default function HistoryScreen() {
     setToText('');
   };
 
+  const longPressRow = (id: string) => {
+    setSelecting(true);
+    setSelectedIds((prev) => (prev.includes(id) ? prev : [...prev, id]));
+  };
+
+  const toggleRow = (id: string) => {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id],
+    );
+  };
+
+  const toggleMonth = (ids: string[], select: boolean) => {
+    setSelecting(true);
+    setSelectedIds((prev) =>
+      select
+        ? Array.from(new Set([...prev, ...ids]))
+        : prev.filter((id) => !ids.includes(id)),
+    );
+  };
+
+  const cancelSelection = () => {
+    setSelecting(false);
+    setSelectedIds([]);
+  };
+
+  const deleteSelected = () => {
+    const ids = [...selectedIds];
+    if (ids.length === 0) return;
+    Alert.alert(
+      copy.historyDeleteSelectedConfirm(ids.length),
+      undefined,
+      [
+        { text: copy.cancel, style: 'cancel' },
+        {
+          text: copy.delete,
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              for (const id of ids) {
+                await deletePayment(id);
+              }
+            } finally {
+              cancelSelection();
+            }
+          },
+        },
+      ],
+    );
+  };
+
+  // A 6.5: the edit dialog's Delete button asks before removing this payment.
+  const confirmDelete = (p: Payment) => {
+    Alert.alert(
+      copy.pending.deletePaymentConfirm(p.payeeName),
+      undefined,
+      [
+        { text: copy.cancel, style: 'cancel' },
+        {
+          text: copy.delete,
+          style: 'destructive',
+          onPress: async () => {
+            await deletePayment(p.id);
+            close();
+          },
+        },
+      ],
+    );
+  };
+
   const openExport = () => {
     open({
       title: 'Export',
@@ -148,10 +227,12 @@ export default function HistoryScreen() {
   };
 
   return (
-    <Screen padTop={false}>
+    <View style={{ flex: 1 }}>
+      <Screen padTop={false}>
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: spacing.sm,
@@ -163,6 +244,7 @@ export default function HistoryScreen() {
             fontFamily: tokens.fontDisplay,
             fontSize: typeScale.displayLgMobile.fontSize,
             lineHeight: typeScale.displayLgMobile.lineHeight,
+            flexShrink: 1,
           }}
         >
           {copy.history}
@@ -182,7 +264,7 @@ export default function HistoryScreen() {
         onChangeText={setQuery}
         icon={<Search size={iconSize.md} color={tokens.textMuted} />}
       />
-      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md }}>
         <Field
           label={copy.fromLabel}
           placeholder={copy.datePlaceholder}
@@ -230,6 +312,11 @@ export default function HistoryScreen() {
             now={now}
             defaultOpen={i === 0}
             totalPaise={totalByMonth.get(key)}
+            selecting={selecting}
+            selectedIds={selectedIds}
+            onLongPressRow={longPressRow}
+            onToggleRow={toggleRow}
+            onToggleMonth={toggleMonth}
             onRowPress={(p) => open({
               title: 'Edit Payment',
               children: (
@@ -238,6 +325,7 @@ export default function HistoryScreen() {
                   initial={p}
                   onSaved={async (input) => { await updatePayment(p.id, input); close(); }}
                   onCancel={close}
+                  onDelete={() => confirmDelete(p)}
                 />
               ),
             })}
@@ -245,10 +333,65 @@ export default function HistoryScreen() {
           />
         );
       })}
-      <PdfMonthPicker
-        visible={pdfPickerVisible}
-        onDateChange={onPdfDateChange}
-      />
-    </Screen>
+        <PdfMonthPicker
+          visible={pdfPickerVisible}
+          onDateChange={onPdfDateChange}
+        />
+      </Screen>
+      {selecting ? (
+        <View
+          testID="history-selection-pod"
+          style={{
+            position: 'absolute',
+            bottom: insets.bottom + spacing.md,
+            left: spacing.md,
+            right: spacing.md,
+            gap: spacing.sm,
+            padding: spacing.md,
+            backgroundColor: tokens.card,
+            borderWidth: borderWidth.thick,
+            borderColor: tokens.border,
+            borderRadius: radii.md,
+          }}
+        >
+          <Text
+            style={{
+              alignSelf: 'flex-start',
+              color: tokens.text,
+              fontFamily: tokens.fontNumeric,
+              flexShrink: 1,
+            }}
+          >
+            {copy.historySelectedCount(selectedIds.length)}
+          </Text>
+          <View style={{ flexDirection: podStacked ? 'column' : 'row', gap: spacing.sm }}>
+            <Button
+              variant="secondary"
+              onPress={cancelSelection}
+              accessibilityLabel={copy.historyCancelSelection}
+              style={{
+                minHeight: layout.minTarget,
+                ...(podStacked ? { width: '100%' } : { flex: 1 }),
+              }}
+            >
+              {copy.historyCancelSelection}
+            </Button>
+            <Button
+              variant="danger"
+              onPress={deleteSelected}
+              disabled={selectedIds.length === 0}
+              accessibilityLabel={copy.historyDeleteSelected}
+              style={{
+                minHeight: layout.minTarget,
+                backgroundColor: tokens.negative,
+                ...(podStacked ? { width: '100%' } : { flex: 1 }),
+              }}
+            >
+              {copy.historyDeleteSelected}
+            </Button>
+          </View>
+        </View>
+      ) : null}
+    </View>
   );
 }

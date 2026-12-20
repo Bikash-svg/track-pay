@@ -14,6 +14,15 @@ import { removeByPaymentId } from './pendingItems';
 
 const PAYMENTS_KEY = 'trackpay:payments';
 
+// A 9.6: additive direction. Old rows without this field default to Spend.
+export type PaymentDirection = 'spend' | 'received';
+
+export function getPaymentDirection(
+  payment: Pick<Payment, 'direction'>,
+): PaymentDirection {
+  return payment.direction === 'received' ? 'received' : 'spend';
+}
+
 // The new Payment type that matches ARCHITECTURE.md §5 fully
 export interface Payment {
   readonly id: string;
@@ -21,16 +30,17 @@ export interface Payment {
   readonly payeeName: string;
   readonly payeeVpa: string | null;
   readonly label: string | null;
-  readonly category: 'Food' | 'Shopping' | 'Bills' | 'Transport' | 'Other';
+  readonly category: string;
   readonly status: 'success'; // all manual payments are Done
   readonly source: 'manual' | 'receipt';
   readonly reviewed: boolean;
   readonly createdAt: number;
   readonly paidAt: number | null; // present but null for manual entries per D3
   readonly upiRef: string | null;
+  readonly direction?: PaymentDirection;
 }
 
-export type PaymentCategory = 'Food' | 'Shopping' | 'Bills' | 'Transport' | 'Other';
+export type PaymentCategory = string;
 export const CATEGORIES = ['Food', 'Shopping', 'Bills', 'Transport', 'Other'] as const;
 
 // New PaymentInput type per D2
@@ -38,10 +48,11 @@ export type PaymentInput = {
   amountPaise: number;
   payeeName: string;         // caller pre-validates; 'Unknown' if user left empty
   label: string | null;      // note
-  category: PaymentCategory; // 'Food'|'Shopping'|'Bills'|'Transport'|'Other'
+  category: string;          // free string (fixed chips or a per-entry custom chip)
   createdAt: Date;           // user-chosen date/time; NOT the wall-clock moment
   readonly paidAt?: Date | null;
   readonly upiRef?: string | null;
+  readonly direction?: PaymentDirection;
   source: 'manual' | 'receipt';
   reviewed: boolean;
 };
@@ -95,7 +106,14 @@ export function PaymentsProvider({
         if (cancelled || !raw) return;
         try {
           const parsed = JSON.parse(raw) as Payment[];
-          if (Array.isArray(parsed)) setPaymentsState(parsed);
+          if (Array.isArray(parsed)) {
+            setPaymentsState(
+              parsed.map((p) => ({
+                ...p,
+                direction: p.direction === 'received' ? 'received' : 'spend',
+              })),
+            );
+          }
         } catch {
           // Swallow corrupt data
         }
@@ -124,21 +142,30 @@ export function PaymentsProvider({
       createdAt: input.createdAt.getTime(),
       paidAt: input.paidAt ? input.paidAt.getTime() : null,
       upiRef: input.upiRef ?? null,
+      direction: input.direction === 'received' ? 'received' : 'spend',
     };
     const newPayments = [payment, ...payments];
     setPaymentsState((prev) => [payment, ...prev]);
     await persist([payment, ...payments]);
 
     // Limit alert (80% / 100%, once per month). Never blocks a saved payment.
-    const now = new Date();
-    const inThisMonth = (d: Date) =>
-      d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
-    const spentThisMonth =
-      payments.filter((p) => inThisMonth(new Date(p.createdAt))).reduce(
-        (sum, p) => sum + p.amountPaise,
-        0,
-      ) + (inThisMonth(new Date(payment.createdAt)) ? payment.amountPaise : 0);
-    void handleLimitAlerts(spentThisMonth, now).catch(() => {});
+    // A 9.6: only Spend payments count toward spend and can fire an alert.
+    if (payment.direction !== 'received') {
+      const now = new Date();
+      const inThisMonth = (d: Date) =>
+        d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
+      const spentThisMonth =
+        payments
+          .filter(
+            (p) =>
+              p.direction !== 'received' &&
+              p.status === 'success' &&
+              inThisMonth(new Date(p.createdAt)),
+          )
+          .reduce((sum, p) => sum + p.amountPaise, 0) +
+        (inThisMonth(new Date(payment.createdAt)) ? payment.amountPaise : 0);
+      void handleLimitAlerts(spentThisMonth, now).catch(() => {});
+    }
 
     return payment;
   }, [payments]);
@@ -168,6 +195,9 @@ export function PaymentsProvider({
             paidAt: updates.paidAt instanceof Date ? updates.paidAt.getTime() : updates.paidAt,
           }),
           ...(updates.upiRef !== undefined && { upiRef: updates.upiRef }),
+          ...(updates.direction !== undefined && {
+            direction: updates.direction === 'received' ? 'received' : 'spend',
+          }),
         };
         return updatedPayment;
       }

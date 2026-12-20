@@ -14,6 +14,7 @@ import type { Payment } from '../../data/payments';
 import {
   cumulativeSpendPerDay,
   daysInMonth,
+  isSpendPayment,
   monthlyTotal,
 } from '../../domain/analytics';
 import { Card } from '../../ui/Card';
@@ -24,6 +25,7 @@ import { useTheme } from '../../ui/useTheme';
 import { copy } from '../../ui/copy';
 import {
   borderWidth,
+  layout,
   radii,
   spacing,
   typeScale,
@@ -52,10 +54,6 @@ const MONTH_NAMES = [
 ];
 
 const DAY_NAMES = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-
-function isSuccess(payment: Payment): boolean {
-  return (payment.status as string) === 'success';
-}
 
 function monthName(month: number): string {
   return MONTH_NAMES[month] ?? '';
@@ -107,7 +105,7 @@ export function MonthCalendar({
   }
 
   const monthPayments = payments.filter((payment) => {
-    if (!isSuccess(payment)) return false;
+    if (!isSpendPayment(payment)) return false;
     const d = new Date(payment.createdAt);
     return d.getFullYear() === year && d.getMonth() === month;
   });
@@ -147,8 +145,10 @@ export function MonthCalendar({
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
+          gap: spacing.sm,
           marginBottom: 12,
         }}
       >
@@ -181,6 +181,7 @@ export function MonthCalendar({
               fontSize: typeScale.titleMd.fontSize,
               lineHeight: typeScale.titleMd.lineHeight,
               marginHorizontal: spacing.sm,
+              flexShrink: 1,
             }}
           >
             {`${monthName(month)} ${year} ▾`}
@@ -259,6 +260,7 @@ export function MonthCalendar({
               style={{
                 width: '14.28%',
                 aspectRatio: 1,
+                minHeight: layout.minTarget,
                 alignItems: 'center',
                 justifyContent: 'center',
                 borderWidth: isToday ? borderWidth.thick : 0,
@@ -306,7 +308,7 @@ export function MonthCalendar({
 
       {/* Highest/lowest legend */}
       {highestDay >= 0 && lowestDay >= 0 && highestDay !== lowestDay ? (
-        <View style={{ flexDirection: 'row', marginTop: 12, marginBottom: 8 }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: 12, marginBottom: 8 }}>
           <View style={{ flexDirection: 'row', alignItems: 'center', marginRight: 16 }}>
             <View
               style={{
@@ -386,6 +388,7 @@ export function MonthCalendar({
                 borderColor: tokens.border,
                 padding: spacing.lg,
                 width: '80%',
+                maxWidth: layout.contentMaxWidth,
                 maxHeight: '60%',
               }}
             >
@@ -407,11 +410,13 @@ export function MonthCalendar({
                     key={payment.id}
                     style={{
                       flexDirection: 'row',
+                      flexWrap: 'wrap',
                       justifyContent: 'space-between',
+                      gap: spacing.sm,
                       marginBottom: 4,
                     }}
                   >
-                    <Text>{payment.payeeName}</Text>
+                    <Text style={{ flexShrink: 1 }}>{payment.payeeName}</Text>
                     <Text>{formatMoney(payment.amountPaise)}</Text>
                   </View>
                 ))

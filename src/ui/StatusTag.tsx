@@ -5,7 +5,7 @@ import { useTheme } from './useTheme';
 import { copy } from './copy';
 import { borderWidth, radii, spacing, typeScale } from './theme';
 
-export type StatusTagStatus = 'Done' | 'Failed' | 'Pending' | 'Lended';
+export type StatusTagStatus = 'Done' | 'Failed' | 'Pending' | 'Lended' | 'Received';
 
 interface StatusTagProps {
   readonly status: StatusTagStatus;
@@ -14,12 +14,13 @@ interface StatusTagProps {
 
 const STATUS_CONFIG: Record<
   StatusTagStatus,
-  { bg: 'accentGreen' | 'error' | 'accentAmber' | 'accentPink'; color: 'onAccent' | 'onError' }
+  { bg: 'accentGreen' | 'error' | 'accentAmber' | 'accentPink' | 'positive'; color: 'onAccent' | 'onError' }
 > = {
   Done: { bg: 'accentGreen', color: 'onAccent' },
   Failed: { bg: 'error', color: 'onError' },
   Pending: { bg: 'accentAmber', color: 'onAccent' },
   Lended: { bg: 'accentPink', color: 'onAccent' },
+  Received: { bg: 'positive', color: 'onAccent' },
 };
 
 export function StatusTag({ status, style }: StatusTagProps) {
@@ -49,7 +50,7 @@ export function StatusTag({ status, style }: StatusTagProps) {
           lineHeight: typeScale.labelSm.lineHeight,
         }}
       >
-        {status === 'Lended' ? copy.lended : status}
+        {status === 'Lended' ? copy.lended : status === 'Received' ? copy.received : status}
       </Text>
     </View>
   );

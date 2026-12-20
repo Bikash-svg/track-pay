@@ -155,6 +155,12 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - No payments yet.
 - No payments found.
 - Lended
+- Select all
+- Cancel all
+- Delete selected
+- Cancel selection
+- {n} selected
+- Delete {n} payment{s}?
 
 ## Settings
 
@@ -331,3 +337,27 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Lending: {n} active (n = borrowers with a pending amount above ₹0, Q39).
 - Add/Edit payment note placeholder: Optional note (replaces "e.g. Coffee, groceries, monthly bill").
 - Category icons (no renames): Food = Utensils, Shopping = ShoppingBag, Bills = Receipt, Transport = Car, Other = ShoppingBasket, Lending = Handshake.
+
+## Stitch design — A 9.6 two-step Add Payment (owner, 2026-12-20)
+
+- Add payment
+- add
+- Use {amount} as the amount
+- Backspace
+- Received
+- Spend
+- Edit amount
+- To whom
+- Borrower
+- what for?
+- lending
+- Add category
+- Category chips: Food, Travel, Groceries, Bills
+- Swiggy, Rohan, Uber...
+- Lunch, cab, split...
+- Category
+- Date
+- Now
+- Cancel
+- Save
+- + Add another

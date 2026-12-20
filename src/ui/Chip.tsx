@@ -32,6 +32,8 @@ export function Chip({ children, style, selected, onPress, icon, selectedColor }
           justifyContent: 'center',
           gap: spacing.xs,
           minHeight: 28,
+          maxWidth: '100%',
+          flexWrap: 'wrap',
         },
         style,
       ]}
@@ -43,6 +45,7 @@ export function Chip({ children, style, selected, onPress, icon, selectedColor }
           fontFamily: tokens.fontHeading,
           fontSize: typeScale.labelSm.fontSize,
           lineHeight: typeScale.labelSm.lineHeight,
+          flexShrink: 1,
         }}
       >
         {children}
@@ -57,7 +60,7 @@ export function Chip({ children, style, selected, onPress, icon, selectedColor }
       accessibilityRole="button"
       accessibilityState={{ selected }}
       onPress={onPress}
-      style={{ minHeight: layout.minTarget, minWidth: layout.minTarget, justifyContent: 'center' }}
+      style={{ minHeight: layout.minTarget, minWidth: layout.minTarget, maxWidth: '100%', justifyContent: 'center' }}
     >
       {content}
     </Pressable>

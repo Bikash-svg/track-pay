@@ -69,7 +69,7 @@ export function SpendCard({ stats, month }: SpendCardProps) {
 
   return (
     <FolderCard tabColor={tokens.primary}>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
         <Text
           style={{
             fontFamily: tokens.fontHeading,
@@ -141,8 +141,10 @@ export function SpendCard({ stats, month }: SpendCardProps) {
       <View
         style={{
           flexDirection: 'row',
+          flexWrap: 'wrap',
           justifyContent: 'space-between',
           alignItems: 'center',
+          gap: spacing.sm,
           marginTop: spacing.sm,
         }}
       >

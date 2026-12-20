@@ -67,6 +67,7 @@ export function LendingPod({ showBorrowers = false }: LendingPodProps) {
         style={{
           minHeight: layout.minTarget,
           flexDirection: 'row',
+          flexWrap: 'wrap',
           alignItems: 'center',
           gap: spacing.md,
         }}
@@ -105,6 +106,7 @@ export function LendingPod({ showBorrowers = false }: LendingPodProps) {
             fontFamily: tokens.fontNumeric,
             fontSize: typeScale.monoMd.fontSize,
             lineHeight: typeScale.monoMd.lineHeight,
+            flexShrink: 1,
           }}
         />
         <ArrowRight size={iconSize.md} color={tokens.text} />
