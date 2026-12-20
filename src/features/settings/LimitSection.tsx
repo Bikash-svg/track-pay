@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
 import { View, TextInput, ToastAndroid } from 'react-native';
-import { Text, Button, Toggle } from '../../ui';
+import { Text, Button, Toggle, Card, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
+import { borderWidth, layout, radii, spacing, typeScale } from '../../ui/theme';
 import { getLimit, setLimit } from '../../data/settings';
 
 export function LimitSection() {
@@ -58,39 +59,50 @@ export function LimitSection() {
   };
 
   return (
-    <View>
-      <Text style={{ fontFamily: tokens.fontHeading, fontSize: 16, marginBottom: 8 }}>
-        Monthly spending limit
-      </Text>
-      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-        <Text>Limit per month</Text>
-        <Toggle
-          value={limitOn}
-          onValueChange={handleToggle}
-          accessibilityLabel="Limit per month"
-        />
-      </View>
-      {limitOn && (
-        <View>
-          <TextInput
-            value={inputText}
-            onChangeText={handleInputChange}
-            keyboardType="numeric"
-            placeholder="0"
-            placeholderTextColor={tokens.textMuted}
-            style={{ color: tokens.text, fontSize: 16, padding: 8 }}
+    <Card>
+      <View style={{ gap: spacing.md }}>
+        <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
+          {copy.monthlyLimit}
+        </Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+          <Text>Limit per month</Text>
+          <Toggle
+            value={limitOn}
+            onValueChange={handleToggle}
+            accessibilityLabel="Limit per month"
           />
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 8 }}>
-            <Button onPress={() => quickStep(200000)}>+₹2,000</Button>
-            <Button onPress={() => quickStep(500000)}>+₹5,000</Button>
-            <Button onPress={() => quickStep(-100000)}>−₹1,000</Button>
-          </View>
-          <Button onPress={handleSave} style={{ marginTop: 8 }}>Save</Button>
         </View>
-      )}
-      <Text variant="muted" style={{ marginTop: 8 }}>
-        Limit alerts at 80% and 100% are always on while a limit is set.
-      </Text>
-    </View>
+        {limitOn && (
+          <View style={{ gap: spacing.sm }}>
+            <TextInput
+              value={inputText}
+              onChangeText={handleInputChange}
+              keyboardType="numeric"
+              placeholder="0"
+              placeholderTextColor={tokens.textMuted}
+              style={{
+                minHeight: layout.minTarget,
+                color: tokens.text,
+                fontFamily: tokens.fontNumeric,
+                fontSize: typeScale.monoLg.fontSize,
+                lineHeight: typeScale.monoLg.lineHeight,
+                paddingHorizontal: spacing.md,
+                backgroundColor: tokens.surfaceLow,
+                borderWidth: borderWidth.thick,
+                borderColor: tokens.border,
+                borderRadius: radii.md,
+              }}
+            />
+            <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+              <Button variant="secondary" onPress={() => quickStep(200000)} style={{ flex: 1, minHeight: layout.minTarget }}>+₹2,000</Button>
+              <Button variant="secondary" onPress={() => quickStep(500000)} style={{ flex: 1, minHeight: layout.minTarget }}>+₹5,000</Button>
+              <Button variant="secondary" onPress={() => quickStep(-100000)} style={{ flex: 1, minHeight: layout.minTarget }}>−₹1,000</Button>
+            </View>
+            <Button onPress={handleSave} style={{ minHeight: layout.minTarget }}>Save</Button>
+          </View>
+        )}
+        <Text variant="muted">{copy.limitAlwaysOn}</Text>
+      </View>
+    </Card>
   );
 }

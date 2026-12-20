@@ -7,8 +7,9 @@ import * as FileSystem from 'expo-file-system/legacy';
 import * as DocumentPicker from 'expo-document-picker';
 import * as Sharing from 'expo-sharing';
 import * as Print from 'expo-print';
-import { Text, Button, copy } from '../../ui';
+import { Text, Button, Card, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
+import { layout, spacing, typeScale } from '../../ui/theme';
 import { usePayments } from '../../data/payments';
 import { setLastExport, getLastExport } from '../../data/settings';
 import { buildStatementHtml } from '../../domain/statementHtml';
@@ -330,26 +331,30 @@ export function DataSection() {
     : copy.lastExportNever;
 
   return (
-    <View style={{ padding: 16 }}>
-      <Text style={{ fontFamily: tokens.fontHeading, fontSize: 16, marginBottom: 16 }}>
-        {copy.yourData}
-      </Text>
-      <Button onPress={handleExportBackup} accessibilityLabel="Export data">
-        {copy.exportData}
-      </Button>
-      <Button variant="secondary" onPress={handleImport} accessibilityLabel="Import data">
-        {copy.importData}
-      </Button>
-      <Button variant="secondary" onPress={handlePdfStatement} accessibilityLabel="PDF statement">
-        {copy.monthlyPdfStatement}
-      </Button>
-      <PdfMonthPicker
-        visible={pdfPickerVisible}
-        onDateChange={onPdfDateChange}
-      />
-      <Text variant="muted" style={{ marginTop: 16 }}>
-        {copy.lastExportLabel} {lastExportText}
-      </Text>
-    </View>
+    <Card>
+      <View style={{ gap: spacing.md }}>
+        <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
+          {copy.dataAndBackup}
+        </Text>
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
+          <Button onPress={handleExportBackup} accessibilityLabel="Export data" style={{ flex: 1, minHeight: layout.minTarget }}>
+            {copy.exportAction}
+          </Button>
+          <Button variant="secondary" onPress={handleImport} accessibilityLabel="Import data" style={{ flex: 1, minHeight: layout.minTarget }}>
+            {copy.importAction}
+          </Button>
+          <Button variant="secondary" onPress={handlePdfStatement} accessibilityLabel="PDF statement" style={{ flex: 1, minHeight: layout.minTarget }}>
+            {copy.pdfAction}
+          </Button>
+        </View>
+        <PdfMonthPicker
+          visible={pdfPickerVisible}
+          onDateChange={onPdfDateChange}
+        />
+        <Text variant="muted">
+          {copy.lastDate(lastExportText)}
+        </Text>
+      </View>
+    </Card>
   );
 }

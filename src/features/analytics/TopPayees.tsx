@@ -1,7 +1,7 @@
-// Top five payees for Analytics (Step B D4.4). Restyled to the design system:
-// a ranked list of the month's payees with their total and payment count,
-// amounts in JetBrains Mono. Ranking and the five-entry cap live in
-// topFivePayees() in src/domain/analytics.ts.
+// Top five payees for Analytics (Step B D4.4, restyled for ST5). A summary
+// row names the top payee, then a ranked list shows each payee's total and
+// payment count, amounts in JetBrains Mono. Ranking and the five-entry cap
+// live in topFivePayees() in src/domain/analytics.ts.
 //
 // All amounts are integer paise. Colour values come from tokens only.
 //
@@ -14,6 +14,7 @@ import { MetricText } from '../../ui/MetricText';
 import { Text } from '../../ui/Text';
 import { useTheme } from '../../ui/useTheme';
 import { copy } from '../../ui/copy';
+import { spacing, typeScale } from '../../ui/theme';
 
 interface TopPayeesProps {
   readonly payments: readonly Payment[];
@@ -27,53 +28,55 @@ export function TopPayees({ payments, year, month }: TopPayeesProps) {
 
   return (
     <Card>
-      <Text
-        style={{
-          fontFamily: tokens.fontHeading,
-          fontSize: 18,
-          fontWeight: '700',
-          color: tokens.text,
-        }}
-      >
-        Top payees
-      </Text>
+      <Text style={typeScale.titleMd}>{copy.topPayeesTitle}</Text>
       {payees.length === 0 ? (
-        <Text variant="muted">{copy.noSpendingThisMonth}</Text>
+        <Text variant="muted" style={[typeScale.bodySm, { marginTop: spacing.sm }]}>
+          {copy.noSpendingThisMonth}
+        </Text>
       ) : null}
-      {payees.map((payee, index) => (
+      {payees.length > 0 ? (
         <View
-          key={payee.payeeName}
-          testID={`top-payee-${index}`}
           style={{
-            flexDirection: 'row',
-            justifyContent: 'space-between',
-            marginBottom: 12,
+            marginTop: spacing.md,
+            paddingVertical: spacing.sm,
+            borderTopWidth: 0,
+            borderBottomWidth: 0,
+            gap: spacing.sm,
           }}
         >
-          <Text
-            style={{
-              fontFamily: tokens.fontBody,
-              fontSize: 14,
-              color: tokens.textSecondary,
-            }}
-          >
-            {`${index + 1}. ${payee.payeeName}`}
+          <Text style={typeScale.bodySm}>
+            {copy.topPayeeSummary(payees[0]!.payeeName)}
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-            <MetricText value={payee.totalPaise} size="medium" />
-            <Text
+          {payees.map((payee, index) => (
+            <View
+              key={payee.payeeName}
+              testID={`top-payee-${index}`}
               style={{
-                fontFamily: tokens.fontNumeric,
-                fontSize: 13,
-                color: tokens.textMuted,
-                marginLeft: 4,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'baseline',
+                gap: spacing.md,
               }}
             >
-              {`(${payee.count})`}
-            </Text>
-          </View>
+              <Text
+                variant="secondary"
+                style={typeScale.bodySm}
+              >
+                {`${index + 1}. ${payee.payeeName}`}
+              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: spacing.xs }}>
+                <MetricText value={payee.totalPaise} size="small" />
+                <Text
+                  variant="numeric"
+                  style={{ fontSize: typeScale.monoSm.fontSize, color: tokens.textMuted }}
+                >
+                  {`(${payee.count})`}
+                </Text>
+              </View>
+            </View>
+          ))}
         </View>
-      ))}
+      ) : null}
     </Card>
   );
 }

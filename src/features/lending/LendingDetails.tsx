@@ -13,9 +13,11 @@ import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
 import { useFocusEffect } from 'expo-router';
-import { Card, Text, Button, Field, formatMoney, copy } from '../../ui';
+import { Card, FolderCard, Text, Button, Field, formatMoney, copy } from '../../ui';
+import { Handshake } from 'lucide-react-native';
 import { AmountField } from '../../ui/AmountField';
 import { useTheme } from '../../ui/useTheme';
+import { borderWidth, iconSize, layout, radii, spacing, typeScale } from '../../ui/theme';
 import { useDialog } from '../../ui/DialogProvider';
 import {
   loadLendings,
@@ -89,12 +91,12 @@ export function RepayLendingDialog({
   };
 
   return (
-    <Card style={{ padding: 16, margin: 16, maxWidth: 500, alignSelf: 'center' }}>
-      <Text variant="secondary" style={{ marginBottom: 4, fontSize: 18 }}>
+    <Card style={{ padding: spacing.lg, margin: spacing.lg, maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+      <Text variant="secondary" style={{ marginBottom: spacing.xs, fontSize: typeScale.headlineMd.fontSize }}>
         {copy.lending.repay}
       </Text>
       <Text variant="muted">{record.borrowerName}</Text>
-      <Text variant="muted" style={{ marginBottom: 12 }}>
+      <Text variant="muted" style={{ marginBottom: spacing.md }}>
         {`${copy.lending.pending} ${formatMoney(pendingPaise(record))}`}
       </Text>
       <AmountField
@@ -105,7 +107,7 @@ export function RepayLendingDialog({
         }}
         error={error}
       />
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xl }}>
         <Button variant="secondary" onPress={onCancel} accessibilityLabel={copy.cancel}>
           {copy.cancel}
         </Button>
@@ -174,8 +176,8 @@ export function EditLendingDialog({
   };
 
   return (
-    <Card style={{ padding: 16, margin: 16, maxWidth: 500, alignSelf: 'center' }}>
-      <Text variant="secondary" style={{ marginBottom: 8, fontSize: 18 }}>
+    <Card style={{ padding: spacing.lg, margin: spacing.lg, maxWidth: layout.contentMaxWidth, alignSelf: 'center' }}>
+      <Text variant="secondary" style={{ marginBottom: spacing.sm, fontSize: typeScale.headlineMd.fontSize }}>
         {copy.lending.edit}
       </Text>
 
@@ -186,7 +188,7 @@ export function EditLendingDialog({
         accessibilityLabel={copy.toWhom}
       />
 
-      <Text variant="muted" style={{ marginBottom: 8 }}>
+      <Text variant="muted" style={{ marginBottom: spacing.sm }}>
         {copy.amount}
       </Text>
       <AmountField
@@ -198,7 +200,7 @@ export function EditLendingDialog({
         error={amountError}
       />
 
-      <Text variant="muted" style={{ marginBottom: 8 }}>
+      <Text variant="muted" style={{ marginBottom: spacing.sm }}>
         {copy.lending.lentOn}
       </Text>
       <Pressable
@@ -206,15 +208,15 @@ export function EditLendingDialog({
         accessibilityRole="button"
         accessibilityLabel={`${copy.lending.lentOn}: ${formatLentAt(lentAt.getTime())}`}
         style={{
-          minHeight: 44,
+          minHeight: layout.minTarget,
           justifyContent: 'center',
-          paddingHorizontal: 12,
-          paddingVertical: 10,
-          borderWidth: 1,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.sm,
+          borderWidth: borderWidth.thick,
           borderColor: tokens.border,
-          borderRadius: 8,
+          borderRadius: radii.sm,
           backgroundColor: tokens.interactive,
-          marginBottom: 16,
+          marginBottom: spacing.lg,
         }}
       >
         <Text>{formatLentAt(lentAt.getTime())}</Text>
@@ -235,7 +237,7 @@ export function EditLendingDialog({
         accessibilityLabel={copy.whatWasThisFor}
       />
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xl }}>
         <Button variant="secondary" onPress={onCancel} accessibilityLabel={copy.cancel}>
           {copy.cancel}
         </Button>
@@ -348,27 +350,63 @@ export function LendingDetails() {
   const total = records.reduce((sum, record) => sum + pendingPaise(record), 0);
   const groups = groupLendings(records);
 
+  const activeCount = groups.filter((group) => pendingPaise(group) > 0).length;
+
   return (
-    <Card>
-      <Text
-        style={{
-          fontFamily: tokens.fontHeading,
-          fontSize: 18,
-          fontWeight: '700',
-          color: tokens.text,
-        }}
-      >
-        {copy.lending.title}
-      </Text>
-      <Text style={{ color: tokens.text, marginTop: 4 }}>
-        {`${copy.lending.total} ${formatMoney(total)}`}
-      </Text>
+    <View style={{ gap: spacing.md }}>
+      <FolderCard tabColor={tokens.accentPink}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+          <Text
+            style={{
+              fontFamily: tokens.fontHeading,
+              fontSize: typeScale.headlineMd.fontSize,
+              lineHeight: typeScale.headlineMd.lineHeight,
+              color: tokens.text,
+            }}
+          >
+            {copy.lending.title}
+          </Text>
+          <View
+            style={{
+              minHeight: layout.minTarget,
+              paddingHorizontal: spacing.md,
+              justifyContent: 'center',
+              borderRadius: radii.full,
+              borderWidth: borderWidth.thick,
+              borderColor: tokens.border,
+              backgroundColor: tokens.surfaceLow,
+            }}
+          >
+            <Text style={{ fontFamily: tokens.fontNumeric, fontSize: typeScale.monoSm.fontSize, lineHeight: typeScale.monoSm.lineHeight }}>
+              {copy.lending.activeCount(activeCount)}
+            </Text>
+          </View>
+        </View>
+        <Text
+          style={{
+            color: tokens.text,
+            marginTop: spacing.sm,
+            fontFamily: tokens.fontNumeric,
+            fontSize: typeScale.monoLg.fontSize,
+            lineHeight: typeScale.monoLg.lineHeight,
+          }}
+        >
+          {`${copy.lending.total} ${formatMoney(total)}`}
+        </Text>
+      </FolderCard>
 
       {records.length === 0 ? (
-        <Text variant="muted" style={{ marginTop: 8 }}>
-          {copy.lending.empty}
-        </Text>
+        <FolderCard tabColor={tokens.accentPink}>
+          <View style={{ alignItems: 'center', gap: spacing.sm }}>
+            <Handshake size={iconSize.xl} color={tokens.textMuted} />
+            <Text variant="muted" style={{ textAlign: 'center' }}>
+              {copy.lending.empty}
+            </Text>
+          </View>
+        </FolderCard>
       ) : (
+      <Card>
+      {(
         groups.map((group, index) => {
           const key = groupKey(group);
           const isExpanded = expanded === key;
@@ -378,14 +416,14 @@ export function LendingDetails() {
             Math.max(0, progressFraction(group) * 100),
           );
           return (
-            <View key={key} style={{ marginTop: 12 }}>
+            <View key={key} style={{ marginTop: spacing.md }}>
               <Pressable
                 testID={`lending-row-${index}`}
                 onPress={() => setExpanded(isExpanded ? null : key)}
                 accessibilityRole="button"
                 accessibilityState={{ expanded: isExpanded }}
                 accessibilityLabel={`${group.borrowerName}, ${copy.lending.pending} ${formatMoney(pending)}, ${copy.lending.returned} ${formatMoney(group.repaidPaise)}`}
-                style={{ minHeight: 44, justifyContent: 'center' }}
+                style={{ minHeight: layout.minTarget, justifyContent: 'center' }}
               >
                 <View
                   style={{
@@ -407,18 +445,20 @@ export function LendingDetails() {
                   accessibilityLabel={`${group.borrowerName}: ${Math.round(percent)}%`}
                   accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }}
                   style={{
-                    height: 6,
-                    backgroundColor: tokens.interactive,
-                    borderRadius: 3,
+                    height: layout.progressHeight,
+                    backgroundColor: tokens.surfaceLow,
+                    borderRadius: radii.full,
+                    borderWidth: borderWidth.thick,
+                    borderColor: tokens.border,
                     overflow: 'hidden',
-                    marginTop: 6,
+                    marginTop: spacing.xs,
                   }}
                 >
                   <View
                     testID={`lending-progress-${index}`}
                     style={{
-                      height: 6,
-                      borderRadius: 3,
+                      height: '100%',
+                      borderRadius: radii.full,
                       backgroundColor: tokens.primary,
                       width: `${percent}%`,
                     }}
@@ -427,12 +467,12 @@ export function LendingDetails() {
               </Pressable>
 
               {isExpanded && (
-                <View style={{ marginTop: 8 }}>
+                <View style={{ marginTop: spacing.sm }}>
                   {group.records.map((record, memberIndex) => (
                     <View
                       key={record.id}
                       testID={`lending-loan-${index}-${memberIndex}`}
-                      style={{ marginTop: 8 }}
+                      style={{ marginTop: spacing.sm }}
                     >
                       <Text style={{ color: tokens.text }}>
                         {`${formatMoney(record.amountPaise)} · ${formatLentAt(record.lentAt)}`}
@@ -440,7 +480,7 @@ export function LendingDetails() {
                       <Text variant="muted">
                         {`${copy.lending.pending} ${formatMoney(pendingPaise(record))}`}
                       </Text>
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs }}>
                         <Button
                           variant="secondary"
                           onPress={() => handleRepay(record)}
@@ -471,6 +511,8 @@ export function LendingDetails() {
           );
         })
       )}
-    </Card>
+      </Card>
+      )}
+    </View>
   );
 }

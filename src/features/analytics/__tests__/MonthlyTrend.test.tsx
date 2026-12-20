@@ -89,11 +89,11 @@ describe('MonthlyTrend', () => {
 
   it('shows the limit only when one is set', () => {
     const noLimit = render(<MonthlyTrend payments={[]} limit={null} now={new Date(2026, 9, 15)} />);
-    expect(allText(noLimit)).not.toContain('Limit:');
+    expect(allText(noLimit)).not.toContain('Limit');
 
     const withLimit = render(
       <MonthlyTrend payments={[]} limit={1500000} now={new Date(2026, 9, 15)} />,
     );
-    expect(allText(withLimit)).toContain('Limit: ₹15,000');
+    expect(allText(withLimit)).toContain('Limit ₹15,000');
   });
 });

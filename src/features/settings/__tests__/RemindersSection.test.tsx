@@ -68,7 +68,7 @@ describe('RemindersSection', () => {
   it('renders daily reminders switch', () => {
     const root = render(<RemindersSection />);
     const text = allText(root);
-    expect(text).toContain('Daily reminders');
+    expect(text).toContain('Daily reminder');
     const switcher = findFirstSwitch(root);
     expect(switcher).toBeTruthy();
   });

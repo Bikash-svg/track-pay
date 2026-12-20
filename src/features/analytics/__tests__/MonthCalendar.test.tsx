@@ -3,7 +3,7 @@ const rtr = require('react-test-renderer');
 const { act, create } = rtr;
 import { ThemeProvider } from '../../../ui/useTheme';
 import { MonthCalendar } from '../MonthCalendar';
-import { dark } from '../../../ui/theme';
+import { light } from '../../../ui/theme';
 import type { Payment } from '../../../data/payments';
 
 function makePayment(overrides: Partial<Payment> = {}): Payment {
@@ -139,8 +139,8 @@ describe('MonthCalendar', () => {
     expect(text).toContain('Highest: day 10 (₹500)');
     expect(text).toContain('Lowest: day 5 (₹100)');
 
-    expect(dayTextColor(hostByTestID(root, 'calendar-day-10'))).toBe(dark.primary);
-    expect(dayTextColor(hostByTestID(root, 'calendar-day-5'))).toBe(dark.negative);
+    expect(dayTextColor(hostByTestID(root, 'calendar-day-10'))).toBe(light.primary);
+    expect(dayTextColor(hostByTestID(root, 'calendar-day-5'))).toBe(light.negative);
   });
 
   it('breaks a tie by the earlier date', () => {

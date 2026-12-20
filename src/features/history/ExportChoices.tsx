@@ -1,5 +1,6 @@
 import { View } from 'react-native';
 import { Button } from '../../ui/Button';
+import { spacing } from '../../ui/theme';
 
 interface ExportChoicesProps {
   readonly onBackup: () => void;
@@ -8,7 +9,7 @@ interface ExportChoicesProps {
 
 export function ExportChoices({ onBackup, onPdf }: ExportChoicesProps) {
   return (
-    <View style={{ gap: 8, width: '100%' }}>
+    <View style={{ gap: spacing.sm, width: '100%' }}>
       <Button onPress={onBackup}>Backup file</Button>
       <Button variant="secondary" onPress={onPdf}>
         Monthly PDF statement

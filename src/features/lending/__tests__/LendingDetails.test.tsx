@@ -209,6 +209,39 @@ describe('LendingDetails', () => {
     expect(json).toContain(`${copy.lending.total} ₹200`);
   });
 
+  it('shows the total in a folder card with a mono amount and the active count', async () => {
+    const { FolderCard } = require('../../../ui/FolderCard');
+    const root = await renderAsync(<LendingDetails />);
+
+    const folder = root.root.findAll((node: any) => node.type === FolderCard, { deep: true });
+    expect(folder.length).toBeGreaterThan(0);
+    const json = JSON.stringify(root.toJSON());
+    expect(json).toContain(`${copy.lending.total} ₹250`);
+    expect(json).toContain('2 active');
+  });
+
+  it('counts only borrowers with a pending amount in the active count', async () => {
+    mockLoadLendings.mockResolvedValue([
+      makeRecord({ repaidPaise: 10000 }),
+      makeRecord({ id: 'l2', borrowerName: 'Ravi', amountPaise: 20000, repaidPaise: 0 }),
+    ]);
+    const root = await renderAsync(<LendingDetails />);
+    const json = JSON.stringify(root.toJSON());
+
+    expect(json).toContain('1 active');
+    expect(json).not.toContain('2 active');
+  });
+
+  it('renders the empty state inside a folder card', async () => {
+    const { FolderCard } = require('../../../ui/FolderCard');
+    mockLoadLendings.mockResolvedValue([]);
+    const root = await renderAsync(<LendingDetails />);
+
+    const folder = root.root.findAll((node: any) => node.type === FolderCard, { deep: true });
+    expect(folder.length).toBeGreaterThanOrEqual(2);
+    expect(JSON.stringify(root.toJSON())).toContain(copy.lending.empty);
+  });
+
   it('shows the empty state and ₹0 when there are no records', async () => {
     mockLoadLendings.mockResolvedValue([]);
     const root = await renderAsync(<LendingDetails />);

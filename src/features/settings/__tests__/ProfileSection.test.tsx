@@ -34,7 +34,7 @@ describe('ProfileSection', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
     const json = JSON.stringify(root.toJSON());
-    expect(json).toContain('No name set');
+    expect(json).toContain('Local profile');
   });
 
   it('shows edit button', async () => {
@@ -43,7 +43,7 @@ describe('ProfileSection', () => {
       await new Promise((r) => setTimeout(r, 50));
     });
     const json = JSON.stringify(root.toJSON());
-    expect(json).toContain('Edit profile');
+    expect(json).toContain('Edit');
   });
 
   // Collect the plain-text children of a node without stringifying the whole
@@ -65,7 +65,7 @@ describe('ProfileSection', () => {
     });
     const editBtn = root.root.find(
       (node: any) =>
-        typeof node.props?.onPress === 'function' && nodeText(node).includes('Edit profile'),
+        typeof node.props?.onPress === 'function' && nodeText(node).includes('Edit'),
     );
     expect(editBtn).toBeTruthy();
     act(() => { editBtn.props.onPress(); });

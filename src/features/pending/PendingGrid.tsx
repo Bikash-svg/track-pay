@@ -1,8 +1,10 @@
 import { useCallback, useState } from 'react';
 import { PermissionsAndroid, Platform, Alert, View, Pressable, Image, ToastAndroid } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
-import { Screen, Text, Button, Chip, copy } from '../../ui';
+import { ArrowLeft } from 'lucide-react-native';
+import { Screen, Text, Button, Chip, Card, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
+import { borderWidth, iconSize, layout, radii, spacing, typeScale } from '../../ui/theme';
 import { loadAll, removeOne, type PendingItem } from '../../data/pendingItems';
 import { badgeLabel } from './badgeLabel';
 import { groupByCapturedDate } from './groupByCapturedDate';
@@ -124,6 +126,12 @@ export function PendingGrid() {
     setSelectedIds(allSelected ? [] : items.map((i) => i.id));
   };
 
+  const handleSelectAllFromHeader = () => {
+    if (scanning || !items) return;
+    setSelecting(true);
+    setSelectedIds(items.map((i) => i.id));
+  };
+
   const handleScanSelected = async () => {
     if (scanning || eligibleIds.length === 0) return;
     const ids = [...eligibleIds];
@@ -188,7 +196,7 @@ export function PendingGrid() {
     return (
       <Screen>
         <Text>{copy.pending.empty}</Text>
-        <View style={{ marginTop: 16 }}>
+        <View style={{ marginTop: spacing.lg }}>
           <Button onPress={goBack}>{copy.pending.back}</Button>
         </View>
       </Screen>
@@ -200,9 +208,9 @@ export function PendingGrid() {
   return (
     <Screen>
       {selecting ? (
-        <View style={{ marginBottom: 12 }}>
+        <Card style={{ marginBottom: spacing.md }}>
           <Text>{copy.pending.selectedCount(selectedIds.length)}</Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.sm }}>
             <Button
               variant="secondary"
               disabled={scanning}
@@ -232,50 +240,87 @@ export function PendingGrid() {
               {copy.pending.deleteSelected}
             </Button>
           </View>
-        </View>
+        </Card>
       ) : (
         <View
           style={{
             flexDirection: 'row',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: 12,
+            gap: spacing.sm,
+            marginBottom: spacing.md,
           }}
         >
-          <Text>{copy.pending.count(items.length)}</Text>
-          <Button variant="text" onPress={handleBack}>
+          <Button
+            variant="secondary"
+            onPress={handleBack}
+            icon={<ArrowLeft size={iconSize.lg} color={tokens.text} />}
+            style={{ minHeight: layout.minTarget }}
+          >
             {copy.pending.back}
+          </Button>
+          <Text
+            style={{
+              fontFamily: tokens.fontHeading,
+              fontSize: typeScale.titleMd.fontSize,
+              lineHeight: typeScale.titleMd.lineHeight,
+            }}
+          >
+            {copy.pending.count(items.length)}
+          </Text>
+          <Button
+            variant="secondary"
+            disabled={scanning}
+            onPress={handleSelectAllFromHeader}
+            style={{ minHeight: layout.minTarget }}
+          >
+            {copy.pending.selectAll}
           </Button>
         </View>
       )}
-      {!selecting &&
-        (scanning ? (
-          <Text {...{ accessibilityLiveRegion: 'polite' }}>
-            {`Scanning ${progress.current}/${progress.total}…`}
-          </Text>
-        ) : !hasUnscanned ? (
-          <Text variant="muted">{copy.pending.allScanned}</Text>
-        ) : (
-          <Button disabled={!hasUnscanned} onPress={handleStartScan}>
-            {copy.pending.startScanning}
-          </Button>
-        ))}
+      {!selecting && (
+        <Card style={{ marginBottom: spacing.md }}>
+          <View style={{ gap: spacing.md }}>
+            {scanning ? (
+              <Text {...{ accessibilityLiveRegion: 'polite' }}>
+                {`Scanning ${progress.current}/${progress.total}…`}
+              </Text>
+            ) : !hasUnscanned ? (
+              <Text variant="muted">{copy.pending.allScanned}</Text>
+            ) : (
+              <Button disabled={!hasUnscanned} onPress={handleStartScan} style={{ minHeight: layout.minTarget }}>
+                {copy.pending.startScanning}
+              </Button>
+            )}
+          </View>
+        </Card>
+      )}
       {scanning && progress.total > 0 && (
-        <View style={{ marginTop: 8, height: 4, backgroundColor: tokens.interactive, borderRadius: 2, overflow: 'hidden' }}>
+        <View
+          style={{
+            height: layout.progressHeight,
+            marginBottom: spacing.md,
+            backgroundColor: tokens.surfaceLow,
+            borderRadius: radii.full,
+            borderWidth: borderWidth.thick,
+            borderColor: tokens.border,
+            overflow: 'hidden',
+          }}
+        >
           <View style={{
-            height: 4,
-            borderRadius: 2,
+            height: '100%',
+            borderRadius: radii.full,
             backgroundColor: tokens.primary,
             width: `${(progress.current / progress.total) * 100}%`,
           }} />
         </View>
       )}
       {groups.map((group) => (
-        <View key={group.key} style={{ marginTop: 16 }}>
-          <Text variant="muted" style={{ marginBottom: 8 }}>
+        <View key={group.key} style={{ marginTop: spacing.lg }}>
+          <Text variant="muted" style={{ marginBottom: spacing.sm }}>
             {formatGroupDate(group.date)}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {group.items.map((item) => {
               const isSelected = selecting && selectedIds.includes(item.id);
               const selectionNumber = selecting
@@ -298,11 +343,11 @@ export function PendingGrid() {
                   style={{
                     width: '31.5%',
                     aspectRatio: 1,
-                    borderRadius: 8,
+                    borderRadius: radii.sm,
                     overflow: 'hidden',
-                    backgroundColor: tokens.interactive,
-                    borderWidth: isSelected ? 2 : 0,
-                    borderColor: tokens.primary,
+                    backgroundColor: tokens.surfaceLow,
+                    borderWidth: borderWidth.thick,
+                    borderColor: isSelected ? tokens.primary : tokens.border,
                   }}
                 >
                   <Image
@@ -313,23 +358,32 @@ export function PendingGrid() {
                     <View
                       style={{
                         position: 'absolute',
-                        top: 4,
-                        right: 4,
-                        minWidth: 20,
-                        height: 20,
-                        borderRadius: 10,
-                        paddingHorizontal: 4,
+                        top: spacing.xs,
+                        left: spacing.xs,
+                        minWidth: iconSize.md,
+                        height: iconSize.md,
+                        borderRadius: radii.full,
+                        paddingHorizontal: spacing.xs,
                         alignItems: 'center',
                         justifyContent: 'center',
                         backgroundColor: tokens.primary,
+                        borderWidth: borderWidth.thick,
+                        borderColor: tokens.border,
                       }}
                     >
-                      <Text style={{ color: tokens.onPrimary, fontWeight: '600' }}>
+                      <Text
+                        style={{
+                          color: tokens.onPrimary,
+                          fontFamily: tokens.fontNumeric,
+                          fontSize: typeScale.labelSm.fontSize,
+                          lineHeight: typeScale.labelSm.lineHeight,
+                        }}
+                      >
                         {selectionNumber}
                       </Text>
                     </View>
                   )}
-                  <View style={{ position: 'absolute', bottom: 4, left: 4 }}>
+                  <View style={{ position: 'absolute', bottom: spacing.xs, left: spacing.xs }}>
                     <Chip>{badgeLabel(item.status)}</Chip>
                   </View>
                 </Pressable>

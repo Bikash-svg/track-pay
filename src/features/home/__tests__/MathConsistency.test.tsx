@@ -180,8 +180,11 @@ describe('9.1 screen-level maths agreement (October 2026 fixture)', () => {
     const text = allText(root);
 
     expect(text).toContain('₹3,630 spent');
-    expect(text).toContain('Daily average ₹330');
-    expect(text).toContain('Projected month end ₹10,230 (estimate)');
+    expect(text).toContain('Daily avg');
+    expect(text).toContain('₹330');
+    expect(text).toContain('Projected');
+    expect(text).toContain('₹10,230');
+    expect(text).toContain('estimate');
   });
 
   it('History shows the same October total', async () => {

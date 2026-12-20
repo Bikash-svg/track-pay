@@ -1,8 +1,13 @@
 import { useCallback, useContext, useState } from 'react';
+import { View } from 'react-native';
+import { Download, ReceiptText, Search } from 'lucide-react-native';
 import { Screen } from '../../src/ui/Screen';
 import { Text } from '../../src/ui/Text';
 import { Field } from '../../src/ui/Field';
 import { Button } from '../../src/ui/Button';
+import { copy } from '../../src/ui/copy';
+import { useTheme } from '../../src/ui/useTheme';
+import { iconSize, layout, spacing, typeScale } from '../../src/ui/theme';
 import { useDialog } from '../../src/ui/DialogProvider';
 import { usePayments } from '../../src/data/payments';
 import { router, useFocusEffect } from 'expo-router';
@@ -51,6 +56,7 @@ function FocusReload({ reload }: { readonly reload: () => void | (() => void) })
 
 export default function HistoryScreen() {
   const { payments, updatePayment } = usePayments();
+  const { tokens } = useTheme();
   const { open, close } = useDialog();
   const {
     handleExportBackup,
@@ -143,32 +149,70 @@ export default function HistoryScreen() {
 
   return (
     <Screen padTop={false}>
-      <Text>History</Text>
+      <View
+        style={{
+          flexDirection: 'row',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: spacing.sm,
+          marginBottom: spacing.lg,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: tokens.fontDisplay,
+            fontSize: typeScale.displayLgMobile.fontSize,
+            lineHeight: typeScale.displayLgMobile.lineHeight,
+          }}
+        >
+          {copy.history}
+        </Text>
+        <Button
+          variant="secondary"
+          onPress={openExport}
+          icon={<Download size={iconSize.md} color={tokens.text} />}
+          style={{ minHeight: layout.minTarget }}
+        >
+          {copy.exportData}
+        </Button>
+      </View>
       <Field
-        label="Search payee, note or category"
+        label={copy.historySearch}
         value={query}
         onChangeText={setQuery}
+        icon={<Search size={iconSize.md} color={tokens.textMuted} />}
       />
-      <Field
-        label="From (YYYY-MM-DD)"
-        value={fromText}
-        onChangeText={setFromText}
-      />
-      <Field
-        label="To (YYYY-MM-DD)"
-        value={toText}
-        onChangeText={setToText}
-      />
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
+        <Field
+          label={copy.fromLabel}
+          placeholder={copy.datePlaceholder}
+          value={fromText}
+          onChangeText={setFromText}
+          style={{ flex: 1 }}
+        />
+        <Field
+          label={copy.toLabel}
+          placeholder={copy.datePlaceholder}
+          value={toText}
+          onChangeText={setToText}
+          style={{ flex: 1 }}
+        />
+      </View>
       {rangeIsSet ? (
-        <Button variant="text" onPress={clearRange}>
-          Clear filter
+        <Button variant="text" onPress={clearRange} style={{ minHeight: layout.minTarget }}>
+          {copy.clearFilter}
         </Button>
       ) : null}
       {groups.length === 0 && hasActiveFilter ? (
-        <Text variant="muted">No payments found.</Text>
+        <Text variant="muted" style={{ marginTop: spacing.lg }}>
+          {copy.noPaymentsFound}
+        </Text>
       ) : null}
       {groups.length === 0 && !hasActiveFilter ? (
-        <Text variant="muted">No payments yet.</Text>
+        <View style={{ alignItems: 'center', gap: spacing.sm, marginTop: spacing.xl }}>
+          <ReceiptText size={iconSize.xl} color={tokens.textMuted} />
+          <Text variant="muted">{copy.noPaymentsYet}</Text>
+        </View>
       ) : null}
       {navigation ? <FocusReload reload={reloadLendings} /> : null}
       {months.map(({ year, month }, i) => {
@@ -201,9 +245,6 @@ export default function HistoryScreen() {
           />
         );
       })}
-      <Button variant="secondary" onPress={openExport} style={{ marginTop: 16 }}>
-        Export data
-      </Button>
       <PdfMonthPicker
         visible={pdfPickerVisible}
         onDateChange={onPdfDateChange}

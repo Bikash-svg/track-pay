@@ -20,6 +20,26 @@ export const copy = {
   dailyAvg: 'Daily avg',
   topCat: 'Top cat',
   vsPrevMonth: (month: string) => `Vs ${month}`,
+  // Stitch Analytics (approved 2026-12-14).
+  analyticsBasedOn: (month: string, year: number) =>
+    `Based on payments recorded in ${month} ${year}`,
+  monthlyLimitPace: 'Monthly limit & pace',
+  projected: 'Projected',
+  categoriesTitle: 'Categories',
+  sixMonthTrend: '6-month trend',
+  limitInline: (amount: string) => `Limit ${amount}`,
+  topPayeeSummary: (payee: string) => `Top payee: ${payee}`,
+  topPayeesTitle: 'Top payees',
+  weekdaysTitle: 'Weekdays',
+  calendarTitle: 'Calendar',
+  // Stitch History (approved 2026-12-14).
+  historySearch: 'Search payee, note or category',
+  fromLabel: 'From',
+  toLabel: 'To',
+  datePlaceholder: 'YYYY-MM-DD',
+  clearFilter: 'Clear filter',
+  noPaymentsYet: 'No payments yet.',
+  noPaymentsFound: 'No payments found.',
   recentPaymentsLink: 'History →',
   borrowersPending: (n: number) =>
     `${n} borrower${n === 1 ? '' : 's'} pending`,
@@ -72,7 +92,7 @@ export const copy = {
   // D4.8 designed payment form (pulled forward).
   now: 'Now',
   payeePlaceholder: 'Merchant or recipient name',
-  notePlaceholder: 'e.g. Coffee, groceries, monthly bill',
+  notePlaceholder: 'Optional note',
   // 4-B.3 payment form (already in COPY.md dialogs).
   toWhom: 'To whom',
   whatWasThisFor: 'What was this for?',
@@ -97,12 +117,13 @@ export const copy = {
     summaryEmpty: 'No screenshots scanned yet.',
     summaryCount: (n: number) =>
       `${n} screenshot${n === 1 ? '' : 's'} scanned`,
+    pager: (current: number, total: number) => `${current} / ${total}`,
     scan: 'Scan',
-    verify: 'Verify',
+    verify: 'Verify payment',
     discard: 'Discard',
     scanAgain: 'Scan again',
     duplicateWarning: 'This receipt may be a duplicate of an existing payment.',
-    enterManually: 'Enter details manually',
+    enterManually: 'Enter manually',
     editPayment: 'Edit payment',
     removePayment: 'Remove payment',
     deleteReceiptConfirm: 'Delete this receipt?',
@@ -124,7 +145,7 @@ export const copy = {
     badge: {
       unscanned: 'Not scanned',
       scanning: 'Scanning',
-      scanned: 'Ready',
+      scanned: 'Scanned',
       verified: 'Verified',
       error: 'Error',
     },
@@ -135,6 +156,7 @@ export const copy = {
   lending: {
     title: 'Lending / Due',
     total: 'Total due',
+    activeCount: (n: number) => `${n} active`,
     pending: 'Pending',
     returned: 'Returned',
     empty: 'No lendings yet.',
@@ -182,4 +204,18 @@ export const copy = {
   pdfComingSoonMessage: 'Coming soon.',
   lastExportLabel: 'Last export:',
   lastExportNever: 'Never',
+  // Stitch Settings (approved 2026-12-14, ST7; open questions 38–41 at defaults).
+  settingsTitle: 'Settings',
+  localProfile: 'Local profile',
+  editAction: 'Edit',
+  monthlyLimit: 'Monthly limit',
+  limitAlwaysOn: 'Limit alerts always on',
+  dailyReminder: 'Daily reminder',
+  dataAndBackup: 'Data & backup',
+  lastDate: (date: string) => `Last: ${date}`,
+  exportAction: 'Export',
+  importAction: 'Import',
+  pdfAction: 'PDF',
+  privacyFooter:
+    'Track Pay keeps everything on this phone. It records payments you share as screenshots or add by hand. It does not detect payments made elsewhere and it never starts a payment.',
 } as const;

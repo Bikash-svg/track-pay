@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { Screen, Text, Button, Field, copy } from '../../ui';
+import { Screen, Text, Button, Field, Card, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
+import { borderWidth, layout, radii, spacing, typeScale } from '../../ui/theme';
 import { getProfile, setProfile, type Profile } from '../../data/settings';
 import { sanitizeName } from '../../domain/profile';
 
@@ -46,38 +47,40 @@ export function ProfileSection() {
     return <Text>Loading…</Text>;
   }
 
-  const displayName = [profile.firstName, profile.surname].filter(Boolean).join(' ') || 'No name set';
+  const displayName = [profile.firstName, profile.surname].filter(Boolean).join(' ') || copy.localProfile;
   const initials = (profile.firstName?.charAt(0) ?? 'T').toUpperCase();
 
   return (
-    <View>
-      <Text style={{ fontFamily: tokens.fontHeading, fontSize: 16, marginBottom: 8 }}>
-        Profile
-      </Text>
+    <Card>
       {!editing ? (
-        <View>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
+        <View style={{ gap: spacing.md }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
             <View style={{
-              width: 44, height: 44, borderRadius: 22,
-              backgroundColor: tokens.interactive,
-              alignItems: 'center', justifyContent: 'center', marginRight: 12,
+              width: layout.avatarLarge, height: layout.avatarLarge, borderRadius: radii.full,
+              backgroundColor: tokens.accentAmber,
+              borderWidth: borderWidth.thick, borderColor: tokens.border,
+              alignItems: 'center', justifyContent: 'center',
             }}>
-              <Text style={{ fontFamily: tokens.fontHeading, fontSize: 18 }}>{initials}</Text>
+              <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, color: tokens.onAccent }}>{initials}</Text>
             </View>
-            <Text>{displayName}</Text>
+            <Text style={{ flex: 1, fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
+              {displayName}
+            </Text>
           </View>
-          <Button onPress={() => setEditing(true)}>Edit profile</Button>
+          <Button variant="secondary" onPress={() => setEditing(true)} style={{ minHeight: layout.minTarget }}>
+            {copy.editAction}
+          </Button>
         </View>
       ) : (
-        <View>
+        <View style={{ gap: spacing.sm }}>
           <Field label="First name" value={firstName} onChangeText={setFirstName} />
           <Field label="Surname" value={surname} onChangeText={setSurname} />
-          <View style={{ flexDirection: 'row', gap: 8, marginTop: 12 }}>
-            <Button onPress={handleSave}>Save</Button>
-            <Button variant="secondary" onPress={handleCancel}>Cancel</Button>
+          <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.sm }}>
+            <Button onPress={handleSave} style={{ flex: 1, minHeight: layout.minTarget }}>Save</Button>
+            <Button variant="secondary" onPress={handleCancel} style={{ flex: 1, minHeight: layout.minTarget }}>Cancel</Button>
           </View>
         </View>
       )}
-    </View>
+    </Card>
   );
 }

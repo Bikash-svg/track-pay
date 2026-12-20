@@ -6,9 +6,9 @@ import {
   CalendarDays,
   Car,
   Info,
-  HandCoins,
-  ReceiptText,
-  Shapes,
+  Handshake,
+  Receipt,
+  ShoppingBasket,
   ShoppingBag,
   Utensils,
   User,
@@ -22,6 +22,7 @@ import type { Payment, PaymentInput } from '../data/payments';
 import type { LendingInput } from '../data/lending';
 import { useTheme } from './useTheme';
 import { copy } from './copy';
+import { borderWidth, layout, radii, spacing, typeScale } from './theme';
 import { validateAmount, validatePayee, validatePaidAt, CATEGORIES, type PaymentCategory } from '../domain/paymentForm';
 import { formatPaise } from '../domain/amount';
 
@@ -43,10 +44,10 @@ type CategoryIcon = React.ComponentType<{ size?: number; color?: string }>;
 const CATEGORY_ICONS: Record<PaymentCategory, CategoryIcon> = {
   Food: Utensils,
   Shopping: ShoppingBag,
-  Bills: ReceiptText,
+  Bills: Receipt,
   Transport: Car,
-  Other: Shapes,
-  Lending: HandCoins,
+  Other: ShoppingBasket,
+  Lending: Handshake,
 };
 
 // Date utility functions
@@ -80,6 +81,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
     mode === 'edit' && initial ? formatPaise(initial.amountPaise) : '',
   );
 
+  const [amountFocused, setAmountFocused] = useState(false);
   const [payeeName, setPayeeName] = useState(() => {
     if (mode === 'edit' && initial) {
       return initial.payeeName;
@@ -225,24 +227,29 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
   };
 
   return (
-    <Card style={{ padding: 16 }}>
+    <Card style={{ padding: spacing.lg }}>
+      <Text variant="muted" style={{ marginBottom: spacing.xs }}>{copy.amount}</Text>
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
+          gap: spacing.sm,
           backgroundColor: tokens.interactive,
-          borderColor: tokens.border,
-          borderWidth: 1,
-          borderRadius: 8,
-          paddingHorizontal: 12,
-          paddingVertical: 8,
-          marginBottom: 4,
+          borderColor: amountFocused ? tokens.primary : tokens.border,
+          borderWidth: borderWidth.thick,
+          borderRadius: radii.sm,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.sm,
+          marginBottom: spacing.xs,
         }}
       >
         <Text
-          variant="numeric"
-          style={{ fontSize: AMOUNT_FONT_SIZE, color: tokens.text }}
+          style={{
+            fontFamily: tokens.fontNumeric,
+            fontSize: typeScale.monoLg.fontSize,
+            lineHeight: typeScale.monoLg.lineHeight,
+            color: tokens.text,
+          }}
         >
           {'\u20b9'}
         </Text>
@@ -251,12 +258,14 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
           accessibilityLabel={copy.amount}
           value={amount}
           onChangeText={setAmount}
+          onFocus={() => setAmountFocused(true)}
+          onBlur={() => setAmountFocused(false)}
           keyboardType="decimal-pad"
           placeholder="0.00"
           placeholderTextColor={tokens.textMuted}
           style={{
             flex: 1,
-            minHeight: 44,
+            minHeight: layout.minTarget,
             fontSize: AMOUNT_FONT_SIZE,
             lineHeight: AMOUNT_LINE_HEIGHT,
             fontFamily: tokens.fontNumeric,
@@ -266,14 +275,14 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
         />
       </View>
       {amountError && (
-        <Text variant="muted" style={{ marginBottom: 8 }}>{amountError}</Text>
+        <Text variant="muted" style={{ marginBottom: spacing.sm }}>{amountError}</Text>
       )}
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 6,
-          marginBottom: 16,
+          gap: spacing.sm,
+          marginBottom: spacing.lg,
         }}
       >
         <Info size={14} color={tokens.textMuted} />
@@ -300,19 +309,20 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
         placeholder={copy.notePlaceholder}
       />
 
-      <Text variant="muted" style={{ marginBottom: 8 }}>{copy.category}</Text>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+      <Text variant="muted" style={{ marginBottom: spacing.sm }}>{copy.category}</Text>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginBottom: spacing.lg }}>
         {CATEGORIES.map((cat) => {
           const Icon = CATEGORY_ICONS[cat];
           return (
             <Chip
               key={cat}
               selected={category === cat}
+              selectedColor={cat === 'Lending' ? tokens.accentPink : tokens.primary}
               onPress={() => setCategory(cat)}
               icon={
                 <Icon
                   size={14}
-                  color={category === cat ? tokens.primary : tokens.text}
+                  color={category === cat ? tokens.onAccent : tokens.text}
                 />
               }
             >
@@ -322,13 +332,13 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
         })}
       </View>
 
-      <Text variant="muted" style={{ marginBottom: 8 }}>{copy.date}</Text>
+      <Text variant="muted" style={{ marginBottom: spacing.sm }}>{copy.date}</Text>
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
-          gap: 8,
-          marginBottom: 16,
+          gap: spacing.sm,
+          marginBottom: spacing.lg,
         }}
       >
         <Pressable
@@ -339,13 +349,13 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
             flex: 1,
             flexDirection: 'row',
             alignItems: 'center',
-            gap: 8,
-            minHeight: 44,
-            paddingHorizontal: 12,
-            paddingVertical: 10,
-            borderWidth: 1,
+            gap: spacing.sm,
+            minHeight: layout.minTarget,
+            paddingHorizontal: spacing.md,
+            paddingVertical: spacing.sm,
+            borderWidth: borderWidth.thick,
             borderColor: tokens.border,
-            borderRadius: 8,
+            borderRadius: radii.sm,
             backgroundColor: tokens.interactive,
           }}
         >
@@ -356,6 +366,12 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
           variant="secondary"
           onPress={setDateToNow}
           accessibilityLabel={copy.now}
+          style={{
+            backgroundColor: tokens.card,
+            borderWidth: borderWidth.thick,
+            borderColor: tokens.border,
+            borderRadius: radii.sm,
+          }}
         >
           {copy.now}
         </Button>
@@ -379,7 +395,7 @@ export function PaymentFormDialog({ mode, initial, onSaved, onLendingSaved, onCa
         />
       )}
 
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: 24 }}>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: spacing.xl }}>
         <Button
           variant="secondary"
           onPress={onCancel}

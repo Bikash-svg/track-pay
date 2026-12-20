@@ -21,6 +21,13 @@ import { formatMoney } from '../../ui/Money';
 import { MetricText } from '../../ui/MetricText';
 import { Text } from '../../ui/Text';
 import { useTheme } from '../../ui/useTheme';
+import { copy } from '../../ui/copy';
+import {
+  borderWidth,
+  radii,
+  spacing,
+  typeScale,
+} from '../../ui/theme';
 
 interface MonthCalendarProps {
   readonly payments: readonly Payment[];
@@ -134,9 +141,7 @@ export function MonthCalendar({
   return (
     <View>
       <Card>
-        <Text style={{ fontFamily: tokens.fontHeading, fontSize: 18, fontWeight: '700' }}>
-          Calendar
-        </Text>
+        <Text style={typeScale.titleMd}>{copy.calendarTitle}</Text>
 
       {/* Month name + total header */}
       <View
@@ -173,12 +178,12 @@ export function MonthCalendar({
           <Text
             style={{
               fontFamily: tokens.fontHeading,
-              fontSize: 16,
-              fontWeight: '700',
-              marginHorizontal: 8,
+              fontSize: typeScale.titleMd.fontSize,
+              lineHeight: typeScale.titleMd.lineHeight,
+              marginHorizontal: spacing.sm,
             }}
           >
-            {`${monthName(month)} ${year}`}
+            {`${monthName(month)} ${year} ▾`}
           </Text>
           <Pressable
             testID="calendar-next"
@@ -256,9 +261,9 @@ export function MonthCalendar({
                 aspectRatio: 1,
                 alignItems: 'center',
                 justifyContent: 'center',
-                borderWidth: isToday ? 1 : 0,
+                borderWidth: isToday ? borderWidth.thick : 0,
                 borderColor: isToday ? tokens.primary : 'transparent',
-                borderRadius: 12,
+                borderRadius: radii.md,
                 opacity: isFuture ? 0.4 : 1,
               }}
             >
@@ -376,8 +381,10 @@ export function MonthCalendar({
               onPress={() => {}}
               style={{
                 backgroundColor: tokens.card,
-                borderRadius: 12,
-                padding: 16,
+                borderRadius: radii.md,
+                borderWidth: borderWidth.thick,
+                borderColor: tokens.border,
+                padding: spacing.lg,
                 width: '80%',
                 maxHeight: '60%',
               }}

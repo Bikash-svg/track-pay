@@ -126,7 +126,6 @@ export function LendingPod({ showBorrowers = false }: LendingPodProps) {
                 key={group.borrowerName}
                 testID={`lending-mini-${index}`}
                 style={{
-                  minWidth: 140,
                   borderRadius: radii.md,
                   borderWidth: borderWidth.thick,
                   borderColor: tokens.border,

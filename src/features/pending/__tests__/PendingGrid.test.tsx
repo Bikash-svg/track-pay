@@ -219,16 +219,16 @@ function headerForThumb(thumb: any, dates: string[]): string | null {
   return null;
 }
 
-// The progress bar is the only View with height 4 and a percentage width.
+// The progress fill is the only View with a percentage width inside the 16 px bar.
 function progressBar(root: any) {
   return root.root.findAll(
     (node: any) => {
       const style = node.props?.style;
       const styles = Array.isArray(style) ? style : [style];
-      return styles.some(
+      return node.type === 'View' && styles.some(
         (entry: any) =>
           entry &&
-          entry.height === 4 &&
+          (entry.height === 16 || entry.height === '100%') &&
           typeof entry.width === 'string' &&
           entry.width.endsWith('%'),
       );
@@ -451,6 +451,23 @@ describe('PendingGrid multi-select', () => {
     expect(findButton(root, 'Deselect all')).toBeTruthy();
     expect(findButton(root, 'Select all')).toBeFalsy();
     expect(findButton(root, 'Delete selected')).toBeTruthy();
+  });
+
+  it('header Select all enters selection mode with every tile selected', async () => {
+    mockLoadAll.mockResolvedValue([ITEM_1, ITEM_2, ITEM_3]);
+    const root = await renderGrid();
+
+    expect(findButton(root, 'Select all')).toBeTruthy();
+    expect(allText(root)).not.toContain('selected');
+
+    act(() => {
+      findButton(root, 'Select all').props.onPress();
+    });
+
+    expect(allText(root)).toContain('3 selected');
+    expect(badgeOf(thumbnails(root)[0])).toBe(1);
+    expect(badgeOf(thumbnails(root)[2])).toBe(3);
+    expect(findButton(root, 'Deselect all')).toBeTruthy();
   });
 
   it('Deselect all clears every selection and disables Delete selected', async () => {

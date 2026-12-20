@@ -11,15 +11,17 @@ interface ChipProps {
   readonly onPress?: () => void;
   // D4.8: optional leading icon, rendered before the label.
   readonly icon?: React.ReactNode;
+  // ST9: optional selected fill (category chips: primary; Lending: accent pink).
+  readonly selectedColor?: string;
 }
 
-export function Chip({ children, style, selected, onPress, icon }: ChipProps) {
+export function Chip({ children, style, selected, onPress, icon, selectedColor }: ChipProps) {
   const { tokens } = useTheme();
   const content = (
     <View
       style={[
         {
-          backgroundColor: selected ? tokens.accentAmber : tokens.surfaceLow,
+          backgroundColor: selected ? (selectedColor ?? tokens.accentAmber) : tokens.surfaceLow,
           borderColor: tokens.border,
           borderWidth: borderWidth.thick,
           borderRadius: radii.full,

@@ -153,15 +153,15 @@ describe('DataSection', () => {
   it('renders Export, Import and PDF buttons', () => {
     const root = render(<DataSection />);
     const text = allText(root);
-    expect(text).toContain('Export data');
-    expect(text).toContain('Import data');
-    expect(text).toContain('Monthly PDF statement');
+    expect(text).toContain('Export');
+    expect(text).toContain('Import');
+    expect(text).toContain('PDF');
   });
 
   it('renders last export time', () => {
     const root = render(<DataSection />);
     const text = allText(root);
-    expect(text).toContain('Last export:');
+    expect(text).toContain('Last: Never');
     expect(text).toContain('Never');
   });
 
@@ -171,7 +171,7 @@ describe('DataSection', () => {
       (node: any) =>
         typeof node.props?.onPress === 'function' &&
         typeof node.props?.children === 'string' &&
-        node.props.children === 'Export data',
+        node.props.children === 'Export',
     );
     act(() => { exportBtn.props.onPress(); });
     const alertMock = Alert.alert as jest.Mock;
@@ -193,7 +193,7 @@ describe('DataSection', () => {
       (node: any) =>
         typeof node.props?.onPress === 'function' &&
         typeof node.props?.children === 'string' &&
-        node.props.children === 'Import data',
+        node.props.children === 'Import',
     );
     act(() => { importBtn.props.onPress(); });
 
@@ -222,7 +222,7 @@ describe('DataSection', () => {
       (node: any) =>
         typeof node.props?.onPress === 'function' &&
         typeof node.props?.children === 'string' &&
-        node.props.children === 'Import data',
+        node.props.children === 'Import',
     );
     act(() => { importBtn.props.onPress(); });
 
@@ -239,7 +239,7 @@ describe('DataSection', () => {
 
   it('backup shares the JSON file with the share sheet and records the export', async () => {
     const root = render(<DataSection />);
-    pressButton(root, 'Export data');
+    pressButton(root, 'Export');
 
     const alertMock = Alert.alert as jest.Mock;
     expect(alertMock).toHaveBeenCalled();
@@ -258,7 +258,7 @@ describe('DataSection', () => {
     const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(true as any);
 
     const root = render(<DataSection />);
-    pressButton(root, 'Export data');
+    pressButton(root, 'Export');
     await runAlertAction(Alert.alert as jest.Mock, 'Export');
 
     expect(openURL).toHaveBeenCalledWith(
@@ -274,7 +274,7 @@ describe('DataSection', () => {
     );
 
     const root = render(<DataSection />);
-    pressButton(root, 'Export data');
+    pressButton(root, 'Export');
     await runAlertAction(Alert.alert as jest.Mock, 'Export');
 
     expect(Alert.alert).toHaveBeenCalledWith('Error', 'Export failed.');
@@ -285,7 +285,7 @@ describe('DataSection', () => {
     const root = render(<DataSection />);
     expect(mockPickerProps.current).toBeNull();
 
-    pressButton(root, 'Monthly PDF statement');
+    pressButton(root, 'PDF');
 
     expect(mockPickerProps.current).not.toBeNull();
     expect(mockPickerProps.current.mode).toBe('date');
@@ -299,7 +299,7 @@ describe('DataSection', () => {
     setPaymentsSeed(payments);
 
     const root = render(<DataSection />);
-    pressButton(root, 'Monthly PDF statement');
+    pressButton(root, 'PDF');
 
     const chosen = new Date(2026, 9, 15);
     await act(async () => {
@@ -322,7 +322,7 @@ describe('DataSection', () => {
 
   it('a dismissed PDF picker does nothing', async () => {
     const root = render(<DataSection />);
-    pressButton(root, 'Monthly PDF statement');
+    pressButton(root, 'PDF');
 
     await act(async () => {
       await mockPickerProps.current.onChange(

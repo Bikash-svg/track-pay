@@ -374,7 +374,7 @@ describe('9.2 screen-level accessibility', () => {
 
     const text = allText(root);
     expect(text).toContain('Settings');
-    expect(text).toContain('Monthly spending limit');
+    expect(text).toContain('Monthly limit');
   });
 
   it('9.2a Settings: all four switches are named switches', async () => {
@@ -385,7 +385,7 @@ describe('9.2 screen-level accessibility', () => {
     expect(found.map((node: any) => node.props.accessibilityLabel)).toEqual(
       expect.arrayContaining([
         'Limit per month',
-        copy.dailyReminders,
+        copy.dailyReminder,
         copy.lockScreenDetails,
         copy.backupReminder,
       ]),

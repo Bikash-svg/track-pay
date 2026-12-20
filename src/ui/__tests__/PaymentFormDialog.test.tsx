@@ -6,6 +6,8 @@ import { StyleSheet } from 'react-native';
 import { ThemeProvider } from '../useTheme';
 import { PaymentFormDialog } from '../PaymentFormDialog';
 import { copy } from '../copy';
+import { light } from '../theme';
+import { borderWidth, radii, typeScale } from '../theme';
 import { CATEGORIES } from '../../domain/paymentForm';
 import type { Payment } from '../../data/payments';
 
@@ -28,6 +30,9 @@ jest.mock('lucide-react-native', () => {
     Car: make('Car'),
     Shapes: make('Shapes'),
     HandCoins: make('HandCoins'),
+    Receipt: make('Receipt'),
+    ShoppingBasket: make('ShoppingBasket'),
+    Handshake: make('Handshake'),
   };
 });
 
@@ -233,10 +238,10 @@ describe('D4.8 designed payment form', () => {
     for (const icon of [
       'Utensils',
       'ShoppingBag',
-      'ReceiptText',
+      'Receipt',
       'Car',
-      'Shapes',
-      'HandCoins',
+      'ShoppingBasket',
+      'Handshake',
     ]) {
       expect(hasIcon(root, icon)).toBe(true);
     }
@@ -397,5 +402,100 @@ describe('PaymentFormDialog edit mode', () => {
     expect(input.upiRef).toBeUndefined();
     expect(input.amountPaise).toBe(12000);
     expect(input.payeeName).toBe('Bob');
+  });
+});
+
+// ST11 gap fixes (2026-12-18): icon map, selected colours, amount well focus
+// ring, Now button styling, and the Optional note placeholder.
+function flatStyle(node: any): any {
+  return StyleSheet.flatten(node?.props?.style) as any;
+}
+
+function chipFill(root: any, label: string) {
+  const text = textNodes(root, label)[0];
+  let node = text;
+  while (node && !(flatStyle(node).backgroundColor && flatStyle(node).borderRadius !== undefined)) {
+    node = node.parent;
+  }
+  return flatStyle(node)?.backgroundColor;
+}
+
+describe('ST11 gap fixes: categories, amount well, Now, note placeholder', () => {
+  it('uses the approved icon map for every category', () => {
+    const root = renderForm(
+      <PaymentFormDialog mode="add" onSaved={() => {}} onCancel={() => {}} />,
+    );
+    expect(hasIcon(root, 'Utensils')).toBe(true);
+    expect(hasIcon(root, 'ShoppingBag')).toBe(true);
+    expect(hasIcon(root, 'Receipt')).toBe(true);
+    expect(hasIcon(root, 'Car')).toBe(true);
+    expect(hasIcon(root, 'ShoppingBasket')).toBe(true);
+    expect(hasIcon(root, 'Handshake')).toBe(true);
+    expect(hasIcon(root, 'Shapes')).toBe(false);
+    expect(hasIcon(root, 'HandCoins')).toBe(false);
+  });
+
+  it('fills the selected category chip with primary, and Lending with accent pink', () => {
+    const root = renderForm(
+      <PaymentFormDialog mode="add" onSaved={() => {}} onCancel={() => {}} />,
+    );
+    pressChip(root, 'Food');
+    expect(chipFill(root, 'Food')).toBe(light.primary);
+
+    pressChip(root, 'Lending');
+    expect(chipFill(root, 'Lending')).toBe(light.accentPink);
+    expect(chipFill(root, 'Food')).not.toBe(light.primary);
+  });
+
+  it('shows an Amount label and a ₹ at the monoLg size', () => {
+    const root = renderForm(
+      <PaymentFormDialog mode="add" onSaved={() => {}} onCancel={() => {}} />,
+    );
+    expect(textNodes(root, copy.amount).length).toBeGreaterThanOrEqual(1);
+    const rupee = textNodes(root, '₹')[0];
+    expect(flatStyle(rupee).fontSize).toBe(typeScale.monoLg.fontSize);
+  });
+
+  it('draws a 2px primary focus ring on the amount well while focused', () => {
+    const root = renderForm(
+      <PaymentFormDialog mode="add" onSaved={() => {}} onCancel={() => {}} />,
+    );
+    const input = findHostInput(root, copy.amount);
+    const well = input.parent;
+    expect(flatStyle(well).borderWidth).toBe(borderWidth.thick);
+    expect(flatStyle(well).borderColor).not.toBe(light.primary);
+
+    act(() => {
+      input.props.onFocus();
+    });
+    const focused = findHostInput(root, copy.amount).parent;
+    expect(flatStyle(focused).borderColor).toBe(light.primary);
+    expect(flatStyle(focused).borderWidth).toBe(borderWidth.thick);
+  });
+
+  it('styles the Now button as a 2px bordered card with rounded-sm corners', () => {
+    const root = renderForm(
+      <PaymentFormDialog mode="add" onSaved={() => {}} onCancel={() => {}} />,
+    );
+    const now = root.root.findAll(
+      (n: any) => n.props?.accessibilityLabel === copy.now && typeof n.props?.onPress === 'function',
+      { deep: true },
+    )[0];
+    const style = flatStyle(now);
+    expect(style.borderWidth).toBe(borderWidth.thick);
+    expect(style.borderRadius).toBe(radii.sm);
+    expect(style.backgroundColor).toBe(light.card);
+  });
+
+  it('uses Optional note as the note placeholder', () => {
+    expect(copy.notePlaceholder).toBe('Optional note');
+    const root = renderForm(
+      <PaymentFormDialog mode="add" onSaved={() => {}} onCancel={() => {}} />,
+    );
+    const placeholders = root.root.findAll(
+      (n: any) => n.props?.placeholder === 'Optional note',
+      { deep: true },
+    );
+    expect(placeholders.length).toBeGreaterThanOrEqual(1);
   });
 });

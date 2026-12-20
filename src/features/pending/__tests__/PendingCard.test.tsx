@@ -225,6 +225,34 @@ describe('PendingCard', () => {
     expect(findButton(root, 'Remove payment')).toBeTruthy();
   });
 
+  it('header row shows Back, the pager pill and Discard with the current page number', async () => {
+    mockLoadAll.mockResolvedValue([UNSCANNED, VERIFIED]);
+
+    const root = await renderCard();
+
+    const header = root.root.findAll(
+      (node: any) => node.props?.testID === 'pending-card-header',
+      { deep: true },
+    )[0];
+    expect(header).toBeTruthy();
+    const headerText = textOf(header);
+    expect(headerText).toContain('1 / 2');
+    expect(headerText).toContain('Back');
+    expect(headerText).toContain('Discard');
+  });
+
+  it('verified payment and lending blocks use the folder card', async () => {
+    const { FolderCard } = require('../../../ui/FolderCard');
+    mockLoadAll.mockResolvedValue([VERIFIED]);
+    mockPayments.push(PAYMENT);
+
+    const root = await renderCard();
+
+    const folder = root.root.findAll((node: any) => node.type === FolderCard, { deep: true });
+    expect(folder.length).toBeGreaterThan(0);
+    expect(textOf(folder[0])).toContain('Edit payment');
+  });
+
   it('Edit opens the prefilled dialog and saves with the persisted payment id', async () => {
     mockLoadAll.mockResolvedValue([VERIFIED]);
     mockPayments.push(PAYMENT);
@@ -334,7 +362,7 @@ describe('PendingCard', () => {
     });
 
     await act(async () => {
-      findButton(root, 'Verify').props.onPress();
+      findButton(root, 'Verify payment').props.onPress();
     });
 
     expect(mockAddLending).not.toHaveBeenCalled();
@@ -361,7 +389,7 @@ describe('PendingCard', () => {
     });
 
     await act(async () => {
-      findButton(root, 'Verify').props.onPress();
+      findButton(root, 'Verify payment').props.onPress();
     });
 
     expect(mockAddLending).toHaveBeenCalledWith({
@@ -390,7 +418,7 @@ describe('PendingCard', () => {
       findField(root, 'Date').props.onChangeText('2026-03-05 09:30');
     });
     await act(async () => {
-      findButton(root, 'Verify').props.onPress();
+      findButton(root, 'Verify payment').props.onPress();
     });
 
     expect(mockAddLending).toHaveBeenCalledWith({
@@ -416,7 +444,7 @@ describe('PendingCard', () => {
       findField(root, 'Date').props.onChangeText('');
     });
     await act(async () => {
-      findButton(root, 'Verify').props.onPress();
+      findButton(root, 'Verify payment').props.onPress();
     });
 
     // SCANNED.scanResult.paidAt === 1, so the fallback is that instant.
@@ -436,7 +464,7 @@ describe('PendingCard', () => {
     const root = await renderCard();
 
     await act(async () => {
-      findButton(root, 'Verify').props.onPress();
+      findButton(root, 'Verify payment').props.onPress();
     });
 
     expect(mockAddPayment).toHaveBeenCalledTimes(1);
@@ -475,7 +503,7 @@ describe('PendingCard', () => {
       findField(root, 'To whom').props.onChangeText('Asha');
     });
     await act(async () => {
-      findButton(root, 'Verify').props.onPress();
+      findButton(root, 'Verify payment').props.onPress();
     });
 
     expect(mockAddLending).toHaveBeenCalledWith({

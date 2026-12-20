@@ -8,8 +8,9 @@ import {
   ScrollView,
 } from 'react-native';
 import DateTimePicker from '@react-native-community/datetimepicker';
-import { Text, Button, Toggle, copy } from '../../ui';
+import { Text, Button, Toggle, Card, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
+import { borderWidth, layout, radii, spacing, typeScale } from '../../ui/theme';
 import {
   getReminderTimes,
   setReminderTimes,
@@ -157,49 +158,57 @@ export function RemindersSection() {
   const quietRowStyle: object = {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
+    gap: spacing.sm,
+    marginBottom: spacing.sm,
+  };
+
+  const pillText = {
+    color: tokens.text,
+    fontSize: typeScale.bodyMd.fontSize,
+    lineHeight: typeScale.bodyMd.lineHeight,
+  };
+
+  const pillBox = {
+    flexDirection: 'row' as const,
+    alignItems: 'center' as const,
+    backgroundColor: tokens.interactive,
+    borderColor: tokens.border,
+    borderWidth: borderWidth.thick,
+    borderRadius: radii.sm,
+    paddingHorizontal: spacing.md,
+    minHeight: layout.minTarget,
   };
 
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
       <ScrollView keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-        <View>
-          <Text style={{ fontFamily: tokens.fontHeading, fontSize: 16, marginBottom: 8 }}>
-            {copy.dailyReminders}
+        <Card>
+          <View style={{ gap: spacing.md }}>
+          <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
+            {copy.dailyReminder}
           </Text>
-          <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
-            <Text>{copy.dailyReminders}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+            <Text>{copy.dailyReminder}</Text>
             <Toggle
               value={remindersOn}
               onValueChange={handleToggleReminders}
-              accessibilityLabel={copy.dailyReminders}
+              accessibilityLabel={copy.dailyReminder}
             />
           </View>
           {remindersOn && (
-            <View>
+            <View style={{ gap: spacing.md }}>
               <Text variant="secondary">{copy.reminderTimes}</Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 8 }}>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
                 {reminderTimes.map((time) => (
                   <Pressable
                     key={time}
                     onPress={() => handleRemoveTime(time)}
                     accessibilityRole="button"
                     accessibilityLabel={`${time} ${copy.remove}`}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      backgroundColor: tokens.interactive,
-                      borderColor: tokens.border,
-                      borderWidth: 1,
-                      borderRadius: 8,
-                      paddingHorizontal: 10,
-                      paddingVertical: 6,
-                      minHeight: 44,
-                    }}
+                    style={[pillBox, { paddingVertical: spacing.xs }]}
                   >
-                    <Text style={{ color: tokens.text, fontSize: 14 }}>{time}</Text>
-                    <Text style={{ color: tokens.text, fontSize: 14, marginLeft: 6 }}>
+                    <Text style={pillText}>{time}</Text>
+                    <Text style={[pillText, { marginLeft: spacing.xs }]}>
                       {copy.remove}
                     </Text>
                   </Pressable>
@@ -220,7 +229,7 @@ export function RemindersSection() {
                   onChange={handleTimePickerChange}
                 />
               )}
-              <Text variant="muted" style={{ marginBottom: 8 }}>
+              <Text variant="muted">
                 {`No reminders from ${formatTime12h(quietFrom || '23:00')} to ${formatTime12h(quietTo || '07:00')}`}
               </Text>
               <View style={quietRowStyle}>
@@ -231,24 +240,13 @@ export function RemindersSection() {
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={`Quiet hours from ${quietFrom || '23:00'}`}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    backgroundColor: tokens.interactive,
-                    borderColor: tokens.border,
-                    borderWidth: 1,
-                    borderRadius: 8,
-                    paddingHorizontal: 10,
-                    paddingVertical: 8,
-                    minWidth: 70,
-                    minHeight: 44,
-                  }}
+                  style={pillBox}
                 >
-                  <Text style={{ color: tokens.text, fontSize: 14 }}>
+                  <Text style={pillText}>
                     {quietFrom || '23:00'}
                   </Text>
                 </Pressable>
-                <Text style={{ color: tokens.text, fontSize: 14 }}>to</Text>
+                <Text style={pillText}>to</Text>
                 <Pressable
                   onPress={() => {
                     setQuietToDate(new Date());
@@ -256,20 +254,9 @@ export function RemindersSection() {
                   }}
                   accessibilityRole="button"
                   accessibilityLabel={`Quiet hours to ${quietTo || '07:00'}`}
-                  style={{
-                    flexDirection: 'row',
-                    alignItems: 'center',
-                    backgroundColor: tokens.interactive,
-                    borderColor: tokens.border,
-                    borderWidth: 1,
-                    borderRadius: 8,
-                    paddingHorizontal: 10,
-                    paddingVertical: 8,
-                    minWidth: 70,
-                    minHeight: 44,
-                  }}
+                  style={pillBox}
                 >
-                  <Text style={{ color: tokens.text, fontSize: 14 }}>
+                  <Text style={pillText}>
                     {quietTo || '07:00'}
                   </Text>
                 </Pressable>
@@ -292,7 +279,7 @@ export function RemindersSection() {
                   onChange={handleQuietToPickerChange}
                 />
               )}
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
                 <Text>{copy.lockScreenDetails}</Text>
                 <Toggle
                   value={lockScreenOn}
@@ -300,10 +287,10 @@ export function RemindersSection() {
                   accessibilityLabel={copy.lockScreenDetails}
                 />
               </View>
-              <Text variant="muted" style={{ marginBottom: 8 }}>
+              <Text variant="muted">
                 {copy.lockScreenDetailsOff}
               </Text>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
                 <Text>{copy.backupReminder}</Text>
                 <Toggle
                   value={backupReminderOn}
@@ -311,19 +298,20 @@ export function RemindersSection() {
                   accessibilityLabel={copy.backupReminder}
                 />
               </View>
-              <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 8 }}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
                 <Text>{copy.limitAlertsAlwaysOn}</Text>
               </View>
-              <Button onPress={handleOpenBatterySettings} accessibilityLabel={copy.batterySettings}>
+              <Button onPress={handleOpenBatterySettings} accessibilityLabel={copy.batterySettings} style={{ minHeight: layout.minTarget }}>
                 {copy.batterySettings}
               </Button>
-              <Text variant="muted" style={{ marginBottom: 8 }}>
+              <Text variant="muted">
                 Android lets you block any notification channel in system settings. The app cannot
                 prevent that.
               </Text>
             </View>
           )}
-        </View>
+          </View>
+        </Card>
       </ScrollView>
     </KeyboardAvoidingView>
   );

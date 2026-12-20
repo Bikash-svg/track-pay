@@ -107,22 +107,25 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 ## Analytics (title "Analytics", month picker "{Month} ▾")
 
 - Analytics
-- {Month} ▾
-- Monthly limit
-- ₹3,630 of ₹15,000
-- 24% used
-- ₹11,370 left
-- ₹X over
-- Daily average ₹330
-- Projected month end ₹10,230 (estimate)
-- Headroom ₹4,770
+- Based on payments recorded in {Month} {Year}
+- Lending / Due
+- Monthly limit & pace
+- {percent}% used
+- Limit ₹{limit}
+- Daily avg
+- Projected
+- estimate
 - vs last month, same days: {+/-}{n}% ({amount})
+- Categories
+- 6-month trend
+- Top payee: {payee}
+- Top payees
+- Weekdays
+- Calendar
+- {Month} ▾
 - No spending this month
-- of ₹15,000
-- 12.5k
 - ● Most spent
 - ● Least spent
-- Based on payments recorded in Track Pay.
 
 ## Lending
 
@@ -311,3 +314,20 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Recent payments
 - Pending receipts
 - See all
+
+## Stitch design — approved ST5–ST11 strings (2026-12-14, Q22–Q41 at defaults)
+
+- Settings: Settings; Local profile (shown only when no name is set, Q40); Edit; Monthly limit; Limit alerts always on; Daily reminder; Data & backup; Last: {date}; Export; Import; PDF; privacy footer: "Track Pay keeps everything on this phone. It records payments you share as screenshots or add by hand. It does not detect payments made elsewhere and it never starts a payment."
+- History: From / To with placeholder YYYY-MM-DD (Q24: date filters only, "Not verified" stays retired).
+- Analytics: Monthly limit & pace; Projected; Categories; 6-month trend; Top payee: {payee}; Top payees; Weekdays; Calendar; {Month} ▾.
+- Verify Pending: back button; count; See all; Start scanning (see Q25/Q26 at defaults: capture-date groups, selection badge top-left).
+- Lending: Total due; borrowers count pending ("2 active" counts grouped borrowers, Q39).
+- Dialogs: Optional note; What was this for?; Merchant or recipient name (Q36, Q37 at defaults; the "Enter whole rupees" and "Use at most 2 decimal places" split is resolved as paise validation with the current message, Q35).
+
+## Stitch design — ST8–ST11 gap fixes (2026-12-18)
+
+- Verify Pending: Select all (header button, enters selection with every receipt selected).
+- Pending card pager: {current} / {total} (header of the receipt page).
+- Lending: {n} active (n = borrowers with a pending amount above ₹0, Q39).
+- Add/Edit payment note placeholder: Optional note (replaces "e.g. Coffee, groceries, monthly bill").
+- Category icons (no renames): Food = Utensils, Shopping = ShoppingBag, Bills = Receipt, Transport = Car, Other = ShoppingBasket, Lending = Handshake.

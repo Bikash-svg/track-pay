@@ -4,6 +4,7 @@ import { useTheme } from '../../ui/useTheme';
 import { Text } from '../../ui/Text';
 import { formatMoney } from '../../ui/Money';
 import { PayRow } from '../../ui/PayRow';
+import { borderWidth, layout, radii, spacing, typeScale } from '../../ui/theme';
 import { dateLabel } from '../../domain/dateLabel';
 import type { Payment } from '../../data/payments';
 import type { LendingRecord } from '../../data/lending';
@@ -53,14 +54,36 @@ export function MonthGroup({
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          minHeight: 44,
-          padding: 12,
-          borderBottomWidth: 1,
-          borderBottomColor: tokens.border,
+          gap: spacing.sm,
+          minHeight: layout.minTarget,
+          paddingHorizontal: spacing.md,
+          paddingVertical: spacing.sm,
+          backgroundColor: tokens.accentAmber,
+          borderWidth: borderWidth.thick,
+          borderColor: tokens.border,
+          borderRadius: radii.md,
         }}
       >
-        <Text>{`${monthName} ${year}`}</Text>
-        <Text>{`Spent ${formatMoney(monthTotal)}`}</Text>
+        <Text
+          style={{
+            color: tokens.onAccent,
+            fontFamily: tokens.fontHeading,
+            fontSize: typeScale.titleMd.fontSize,
+            lineHeight: typeScale.titleMd.lineHeight,
+          }}
+        >
+          {`${monthName} ${year}`}
+        </Text>
+        <Text
+          style={{
+            color: tokens.onAccent,
+            fontFamily: tokens.fontNumeric,
+            fontSize: typeScale.monoSm.fontSize,
+            lineHeight: typeScale.monoSm.lineHeight,
+          }}
+        >
+          {`Spent ${formatMoney(monthTotal)}`}
+        </Text>
       </Pressable>
       {open &&
         payments.map((p) => (

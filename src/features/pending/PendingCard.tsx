@@ -11,8 +11,10 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
-import { Screen, Text, Button, Field, Chip, copy } from '../../ui';
+import { Screen, Text, Button, Field, Chip, Card, FolderCard, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
+import { borderWidth, iconSize, layout, radii, spacing, typeScale } from '../../ui/theme';
+import { ArrowLeft } from 'lucide-react-native';
 import { useDialog } from '../../ui/DialogProvider';
 import { PaymentFormDialog } from '../../ui/PaymentFormDialog';
 import { loadAll, removeOne, markVerified, type PendingItem } from '../../data/pendingItems';
@@ -379,11 +381,50 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   };
 
   const renderCardContent = (item: PendingItem) => (
-    <View style={{ padding: 16, backgroundColor: tokens.canvas }}>
-      <Image
-        source={{ uri: item.imagePath }}
-        style={{ width: '100%', height: 280, resizeMode: 'contain' }}
-      />
+    <View style={{ padding: spacing.lg, gap: spacing.md, backgroundColor: tokens.canvas }}>
+      <View
+        testID="pending-card-header"
+        style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}
+      >
+        <Button
+          variant="secondary"
+          onPress={goBack}
+          icon={<ArrowLeft size={iconSize.lg} color={tokens.text} />}
+          style={{ minHeight: layout.minTarget }}
+        >
+          {copy.pending.back}
+        </Button>
+        <View
+          style={{
+            minHeight: layout.minTarget,
+            paddingHorizontal: spacing.md,
+            justifyContent: 'center',
+            borderRadius: radii.full,
+            borderWidth: borderWidth.thick,
+            borderColor: tokens.border,
+            backgroundColor: tokens.surfaceLow,
+          }}
+        >
+          <Text style={{ fontFamily: tokens.fontNumeric, fontSize: typeScale.monoSm.fontSize, lineHeight: typeScale.monoSm.lineHeight }}>
+            {copy.pending.pager(allItems.findIndex((i) => i.id === item.id) + 1, allItems.length)}
+          </Text>
+        </View>
+        <Button variant="danger" onPress={handleDiscard} style={{ minHeight: layout.minTarget }}>
+          {copy.pending.discard}
+        </Button>
+      </View>
+      <Card style={{ padding: spacing.sm }}>
+        <Image
+          source={{ uri: item.imagePath }}
+          style={{
+            width: '100%',
+            aspectRatio: 3 / 4,
+            borderRadius: radii.sm,
+            resizeMode: 'contain',
+            backgroundColor: tokens.surfaceLow,
+          }}
+        />
+      </Card>
       <Text>{badgeLabel(item.status)}</Text>
 
       {item.status === 'unscanned' && (
@@ -394,8 +435,6 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
           {retryCount >= 3 && (
             <Button onPress={handleEnterManually}>{copy.pending.enterManually}</Button>
           )}
-          <Button onPress={handleDiscard}>{copy.pending.discard}</Button>
-          <Button onPress={goBack}>{copy.pending.back}</Button>
         </View>
       )}
 
@@ -409,7 +448,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
         <View>
           <Text>{item.error}</Text>
           {__DEV__ && item.scanResult?.rawLines && (
-            <Text style={{ fontSize: 10, fontFamily: 'monospace' }}>
+            <Text style={{ fontFamily: tokens.fontNumeric, fontSize: typeScale.monoSm.fontSize, lineHeight: typeScale.monoSm.lineHeight }}>
               {item.scanResult.rawLines.join('\n')}
             </Text>
           )}
@@ -419,13 +458,12 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
           {retryCount >= 3 && (
             <Button onPress={handleEnterManually}>{copy.pending.enterManually}</Button>
           )}
-          <Button onPress={handleDiscard}>{copy.pending.discard}</Button>
-          <Button onPress={goBack}>{copy.pending.back}</Button>
         </View>
       )}
 
       {item.status === 'scanned' && item.scanResult && (
-        <View>
+        <Card>
+          <View style={{ gap: spacing.sm }}>
           {item.scanResult.duplicateOfPaymentId && (
             <Text>{copy.pending.duplicateWarning}</Text>
           )}
@@ -448,7 +486,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
             error={payeeError}
           />
           {category === 'Lending' && previousBorrowers.length > 0 && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
+            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
               {previousBorrowers.map((name) => (
                 <Chip
                   key={name}
@@ -471,41 +509,47 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
             }}
           />
           {dateError ? <Text>{dateError}</Text> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
             {CATEGORIES.map((c) => (
               <Chip
                 key={c}
                 selected={category === c}
+                selectedColor={c === 'Lending' ? tokens.accentPink : tokens.primary}
                 onPress={() => setCategory(c as PaymentCategory)}
               >
                 {c}
               </Chip>
             ))}
           </View>
-          <Button disabled={verifying} onPress={handleVerify}>
+          <Button disabled={verifying} onPress={handleVerify} style={{ minHeight: layout.minTarget }}>
             {copy.pending.verify}
           </Button>
-          <Button onPress={handleDiscard}>{copy.pending.discard}</Button>
-          <Button onPress={goBack}>{copy.pending.back}</Button>
-        </View>
+          </View>
+        </Card>
       )}
 
       {item.status === 'verified' && verifiedPayment && (
-        <View>
-          <Text>{badgeLabel(item.status)}</Text>
-          <Button onPress={handleEdit}>{copy.pending.editPayment}</Button>
-          <Button onPress={handleRemove}>{copy.pending.removePayment}</Button>
-          <Button onPress={goBack}>{copy.pending.back}</Button>
-        </View>
+        <FolderCard tabColor={tokens.primary}>
+          <View style={{ gap: spacing.sm }}>
+            <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
+              {badgeLabel(item.status)}
+            </Text>
+            <Button onPress={handleEdit} style={{ minHeight: layout.minTarget }}>{copy.pending.editPayment}</Button>
+            <Button variant="danger" onPress={handleRemove} style={{ minHeight: layout.minTarget }}>{copy.pending.removePayment}</Button>
+          </View>
+        </FolderCard>
       )}
 
       {item.status === 'verified' && verifiedLending && !verifiedPayment && (
-        <View>
-          <Text>{badgeLabel(item.status)}</Text>
-          <Button onPress={handleEdit}>{copy.pending.editPayment}</Button>
-          <Button onPress={handleRemove}>{copy.pending.removePayment}</Button>
-          <Button onPress={goBack}>{copy.pending.back}</Button>
-        </View>
+        <FolderCard tabColor={tokens.accentPink}>
+          <View style={{ gap: spacing.sm }}>
+            <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
+              {badgeLabel(item.status)}
+            </Text>
+            <Button onPress={handleEdit} style={{ minHeight: layout.minTarget }}>{copy.pending.editPayment}</Button>
+            <Button variant="danger" onPress={handleRemove} style={{ minHeight: layout.minTarget }}>{copy.pending.removePayment}</Button>
+          </View>
+        </FolderCard>
       )}
     </View>
   );

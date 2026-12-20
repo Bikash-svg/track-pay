@@ -106,14 +106,23 @@ function allText(root: any): string {
 }
 
 describe('7.3b limit display on Analytics', () => {
+  beforeEach(() => {
+    jest.useFakeTimers({ now: new Date(2026, 11, 14, 12) });
+  });
+
+  afterEach(() => {
+    jest.useRealTimers();
+  });
+
   it('wires the stored limit into the pace card, the trajectory ceiling and the monthly trend', async () => {
     storedLimit = '1500000';
     const root = await renderScreen();
     const text = allText(root);
 
-    expect(text).toContain('Daily average ₹');
+    expect(text).toContain('Daily avg');
+    expect(text).toContain('₹21');
     expect(text).toContain('₹15,000 ceiling');
-    expect(text).toContain('Limit: ₹15,000');
+    expect(text).toContain('Limit ₹15,000');
   });
 
   it('shows no limit UI when no limit is stored', async () => {
@@ -121,15 +130,16 @@ describe('7.3b limit display on Analytics', () => {
     const root = await renderScreen();
     const text = allText(root);
 
-    expect(text).toContain('Daily average ₹');
+    expect(text).toContain('Daily avg');
+    expect(text).toContain('₹21');
     expect(text).not.toContain('ceiling');
-    expect(text).not.toContain('Limit:');
+    expect(text).not.toContain('Limit');
   });
 
   it('re-reads the saved limit when Analytics regains focus', async () => {
     storedLimit = '1500000';
     const root = await renderScreen();
-    expect(allText(root)).toContain('Limit: ₹15,000');
+    expect(allText(root)).toContain('Limit ₹15,000');
 
     storedLimit = '2000000';
     const callbacks: Array<() => void | (() => void)> =
@@ -139,7 +149,7 @@ describe('7.3b limit display on Analytics', () => {
       for (const cb of callbacks) cb();
     });
 
-    expect(allText(root)).toContain('Limit: ₹20,000');
-    expect(allText(root)).not.toContain('Limit: ₹15,000');
+    expect(allText(root)).toContain('Limit ₹20,000');
+    expect(allText(root)).not.toContain('Limit ₹15,000');
   });
 });

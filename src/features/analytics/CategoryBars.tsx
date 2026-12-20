@@ -1,7 +1,7 @@
-// Category totals for Analytics (Step B D4.4). Restyled to the design system:
-// one row per category with a proportional bar and the amount in JetBrains
-// Mono. All five categories always render, even when their total is zero,
-// so the list never jumps. Empty state uses COPY.md exact text.
+// Category totals for Analytics (Step B D4.4, restyled for ST5). One row per
+// category with a proportional linear bar and the amount in JetBrains Mono.
+// All five categories always render, even when their total is zero, so the
+// list never jumps. Empty state uses COPY.md exact text.
 //
 // All amounts are integer paise. Colour values come from tokens only.
 //
@@ -14,6 +14,7 @@ import { MetricText } from '../../ui/MetricText';
 import { Text } from '../../ui/Text';
 import { useTheme } from '../../ui/useTheme';
 import { copy } from '../../ui/copy';
+import { borderWidth, radii, spacing, typeScale } from '../../ui/theme';
 
 interface CategoryBarsProps {
   readonly payments: readonly Payment[];
@@ -30,64 +31,48 @@ export function CategoryBars({ payments, year, month }: CategoryBarsProps) {
 
   return (
     <Card>
-      <Text
-        style={{
-          fontFamily: tokens.fontHeading,
-          fontSize: 18,
-          fontWeight: '700',
-          color: tokens.text,
-        }}
-      >
-        Categories
-      </Text>
-      {entries.map(([category, value]) => (
-        <View
-          key={category}
-          testID={`category-row-${category}`}
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            marginBottom: 12,
-          }}
-        >
-          <Text
-            style={{
-              fontFamily: tokens.fontBody,
-              fontSize: 14,
-              color: tokens.textSecondary,
-              width: 90,
-            }}
-          >
-            {category}
-          </Text>
-          <View
-            style={{
-              flex: 1,
-              height: 8,
-              backgroundColor: tokens.container,
-              borderRadius: 4,
-              overflow: 'hidden',
-              marginHorizontal: 12,
-            }}
-          >
+      <Text style={typeScale.titleMd}>{copy.categoriesTitle}</Text>
+      <View style={{ marginTop: spacing.md, gap: spacing.md }}>
+        {entries.map(([category, value]) => (
+          <View key={category} testID={`category-row-${category}`} style={{ gap: spacing.xs }}>
             <View
               style={{
-                height: 8,
-                borderRadius: 4,
-                backgroundColor: tokens.primary,
-                width: `${(value / maxTotal) * 100}%`,
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'baseline',
               }}
-            />
+            >
+              <Text variant="secondary" style={typeScale.bodySm}>
+                {category}
+              </Text>
+              <MetricText value={value} size="small" />
+            </View>
+            <View
+              style={{
+                height: spacing.sm,
+                backgroundColor: tokens.surfaceLow,
+                borderRadius: radii.full,
+                borderWidth: borderWidth.thick,
+                borderColor: tokens.border,
+                overflow: 'hidden',
+              }}
+            >
+              <View
+                style={{
+                  height: '100%',
+                  borderRadius: radii.full,
+                  backgroundColor: tokens.primary,
+                  width: `${(value / maxTotal) * 100}%`,
+                }}
+              />
+            </View>
           </View>
-          <MetricText
-            value={value}
-            size="small"
-            style={{ width: 70, textAlign: 'right' }}
-          />
-        </View>
-      ))}
+        ))}
+      </View>
       {monthlyTotal === 0 ? (
-        <Text variant="muted">{copy.noSpendingThisMonth}</Text>
+        <Text variant="muted" style={[typeScale.bodySm, { marginTop: spacing.md }]}>
+          {copy.noSpendingThisMonth}
+        </Text>
       ) : null}
     </Card>
   );

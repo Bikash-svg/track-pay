@@ -1,6 +1,6 @@
-// Weekday totals for Analytics (Step B D4.4). Restyled to the design system:
-// seven bars, one per weekday, scaled to the highest weekday total. Sunday is
-// index 0, matching weekdayTotals(). Amounts in JetBrains Mono.
+// Weekday totals for Analytics (Step B D4.4, restyled for ST5). Seven bars,
+// one per weekday, scaled to the highest weekday total. Sunday is index 0,
+// matching weekdayTotals(). Amounts in JetBrains Mono.
 //
 // All amounts are integer paise. Colour values come from tokens only.
 //
@@ -13,6 +13,13 @@ import { MetricText } from '../../ui/MetricText';
 import { Text } from '../../ui/Text';
 import { useTheme } from '../../ui/useTheme';
 import { copy } from '../../ui/copy';
+import {
+  borderWidth,
+  layout,
+  radii,
+  spacing,
+  typeScale,
+} from '../../ui/theme';
 
 interface WeekdayBarsProps {
   readonly payments: readonly Payment[];
@@ -30,48 +37,39 @@ export function WeekdayBars({ payments, year, month }: WeekdayBarsProps) {
 
   return (
     <Card>
-      <Text
-        style={{
-          fontFamily: tokens.fontHeading,
-          fontSize: 18,
-          fontWeight: '700',
-          color: tokens.text,
-        }}
-      >
-        Weekdays
-      </Text>
+      <Text style={typeScale.titleMd}>{copy.weekdaysTitle}</Text>
       <View
         testID="weekday-bars"
-        style={{ flexDirection: 'row', justifyContent: 'space-between' }}
+        style={{
+          flexDirection: 'row',
+          justifyContent: 'space-between',
+          alignItems: 'flex-end',
+          marginTop: spacing.md,
+          height: layout.avatarLarge * 2,
+        }}
       >
         {totals.map((value, index) => (
           <View
             key={DAY_NAMES[index]}
             testID={`weekday-bar-${index}`}
-            style={{ alignItems: 'center', flex: 1 }}
+            style={{ alignItems: 'center', flex: 1, gap: spacing.xs }}
           >
-            <View style={{ height: 60, justifyContent: 'flex-end' }}>
+            <View style={{ flex: 1, justifyContent: 'flex-end' }}>
               <View
                 style={{
                   height: `${(value / maxTotal) * 100}%`,
                   backgroundColor: tokens.primary,
-                  width: 20,
-                  borderRadius: 2,
+                  width: spacing.md,
+                  borderWidth: borderWidth.thick,
+                  borderColor: tokens.border,
+                  borderRadius: radii.sm,
                 }}
               />
             </View>
-            <MetricText
-              value={value}
-              size="small"
-              style={{ marginTop: 4 }}
-            />
+            <MetricText value={value} size="small" />
             <Text
-              style={{
-                fontFamily: tokens.fontNumeric,
-                fontSize: 11,
-                color: tokens.textMuted,
-                marginTop: 2,
-              }}
+              variant="numeric"
+              style={{ fontSize: typeScale.monoSm.fontSize, color: tokens.textMuted }}
             >
               {DAY_NAMES[index]}
             </Text>
@@ -79,7 +77,9 @@ export function WeekdayBars({ payments, year, month }: WeekdayBarsProps) {
         ))}
       </View>
       {!anySpend ? (
-        <Text variant="muted">{copy.noSpendingThisMonth}</Text>
+        <Text variant="muted" style={[typeScale.bodySm, { marginTop: spacing.md }]}>
+          {copy.noSpendingThisMonth}
+        </Text>
       ) : null}
     </Card>
   );

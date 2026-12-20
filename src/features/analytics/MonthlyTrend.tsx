@@ -1,7 +1,7 @@
-// Six-month spending trend for Analytics (Step B D4.4). Restyled to the
-// design system: one bar per month (last six, including the current month)
-// scaled to the highest month, amounts in JetBrains Mono. The monthly limit
-// is shown as text only until Step 7.3 makes it editable.
+// Six-month spending trend for Analytics (Step B D4.4, restyled for ST5).
+// One bar per month (last six, including the current month) scaled to the
+// highest month, amounts in JetBrains Mono. The monthly limit is shown as
+// text. All maths still comes from monthlyTotal().
 //
 // All amounts are integer paise. Colour values come from tokens only.
 //
@@ -14,6 +14,14 @@ import { formatMoney } from '../../ui/Money';
 import { MetricText } from '../../ui/MetricText';
 import { Text } from '../../ui/Text';
 import { useTheme } from '../../ui/useTheme';
+import { copy } from '../../ui/copy';
+import {
+  borderWidth,
+  layout,
+  radii,
+  spacing,
+  typeScale,
+} from '../../ui/theme';
 
 interface MonthlyTrendProps {
   readonly payments: readonly Payment[];
@@ -57,49 +65,40 @@ export function MonthlyTrend({ payments, limit, now }: MonthlyTrendProps) {
 
   return (
     <Card>
-      <Text
-        style={{
-          fontFamily: tokens.fontHeading,
-          fontSize: 18,
-          fontWeight: '700',
-          color: tokens.text,
-        }}
-      >
-        Monthly spending
-      </Text>
+      <Text style={typeScale.titleMd}>{copy.sixMonthTrend}</Text>
       <View
         testID="trend-bars"
         style={{
           flexDirection: 'row',
           justifyContent: 'space-between',
           alignItems: 'flex-end',
-          height: 80,
+          height: layout.avatarLarge * 2,
+          marginTop: spacing.md,
         }}
       >
         {months.map((m, index) => (
           <View
             key={`${m.year}-${m.month}`}
-            style={{ alignItems: 'center', flex: 1 }}
+            style={{ alignItems: 'center', flex: 1, gap: spacing.xs }}
           >
-            <View style={{ height: 60, justifyContent: 'flex-end' }}>
+            <View style={{ flex: 1, width: '100%', justifyContent: 'flex-end', alignItems: 'center' }}>
               <View
                 testID={`trend-bar-${index}`}
                 style={{
                   height: `${(m.total / maxTotal) * 100}%`,
                   backgroundColor: tokens.primary,
-                  width: 20,
-                  borderRadius: 2,
+                  width: spacing.md,
+                  borderWidth: borderWidth.thick,
+                  borderColor: tokens.border,
+                  borderTopLeftRadius: radii.sm,
+                  borderTopRightRadius: radii.sm,
                 }}
               />
             </View>
             <MetricText value={m.total} size="small" />
             <Text
-              style={{
-                fontFamily: tokens.fontNumeric,
-                fontSize: 9,
-                color: tokens.textMuted,
-                marginTop: 2,
-              }}
+              variant="numeric"
+              style={{ fontSize: typeScale.monoSm.fontSize, color: tokens.textMuted }}
             >
               {monthShortName(m.month)}
             </Text>
@@ -107,7 +106,9 @@ export function MonthlyTrend({ payments, limit, now }: MonthlyTrendProps) {
         ))}
       </View>
       {limit !== null && limit > 0 ? (
-        <Text variant="muted">Limit: {formatMoney(limit)}</Text>
+        <Text variant="numeric" style={[typeScale.monoSm, { marginTop: spacing.md, color: tokens.textMuted }]}>
+          {copy.limitInline(formatMoney(limit))}
+        </Text>
       ) : null}
     </Card>
   );

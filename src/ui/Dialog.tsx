@@ -107,7 +107,7 @@ export function Dialog({
               backgroundColor: tokens.scrim,
               alignItems: 'center',
               justifyContent: 'center',
-              padding: 16,
+              padding: spacing.lg,
             },
           ]}
           onPress={onBackdropPress}
@@ -117,7 +117,7 @@ export function Dialog({
             style={[
               {
                 width: '100%',
-                maxWidth: 420,
+                maxWidth: layout.dialogMaxWidth,
                 backgroundColor: tokens.card,
                 borderRadius: radii.lg,
                 borderWidth: borderWidth.thick,

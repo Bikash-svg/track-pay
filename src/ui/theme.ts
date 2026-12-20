@@ -144,6 +144,8 @@ export const layout = {
   thumbnail: 56,
   progressWidth: 320,
   progressHeight: 16,
+  dialogMaxWidth: 420,
+  contentMaxWidth: 500,
 } as const;
 
 export const motion = {

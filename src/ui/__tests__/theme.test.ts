@@ -1,5 +1,5 @@
 
-import { dark, light, TOKEN_NAMES } from '../theme';
+import { dark, light, layout, TOKEN_NAMES } from '../theme';
 import type { TokenName } from '../types';
 
 import fs from 'fs';
@@ -66,5 +66,12 @@ describe('theme tokens', () => {
   it('has no colour hex literals outside src/ui/theme.ts', () => {
     const violations = collectViolations();
     expect(violations).toEqual([]);
+  });
+});
+
+describe('layout width tokens', () => {
+  it('defines the dialog and content max widths', () => {
+    expect(layout.dialogMaxWidth).toBe(420);
+    expect(layout.contentMaxWidth).toBe(500);
   });
 });
