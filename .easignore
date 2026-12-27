@@ -1,6 +1,5 @@
 # EAS uses this file instead of .gitignore when present.
-# Mirrors .gitignore, except ONNX OCR models must be uploaded for the
-# remote Metro bundle to resolve their require()s (they stay gitignored locally).
+# Mirrors .gitignore.
 
 # dependencies
 node_modules/
@@ -45,11 +44,8 @@ app-example
 /android
 .envrc
 
-# ONNX model artifacts — intentionally NOT ignored for EAS so they upload.
+# reference screenshot fixtures — not bundled into the app
 assets/test-screenshots/
-
-# Dev-only OCR test screen (delete after parity test)
-app/dev-paddleocr-test.tsx
 
 # Scratch / debug output
 *.txt

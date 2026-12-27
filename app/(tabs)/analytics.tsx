@@ -97,10 +97,8 @@ export default function AnalyticsScreen() {
               <View
                 style={{
                   flexDirection: 'row',
-                  flexWrap: 'wrap',
                   justifyContent: 'space-between',
                   alignItems: 'baseline',
-                  gap: spacing.sm,
                 }}
               >
                 <Text variant="muted" style={typeScale.bodySm}>
@@ -134,7 +132,6 @@ export default function AnalyticsScreen() {
           <View
             style={{
               flexDirection: 'row',
-              flexWrap: 'wrap',
               gap: spacing.md,
               marginTop: spacing.lg,
             }}

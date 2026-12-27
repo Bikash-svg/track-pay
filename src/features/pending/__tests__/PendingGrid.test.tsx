@@ -10,8 +10,6 @@ import { PendingGrid } from '../PendingGrid';
 
 const mockLoadAll = jest.fn();
 const mockRemoveOne = jest.fn();
-const mockScanIds = jest.fn();
-const mockStartBatch = jest.fn();
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -28,19 +26,11 @@ jest.mock('../../../data/pendingItems', () => ({
   removeOne: (...args: any[]) => mockRemoveOne(...args),
 }));
 
-jest.mock('../scanEngine', () => ({
-  startBatch: (...args: any[]) => mockStartBatch(...args),
-  scanIds: (...args: any[]) => mockScanIds(...args),
-}));
-
 const ITEM_1 = {
   id: '1',
   imagePath: 'file:///1.jpg',
   originalName: null,
   capturedAt: 1,
-  status: 'scanned',
-  scanResult: null,
-  error: null,
   paymentId: null,
 };
 
@@ -49,9 +39,6 @@ const ITEM_2 = {
   imagePath: 'file:///2.jpg',
   originalName: null,
   capturedAt: 2,
-  status: 'unscanned',
-  scanResult: null,
-  error: null,
   paymentId: null,
 };
 
@@ -60,9 +47,6 @@ const ITEM_3 = {
   imagePath: 'file:///3.jpg',
   originalName: null,
   capturedAt: 3,
-  status: 'unscanned',
-  scanResult: null,
-  error: null,
   paymentId: null,
 };
 
@@ -241,12 +225,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockLoadAll.mockReset();
   mockRemoveOne.mockReset();
-  mockScanIds.mockReset();
-  mockStartBatch.mockReset();
   mockLoadAll.mockResolvedValue([ITEM_1, ITEM_2]);
   mockRemoveOne.mockResolvedValue(undefined);
-  mockScanIds.mockResolvedValue(undefined);
-  mockStartBatch.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -547,168 +527,37 @@ describe('PendingGrid multi-select', () => {
     expect(mockRemoveOne).toHaveBeenNthCalledWith(2, 'old');
   });
 
-  it('Scan selected is disabled until a selected row is unscanned', async () => {
+  it('shows no scan controls or scan status badges but keeps selection and delete', async () => {
     const root = await renderGrid();
 
-    act(() => {
-      thumbnails(root)[0].props.onLongPress();
-    });
-
-    expect(buttonNode(root, 'Scan selected')).toBeTruthy();
-    expect(buttonNode(root, 'Scan selected').props.onPress).toBeUndefined();
-
-    act(() => {
-      thumbnails(root)[1].props.onPress();
-    });
-
-    expect(buttonNode(root, 'Scan selected').props.onPress).toEqual(
-      expect.any(Function),
-    );
-  });
-
-  it('Scan selected scans only the eligible ids, then exits selection and reloads', async () => {
-    const root = await renderGrid();
-
-    act(() => {
-      thumbnails(root)[0].props.onLongPress();
-    });
-    act(() => {
-      thumbnails(root)[1].props.onPress();
-    });
-    await act(async () => {
-      await buttonNode(root, 'Scan selected').props.onPress();
-    });
-
-    expect(mockScanIds).toHaveBeenCalledTimes(1);
-    expect(mockScanIds).toHaveBeenCalledWith(['2'], expect.any(Function));
-    expect(allText(root)).not.toContain('2 selected');
-    expect(findButton(root, 'Cancel selection')).toBeFalsy();
-    expect(allText(root)).toContain(formatDate(ITEM_1.capturedAt));
-    expect(thumbnails(root)).toHaveLength(2);
-  });
-
-  it('hides Start scanning while selecting and shows Scan selected instead', async () => {
-    const root = await renderGrid();
-
-    expect(findButton(root, 'Start scanning')).toBeTruthy();
-
-    act(() => {
-      thumbnails(root)[0].props.onLongPress();
-    });
-
+    const text = allText(root);
     expect(findButton(root, 'Start scanning')).toBeFalsy();
-    expect(buttonNode(root, 'Scan selected')).toBeTruthy();
-  });
-
-  it('brings Start scanning back after Cancel selection', async () => {
-    const root = await renderGrid();
-
-    act(() => {
-      thumbnails(root)[0].props.onLongPress();
-    });
-    act(() => {
-      findButton(root, 'Cancel selection').props.onPress();
-    });
-
-    expect(findButton(root, 'Start scanning')).toBeTruthy();
-  });
-
-  it('keeps the progress bar visible during a Scan-selected run', async () => {
-    let resolveScan: () => void = () => {};
-    mockScanIds.mockImplementation(
-      (_ids: string[], onProgress: (current: number, total: number) => void) =>
-        new Promise<void>((resolve) => {
-          onProgress(1, 2);
-          resolveScan = resolve;
-        }),
-    );
-
-    const root = await renderGrid();
-    act(() => {
-      thumbnails(root)[1].props.onLongPress();
-    });
-    await act(async () => {
-      buttonNode(root, 'Scan selected').props.onPress();
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(buttonNode(root, 'Cancel selection')).toBeTruthy();
-    expect(findButton(root, 'Start scanning')).toBeFalsy();
-    expect(progressBar(root)).toBeTruthy();
-
-    await act(async () => {
-      resolveScan();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(findButton(root, 'Cancel selection')).toBeFalsy();
-    expect(findButton(root, 'Start scanning')).toBeTruthy();
-    expect(progressBar(root)).toBeFalsy();
-  });
-
-  it('shows scan-all progress as plain full-contrast text while scanning', async () => {
-    let progressCb: ((current: number, total: number) => void) | undefined;
-    let resolveScan: () => void = () => {};
-    mockStartBatch.mockImplementation(
-      (onProgress: (current: number, total: number) => void) =>
-        new Promise<void>((resolve) => {
-          progressCb = onProgress;
-          resolveScan = resolve;
-        }),
-    );
-
-    const root = await renderGrid();
-    await act(async () => {
-      findButton(root, 'Start scanning').props.onPress();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    act(() => {
-      progressCb?.(0, 2);
-    });
-
-    const progressText = findText(root, 'Scanning 0/2…');
-    expect(progressText).toBeTruthy();
-    const styles = Array.isArray(progressText.props.style)
-      ? progressText.props.style
-      : [progressText.props.style];
-    expect(styles.some((entry: any) => entry && entry.color === light.text)).toBe(
-      true,
-    );
-    expect(styles.some((entry: any) => entry && entry.opacity === 0.4)).toBe(
-      false,
-    );
-    expect(findButton(root, 'Scanning 0/2…')).toBeFalsy();
-    expect(progressBar(root)).toBeTruthy();
-
-    await act(async () => {
-      resolveScan();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(findButton(root, 'Start scanning')).toBeTruthy();
-    expect(findText(root, 'Scanning 0/2…')).toBeFalsy();
-  });
-
-  it('shows the all-scanned placeholder when no row is unscanned', async () => {
-    mockLoadAll.mockResolvedValue([ITEM_1]);
-
-    const root = await renderGrid();
-
-    expect(findText(root, 'All screenshots scanned')).toBeTruthy();
-    expect(findButton(root, 'Start scanning')).toBeFalsy();
-  });
-
-  it('shows Start scanning and no placeholder while a row is unscanned', async () => {
-    const root = await renderGrid();
-
-    expect(findButton(root, 'Start scanning')).toBeTruthy();
+    expect(findButton(root, 'Scan selected')).toBeFalsy();
     expect(findText(root, 'All screenshots scanned')).toBeFalsy();
+    expect(text).not.toContain('Not scanned');
+    expect(text).not.toContain('Scanned');
+    expect(text).not.toContain('Scanning');
+    expect(findButton(root, 'Select all')).toBeTruthy();
+    expect(thumbnails(root)).toHaveLength(2);
+
+    act(() => {
+      thumbnails(root)[0].props.onLongPress();
+    });
+
+    expect(text).not.toContain('Scanning');
+    expect(allText(root)).toContain('1 selected');
+    expect(findButton(root, 'Scan selected')).toBeFalsy();
+    expect(findButton(root, 'Cancel selection')).toBeTruthy();
+    expect(findButton(root, 'Delete selected')).toBeTruthy();
+  });
+
+  it('keeps the empty state with Back and no scan button', async () => {
+    mockLoadAll.mockResolvedValue([]);
+
+    const root = await renderGrid();
+
+    expect(findText(root, 'No pending receipts.')).toBeTruthy();
+    expect(findButton(root, 'Back')).toBeTruthy();
+    expect(findButton(root, 'Start scanning')).toBeFalsy();
   });
 });

@@ -1,6 +1,6 @@
-// Share intake. Copy ALL shared images into app storage, append pending
-// rows, then exit. No OCR, no parse, no result screen — that all happens
-// later, from the Verify Pending screen (4-D.3 / 4-D.4 / 4-D.5).
+// Share intake. Copy ALL shared images into app storage, append pending rows,
+// then exit. There is no OCR or automatic reading: the user opens each stored
+// screenshot and enters the details by hand from its pending card.
 //
 // Handles multi-image shares: scans cacheDirectory for every fresh image
 // file in one pass, ingests each, deletes each cache copy, then exits once.

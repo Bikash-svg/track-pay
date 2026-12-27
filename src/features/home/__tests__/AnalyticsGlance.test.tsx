@@ -12,8 +12,7 @@ import { setStorage, LIMIT_KEY } from '../../../data/settings';
 import { router } from 'expo-router';
 import HomeScreen from '../../../../app/(tabs)/index';
 
-// PendingPod pulls in heavy native modules (scanEngine -> notifee / paddleOcr)
-// that are not part of this step; stub it out so HomeScreen renders cleanly.
+// Stub the PendingPod so HomeScreen renders cleanly without storage.
 jest.mock('../../../features/pending/PendingPod', () => ({
   PendingPod: () => null,
 }));

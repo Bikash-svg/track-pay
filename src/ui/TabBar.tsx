@@ -83,8 +83,6 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
                   justifyContent: 'center',
                   gap: spacing.xs,
                   minHeight: layout.minTarget,
-                  maxWidth: '100%',
-                  flexWrap: 'wrap',
                   paddingHorizontal: spacing.sm,
                   borderRadius: radii.sm,
                   backgroundColor: isFocused ? tokens.primary : 'transparent',
@@ -101,8 +99,6 @@ export function TabBar({ state, navigation, descriptors }: BottomTabBarProps) {
                   fontFamily: tokens.fontHeading,
                   fontSize: typeScale.labelSm.fontSize,
                   lineHeight: typeScale.labelSm.lineHeight,
-                  flexShrink: 1,
-                  textAlign: 'center',
                 }}
               >
                 {label}

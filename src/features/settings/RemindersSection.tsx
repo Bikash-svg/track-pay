@@ -157,7 +157,6 @@ export function RemindersSection() {
 
   const quietRowStyle: object = {
     flexDirection: 'row',
-    flexWrap: 'wrap',
     alignItems: 'center',
     gap: spacing.sm,
     marginBottom: spacing.sm,
@@ -188,8 +187,8 @@ export function RemindersSection() {
           <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
             {copy.dailyReminder}
           </Text>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-            <Text style={{ flexShrink: 1 }}>{copy.dailyReminder}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+            <Text>{copy.dailyReminder}</Text>
             <Toggle
               value={remindersOn}
               onValueChange={handleToggleReminders}
@@ -280,8 +279,8 @@ export function RemindersSection() {
                   onChange={handleQuietToPickerChange}
                 />
               )}
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-                <Text style={{ flexShrink: 1 }}>{copy.lockScreenDetails}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                <Text>{copy.lockScreenDetails}</Text>
                 <Toggle
                   value={lockScreenOn}
                   onValueChange={handleToggleLockScreen}
@@ -291,16 +290,16 @@ export function RemindersSection() {
               <Text variant="muted">
                 {copy.lockScreenDetailsOff}
               </Text>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-                <Text style={{ flexShrink: 1 }}>{copy.backupReminder}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+                <Text>{copy.backupReminder}</Text>
                 <Toggle
                   value={backupReminderOn}
                   onValueChange={handleToggleBackupReminder}
                   accessibilityLabel={copy.backupReminder}
                 />
               </View>
-              <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center' }}>
-                <Text style={{ flexShrink: 1 }}>{copy.limitAlertsAlwaysOn}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Text>{copy.limitAlertsAlwaysOn}</Text>
               </View>
               <Button onPress={handleOpenBatterySettings} accessibilityLabel={copy.batterySettings} style={{ minHeight: layout.minTarget }}>
                 {copy.batterySettings}

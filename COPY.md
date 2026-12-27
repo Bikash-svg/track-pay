@@ -51,56 +51,28 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Oct 10
 - Oct 10, 2025
 
-## Receipt result
-
-- Payment added
-- To
-- Check these against your payment. They were read from your screenshot.
-- Looks right
-- Edit
-- Undo
-- This payment is already in Track Pay.
-- Done
-- Couldn't read this screenshot. Nothing was saved.
-- Enter manually
-- Close
-- This screenshot shows a payment that did not go through. Nothing was saved.
-
-## Batch result
-
-- Screenshots read
-- {n} added
-- {n} already added
-- {n} couldn't be read
-- Review
-- Done
-
 ## Pending receipts (Home pod and Verify Pending)
 
 - 1 pending receipt
 - {n} pending receipts
 - See all screenshots
-- Start scanning
-- All screenshots scanned
-- No screenshots scanned yet.
-- {n} screenshot{s} scanned
-- Not scanned
-- Scanning
-- Ready
-- Verified
-- Error
 - Loading…
 - No pending receipts.
 - Receipt not found.
 - Back
 - Pending receipt
+- Enter manually
+- Verify payment
+- Discard
+- Edit payment
+- Remove payment
+- Delete this receipt?
 - Delete payment to {payee}?
 - Delete
 - Delete selected
 - Cancel selection
 - Select all
 - Deselect all
-- Scan selected
 - {n} selected
 - Delete {n} screenshot{s}?
 
@@ -226,7 +198,7 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Pick the same time for both to turn quiet hours off.
 - Done
 - Get reminders and payment receipts
-- Track Pay tells you when a screenshot was read, reminds you to log payments, and warns you near your limit. Never at night.
+- Track Pay reminds you to log payments and warns you near your limit. Never at night.
 - Not now
 - Allow
 
@@ -237,14 +209,6 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Looks right
 - Edit
 - Undo
-- Couldn't read this screenshot
-- Nothing was saved.
-- Enter manually
-- Already added
-- ₹60 to Bikash Murmu is already in Track Pay.
-- {n} payments added
-- Tap to review them.
-- Review
 - Any payments to add?
 - Share your payment screenshots to keep your month complete.
 - Add screenshots
@@ -258,7 +222,6 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Export last month's payments so you do not lose them.
 - Export now
 - Remind me tomorrow
-- Payment added from screenshot
 - Time to log your payments
 - Limit update
 - Unlock to see details
@@ -319,14 +282,14 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - No payments yet. Share a UPI screenshot or add one manually to begin.
 - Recent payments
 - Pending receipts
-- See all
+- See all screenshots
 
 ## Stitch design — approved ST5–ST11 strings (2026-12-14, Q22–Q41 at defaults)
 
 - Settings: Settings; Local profile (shown only when no name is set, Q40); Edit; Monthly limit; Limit alerts always on; Daily reminder; Data & backup; Last: {date}; Export; Import; PDF; privacy footer: "Track Pay keeps everything on this phone. It records payments you share as screenshots or add by hand. It does not detect payments made elsewhere and it never starts a payment."
 - History: From / To with placeholder YYYY-MM-DD (Q24: date filters only, "Not verified" stays retired).
 - Analytics: Monthly limit & pace; Projected; Categories; 6-month trend; Top payee: {payee}; Top payees; Weekdays; Calendar; {Month} ▾.
-- Verify Pending: back button; count; See all; Start scanning (see Q25/Q26 at defaults: capture-date groups, selection badge top-left).
+- Verify Pending: back button; count; Select all; stored-screenshot grid grouped by capture date with selection badge top-left; no scanning (see Q25/Q26 at defaults).
 - Lending: Total due; borrowers count pending ("2 active" counts grouped borrowers, Q39).
 - Dialogs: Optional note; What was this for?; Merchant or recipient name (Q36, Q37 at defaults; the "Enter whole rupees" and "Use at most 2 decimal places" split is resolved as paise validation with the current message, Q35).
 

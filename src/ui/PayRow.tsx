@@ -62,7 +62,6 @@ export function PayRow({
       alignItems: 'center',
       padding: spacing.lg,
       minHeight: 60,
-      maxWidth: '100%',
     },
     hardShadow(tokens.shadow, 'small'),
   ];
@@ -105,7 +104,6 @@ export function PayRow({
             fontFamily: tokens.fontHeading,
             fontSize: typeScale.titleMd.fontSize,
             lineHeight: typeScale.titleMd.lineHeight,
-            flexShrink: 1,
           }}
         >
           {name}
@@ -117,7 +115,6 @@ export function PayRow({
             fontFamily: tokens.fontNumeric,
             fontSize: typeScale.monoSm.fontSize,
             lineHeight: typeScale.monoSm.lineHeight,
-            flexShrink: 1,
           }}
         >
           <Money paise={amountPaise} />{category ? ` · ${category}` : ''} · {date}

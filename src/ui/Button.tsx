@@ -58,8 +58,6 @@ export function Button({
       gap: spacing.sm,
       borderRadius: radii.md,
       paddingHorizontal: spacing.lg,
-      maxWidth: '100%',
-      flexWrap: 'wrap',
       backgroundColor: disabled ? tokens.surfaceHigh : bg,
       borderWidth: isText ? 0 : borderWidth.thick,
       borderColor: isText ? 'transparent' : tokens.border,
@@ -80,8 +78,6 @@ export function Button({
     fontFamily: tokens.fontHeading,
     fontSize: typeScale.labelLg.fontSize,
     lineHeight: typeScale.labelLg.lineHeight,
-    flexShrink: 1,
-    textAlign: 'center',
   };
   return (
     <Pressable

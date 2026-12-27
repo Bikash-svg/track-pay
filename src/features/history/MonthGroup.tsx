@@ -64,7 +64,7 @@ export function MonthGroup({
 
   return (
     <View>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+      <View style={{ flexDirection: 'row', gap: spacing.sm }}>
         <Pressable
           testID="month-group-header"
           accessibilityRole="button"
@@ -92,7 +92,6 @@ export function MonthGroup({
               fontFamily: tokens.fontHeading,
               fontSize: typeScale.titleMd.fontSize,
               lineHeight: typeScale.titleMd.lineHeight,
-              flexShrink: 1,
             }}
           >
             {`${monthName} ${year}`}
@@ -103,7 +102,6 @@ export function MonthGroup({
               fontFamily: tokens.fontNumeric,
               fontSize: typeScale.monoSm.fontSize,
               lineHeight: typeScale.monoSm.lineHeight,
-              flexShrink: 1,
             }}
           >
             {`Spent ${formatMoney(monthTotal)}`}

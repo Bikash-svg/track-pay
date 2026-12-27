@@ -6,22 +6,22 @@ How we decide the app works. Each case has an ID so bugs and tests can point to 
 
 Minimum: one Android 13+ phone and one Android 14+ phone, ideally including one aggressive-battery brand (Xiaomi, Oppo, Vivo or similar). Each must have at least two UPI apps installed, and a set of real success screenshots made by the tester from their own test payments (never committed to the repo).
 
-## 2. Receipt parsing (Unit)
+## 2. Stored screenshots and manual entry (Unit)
 
-All samples are synthetic: they copy a layout, never a real payment. The old UPI link cases U1 to U9 are retired (2026-10-25); the link parser is deleted in Step 4-B.0.
+All samples are synthetic: they copy a layout, never a real payment. There is no OCR or receipt parser (removed in A 10.1); shared or picked screenshots are stored and the user enters the details manually while viewing the image. The old UPI link cases U1 to U9 are retired (2026-10-25); the link parser is deleted in Step 4-B.0.
 
 | ID | Input | Expected |
 |---|---|---|
-| U1 | Synthetic GPay success text with amount, payee, date, UPI reference | amount in paise, payee, date and reference all correct, app gpay |
-| U2 | Same layout for PhonePe, Paytm and Navi | fields correct for each app |
-| U3 | Amount with OCR slips (letter O for zero, ₹ read as 7, space after the decimal) | corrected to the right amount |
-| U4 | Two different possible amounts on one screen | refused, reason no_amount (never guess) |
-| U5 | No amount found | refused, reason no_amount |
-| U6 | Text containing Failed, Declined or Payment unsuccessful | refused, reason failed |
-| U7 | Text containing Pending or Processing | refused, reason pending |
-| U8 | Empty text, or an unrelated screen | refused, reason unreadable |
-| U9 | Very long payee name | truncated safely to 40 characters for the payee field |
-| U10 | Same screenshot twice (same reference, or same amount, payee and time) | second one detected as a duplicate |
+| U1 | Share or pick a screenshot | Image copied into `documentDirectory/pending/`, one pending row with `id`, `imagePath`, `originalName`, `capturedAt`, `paymentId`; no OCR fields stored |
+| U2 | Share or pick several screenshots at once | One stored row and image per screenshot; no grouped notification |
+| U3 | Old stored row carrying `status`, `scanResult` and `error` | Still loads as a stored screenshot; removed fields are ignored and the image opens |
+| U4 | Verify a manually entered payment from a stored screenshot | `paymentId` is set and the image stays linked for later review |
+| U5 | Discard a stored screenshot | Pending row removed and its image file deleted |
+| U6 | Delete the payment linked to a stored screenshot | Linked pending row removed and its image file deleted |
+| U7 | Screenshot of a failed or pending payment | Stored as an image only; no payment is created automatically; user can discard or enter manually |
+| U8 | Blurry, unrelated or duplicate screenshot | Stored as an image only; nothing saved until the user verifies; user can discard |
+| U9 | Very long payee name entered manually | Truncated safely to 40 characters for the payee field |
+| U10 | Same screenshot shared twice | Two stored screenshots; no automatic duplicate detection; user decides or discards |
 
 ## 3. Money and analytics (Unit)
 
@@ -42,10 +42,10 @@ All samples are synthetic: they copy a layout, never a real payment. The old UPI
 
 | ID | Check |
 |---|---|
-| S1 | A payment read from a screenshot is saved with `reviewed = false`; a manual payment is saved with `reviewed = true` |
+| S1 | A payment entered manually from a stored screenshot is saved with `reviewed = true`; a manual add is also saved with `reviewed = true` |
 | S2 | New payments are always Done; no flow creates Pending or Failed payments |
 | S3 | Looks right sets `reviewed = true`; Edit saves with `reviewed = true`; Delete asks first and names the payment |
-| S4 | OCR output never changes an existing payment |
+| S4 | Screenshot contents never change a payment automatically; only the fields the user enters or edits are saved |
 | S5 | Editing amount or payee never creates a duplicate row |
 | S6 | Undo removes exactly the payment just added |
 
@@ -63,8 +63,8 @@ All samples are synthetic: they copy a layout, never a real payment. The old UPI
 | R8 | Device: reminders still fire after the phone restarts (allow a few minutes of drift, they are inexact) |
 | R9 | Device: reminders still fire with battery saver on (allow drift) |
 | R10 | Device: R6 and R7 also pass when the app has been fully closed (swiped away) before the button is tapped, **and again after the INTERNET permission is stripped** |
-| R11 | Device: the notification for a screenshot that could not be read offers Enter manually and saves nothing; an already added screenshot shows Already added and saves nothing |
-| R12 | Device: sharing several screenshots at once posts one grouped notification, not one per screenshot |
+| R11 | Device: a stored screenshot never auto-saves a payment and posts no read/duplicate notification; opening its pending card offers Enter manually |
+| R12 | Device: sharing several screenshots at once stores all of them and posts no batched scan notification |
 | R13 | Limit alerts fire at 80% and at 100%, once per month each, only when a limit is set; editing or deleting a payment never re-fires or un-fires one; a new month starts clean |
 | R14 | Backup reminder arrives on the 1st at 10:00; Export now opens the export choices; Remind me tomorrow posts it once more; skipped when already exported that month or when switched off |
 | R15 | No payments dismisses the reminder and cancels the rest of that day's reminders; Snooze 1 hour posts it once more unless that falls in quiet hours |
@@ -76,15 +76,15 @@ The old P1 to P10 and P12 cases (QR, Pay to a friend, retry) are retired (2026-1
 
 | ID | Scenario | Pass when |
 |---|---|---|
-| P11 | Notification permission denied | Clear message; app still works; payments are still saved from screenshots, with no notification |
-| D10 | Share a GPay success screenshot to Track Pay | The result page opens with amount, payee, date and category correct, saved as Not verified, with Looks right, Edit and Undo |
+| P11 | Notification permission denied | Clear message; app still works; stored screenshots open and manually verified payments still save, with no notification |
+| D10 | Share a GPay success screenshot to Track Pay | It is stored in the pending queue and the app exits (no automatic reading); opening the card shows the image; typing amount, payee, date and category and tapping Verify saves the payment (reviewed = true), links the image, and appears in Home/History with correct totals |
 | D11 | Share a PhonePe, Paytm and Navi success screenshot | Same as D10 for each app; the share sheet offers Track Pay for images; Home is not opened instead |
-| D12 | Pick five images from the gallery: three good, one duplicate, one failed | Three saved, one already added, one refused; one summary page and one grouped notification |
-| D13 | Share a screenshot of a failed or pending payment | Nothing is saved; the message says so |
-| D14 | Share the same screenshot twice | The second time nothing is saved and the existing payment is shown |
-| D15 | Share a blurry or unrelated screenshot | Nothing is saved; Enter manually is offered |
-| D16 | OCR accuracy: 20 real success screenshots (5 per app) | At least 9 in 10 read with the right amount and payee; any wrong amount fails the step (open question 21) |
-| D17 | Airplane mode, then share a screenshot | Reading works; the image is not kept (no copy remains in the app cache) |
+| D12 | Pick five images from the gallery: three good, one duplicate, one failed | All five are stored as screenshots with no OCR refusals; the user enters and verifies or discards each from its card |
+| D13 | Share a screenshot of a failed or pending payment | Stored as an image only; no payment is created automatically; user can discard or enter manually |
+| D14 | Share the same screenshot twice | Two stored screenshots; no automatic duplicate detection; user decides or discards |
+| D15 | Share a blurry or unrelated screenshot | Stored as an image only; no payment is created; user can discard or enter manually |
+| D16 | Manual entry from stored screenshots (20 real success screenshots, 5 per app) | Each opens from its pending card and the user enters amount/payee/date/category by hand; saved values match what was typed, totals are correct and every field stays editable |
+| D17 | Airplane mode, then share a screenshot | It is stored and opens in airplane mode; manual entry and Verify work; no cache copy remains |
 | D18 | Add manually | Saved as verified; appears on Home at once |
 
 ## 7. Data safety (Unit and Device)
@@ -97,7 +97,7 @@ The old P1 to P10 and P12 cases (QR, Pay to a friend, retry) are retired (2026-1
 | D4 | Importing the same file twice with merge does not create duplicates |
 | D5 | PDF statement total matches the Analytics total for the same month |
 | D6 | Migrations from every earlier schema version succeed with data intact |
-| D7 | Airplane mode: every feature works. **Path B (2026-10-22):** after `npx expo prebuild --clean`, `grep -i INTERNET android/app/src/main/AndroidManifest.xml` returns nothing; ML Kit OCR on a shared receipt still works in airplane mode (proves fully on-device, no network) |
+| D7 | Airplane mode: every feature works. **Path B (2026-10-22):** after `npx expo prebuild --clean`, `grep -i INTERNET android/app/src/main/AndroidManifest.xml` returns nothing; a stored screenshot opens and manual entry works in airplane mode (no OCR or network) |
 
 ## 8. UI and accessibility (Device)
 
@@ -114,7 +114,7 @@ The old P1 to P10 and P12 cases (QR, Pay to a friend, retry) are retired (2026-1
 
 - Cold start to Home under 2 seconds on the test phone.
 - History and Analytics stay smooth with 5,000 payments.
-- Reading one screenshot and showing the result page takes under 3 seconds on the test phone.
+- Sharing or picking a screenshot stores it and exits in under 1 second; opening its pending card shows the stored image in under 1 second.
 
 ## 10. Splash, onboarding, profile (plan 2.x)
 

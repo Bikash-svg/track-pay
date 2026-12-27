@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { View, TextInput, ToastAndroid } from 'react-native';
+import { PixelRatio, View, TextInput, ToastAndroid } from 'react-native';
 import { Text, Button, Toggle, Card, copy } from '../../ui';
 import { useTheme } from '../../ui/useTheme';
 import { borderWidth, layout, radii, spacing, typeScale } from '../../ui/theme';
@@ -10,6 +10,17 @@ export function LimitSection() {
   const [limitOn, setLimitOn] = useState(false);
   const [limitPaise, setLimitPaise] = useState(0);
   const [inputText, setInputText] = useState('');
+
+  // A 9.9: at enlarged system fonts the three quick-step buttons are wider
+  // than a third of the row, so let them wrap onto a second line (labels stay
+  // single-line) while keeping the exact equal-width row at 100%.
+  const largeFont = PixelRatio.getFontScale() > 1;
+  const quickStepRowStyle = largeFont
+    ? { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: spacing.sm }
+    : { flexDirection: 'row' as const, gap: spacing.sm };
+  const quickStepButtonStyle = largeFont
+    ? { flexGrow: 1, flexShrink: 1, minHeight: layout.minTarget }
+    : { flex: 1, minHeight: layout.minTarget };
 
   useEffect(() => {
     let cancelled = false;
@@ -64,8 +75,8 @@ export function LimitSection() {
         <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
           {copy.monthlyLimit}
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
-          <Text style={{ flexShrink: 1 }}>Limit per month</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}>
+          <Text>Limit per month</Text>
           <Toggle
             value={limitOn}
             onValueChange={handleToggle}
@@ -93,10 +104,10 @@ export function LimitSection() {
                 borderRadius: radii.md,
               }}
             />
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              <Button variant="secondary" onPress={() => quickStep(200000)} style={{ flex: 1, minHeight: layout.minTarget }}>+₹2,000</Button>
-              <Button variant="secondary" onPress={() => quickStep(500000)} style={{ flex: 1, minHeight: layout.minTarget }}>+₹5,000</Button>
-              <Button variant="secondary" onPress={() => quickStep(-100000)} style={{ flex: 1, minHeight: layout.minTarget }}>−₹1,000</Button>
+            <View style={quickStepRowStyle}>
+              <Button variant="secondary" onPress={() => quickStep(200000)} style={quickStepButtonStyle}>+₹2,000</Button>
+              <Button variant="secondary" onPress={() => quickStep(500000)} style={quickStepButtonStyle}>+₹5,000</Button>
+              <Button variant="secondary" onPress={() => quickStep(-100000)} style={quickStepButtonStyle}>−₹1,000</Button>
             </View>
             <Button onPress={handleSave} style={{ minHeight: layout.minTarget }}>Save</Button>
           </View>

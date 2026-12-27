@@ -4,22 +4,22 @@ Rules the product and the code must not break. If a change conflicts with one of
 
 ## 1. Money and truth
 
-1. **Never invent a payment.** A payment exists only because the user shared a screenshot of it, picked one from the gallery, or typed it in. OCR output is a reading, not a fact: the user can always verify, edit or undo it.
-2. **Failed payments never count toward totals.** No flow creates Pending or Failed payments, and a screenshot of a failed or pending payment is refused.
+1. **Never invent a payment.** A payment exists only because the user shared a screenshot of it, picked one from the gallery, or typed it in. The app does not read amounts or other fields from the image: the user enters the details while viewing the stored screenshot and can always verify, edit or undo it.
+2. **Failed payments never count toward totals.** No flow creates Pending or Failed payments. A screenshot of a failed or pending payment is never turned into a payment by the app; the user enters every payment by hand.
 3. **Money is stored as integer paise.** No floating point for amounts.
-4. **Never save a payment silently.** A payment read from a screenshot is saved at once, but the user is shown it straight away (the result screen, and the receipt notification) with Looks right, Edit and Undo. It carries a "Not verified" marker until the user verifies or edits it, and it appears in History. Nothing is ever saved unless the user sent the screenshot or typed the payment.
+4. **Never save a payment silently.** A shared or picked screenshot becomes a pending stored screenshot, not a payment. The user opens it, enters the details and taps Verify to create the payment (and link the screenshot); the payment is shown in History and can be edited or deleted. Nothing is ever saved unless the user sent the screenshot or typed the payment.
 5. **Deleting a payment asks for confirmation** and says what will be removed.
 
 ## 2. Privacy
 
 1. **No SMS access, no reading of other apps' notifications, no contacts.**
-2. **No network use.** No analytics, crash reporters, ads or remote config. Data never leaves the phone unless the user exports it. The INTERNET permission is stripped from the manifest (Path B, decided 2026-10-22). ML Kit runs with the bundled model, so reading a screenshot works in airplane mode.
+2. **No network use.** No analytics, crash reporters, ads or remote config. Data never leaves the phone unless the user exports it. The INTERNET permission is stripped from the manifest (Path B, decided 2026-10-22). There is no OCR or other automatic reading; screenshots stay on the phone and the app works in airplane mode.
 3. **Never ask for, read or store a UPI PIN, card number, bank password or OTP.** Payments happen only inside the user's UPI app.
 4. **Logs contain no payee names, VPAs, amounts or labels.**
 5. **Lock-screen notifications:** when "Show details on lock screen" is off, the receipt notification is hidden on a secure lock screen (AndroidVisibility.SECRET); when on, the payee and amount are shown (AndroidVisibility.PUBLIC). On a lock screen without a secure lock, Android may still show the full notification.
 6. **Exports carry a warning** that the file contains private financial data and is not encrypted, unless encryption is added.
-7. **Screenshots stay on the device only while pending or until the user removes the payment.** The image is copied into app storage for reading; a verified screenshot is kept so the user can review and edit it later, and its image is deleted when its payment or pending row is removed. Screenshots are never sent anywhere, and only extracted fields are stored in the payment record.
-8. **OCR text and parsed fields are never logged.**
+7. **Screenshots stay on the device only until the user verifies or discards them, and only while linked to the payment or pending row.** A shared or picked image is copied into app storage under `documentDirectory/pending/`; it is never uploaded. After the user verifies, the stored screenshot stays linked to the payment so the user can review and edit it later. Its image is deleted when the payment or pending row is removed. Screenshots are never sent anywhere, and only user-entered fields are stored in the payment record.
+8. **Screenshot contents are never logged.**
 
 ## 3. Permissions
 
@@ -29,7 +29,7 @@ Rules the product and the code must not break. If a change conflicts with one of
 
 ## 4. Notifications
 
-1. Daily log reminders fire only at the times the user set (four a day by default). A batch import posts one grouped receipt notification, never one per screenshot.
+1. Daily log reminders fire only at the times the user set (four a day by default).
 2. Respect quiet hours.
 3. A daily log reminder is skipped if the user logged a payment, or tapped No payments, since the previous reminder.
 4. Daily log reminders and the backup reminder can be turned off at any time. **Limit alerts are always on inside the app**, but only when a monthly limit is set. Android lets the user block any notification channel in system settings; the app cannot prevent that and must not claim it can.
@@ -81,7 +81,7 @@ Rules the product and the code must not break. If a change conflicts with one of
 
 ## 11. Features that must never be built
 
-SMS reading or SMS-based payment detection, reading other apps' notifications, collect requests (Authorize or Decline), WhatsApp or other messaging nudges, recurring mandates, voice input or any speech service, "UPI failover SLA", smart routing or any claim about payment routing, a "live sync" indicator, a biometric or security badge that is not a real feature, accounts, servers, analytics, advertising, payment initiation of any kind (UPI deep links, `upi://pay`, QR scanning for payment, a UPI app chooser, a Pay button), background scanning of the gallery or the screenshots folder, cloud or network OCR, storing screenshots.
+SMS reading or SMS-based payment detection, reading other apps' notifications, collect requests (Authorize or Decline), WhatsApp or other messaging nudges, recurring mandates, voice input or any speech service, "UPI failover SLA", smart routing or any claim about payment routing, a "live sync" indicator, a biometric or security badge that is not a real feature, accounts, servers, analytics, advertising, payment initiation of any kind (UPI deep links, `upi://pay`, QR scanning for payment, a UPI app chooser, a Pay button), background scanning of the gallery or the screenshots folder, cloud or network OCR, keeping screenshots after the payment or pending row is removed.
 
 ## 12. Plan boundaries
 
@@ -89,13 +89,12 @@ SMS reading or SMS-based payment detection, reading other apps' notifications, c
 2. A design step that needs a logic change must stop and become a project-plan step, with approval.
 3. Colours, fonts and sizes come from tokens only; no values inside screens.
 
-## 13. Reading screenshots (OCR)
+## 13. Stored screenshots (manual entry)
 
-1. Use Google ML Kit text recognition with the **bundled** model only. Never the variant that downloads its model through Play Services.
-2. Reading happens on the phone. The OCR and parser code never use the network.
-3. The receipt parser is pure TypeScript, with no logging and no storage.
-4. Never guess. If the amount is missing or ambiguous, refuse the screenshot and offer manual entry.
-5. Refuse a screenshot that shows a failed, pending or processing payment.
-6. Refuse a duplicate. Match on the UPI reference; when there is none, match on amount, payee and time. Show the existing payment.
-7. Every value read from a screenshot stays editable by the user.
-8. Test fixtures are synthetic. They copy a layout, never a real payment.
+1. There is no OCR, parser, ML Kit, ONNX or automatic reading of screenshots.
+2. A shared or picked screenshot is stored on the phone and opened as an image. The user enters every field (amount, payee, date, category) by hand while viewing it.
+3. Never guess. If the user does not enter a field, it stays empty; no value is derived from the image automatically.
+4. The app does not turn a failed, pending or processing screenshot into a payment. A payment exists only after the user types it in and verifies it.
+5. The stored image stays on-device until the user verifies (linking the payment via `paymentId`) or discards it; it is never uploaded, and its image is deleted when the payment or pending row is removed.
+6. Every value the user enters stays editable, and payment deletion asks for confirmation.
+7. All user-entered values pass the same validation as manual payments (`src/domain/paymentForm.ts`).

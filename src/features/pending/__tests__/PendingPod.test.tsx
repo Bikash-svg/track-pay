@@ -3,12 +3,10 @@ const rtr = require('react-test-renderer');
 const { act, create } = rtr;
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
-import { light } from '../../../ui/theme';
 import { router } from 'expo-router';
 import { PendingPod } from '../PendingPod';
 
 const mockLoadAll = jest.fn();
-const mockStartBatch = jest.fn();
 
 jest.mock('expo-router', () => {
   const React = require('react');
@@ -24,23 +22,18 @@ jest.mock('../../../data/pendingItems', () => ({
   loadAll: () => mockLoadAll(),
 }));
 
-jest.mock('../scanEngine', () => ({
-  startBatch: (...args: any[]) => mockStartBatch(...args),
-}));
-
 const ITEM = {
   id: '1',
   imagePath: 'file:///1.jpg',
   originalName: null,
   capturedAt: 1,
-  status: 'unscanned',
-  scanResult: null,
-  error: null,
   paymentId: null,
 };
 
-const SCANNED_ITEM = { ...ITEM, id: '2', status: 'scanned' };
-const VERIFIED_ITEM = { ...ITEM, id: '3', status: 'verified' };
+const ITEM_2 = { ...ITEM, id: '2', imagePath: 'file:///2.jpg', capturedAt: 2 };
+const ITEM_3 = { ...ITEM, id: '3', imagePath: 'file:///3.jpg', capturedAt: 3, paymentId: 'p1' };
+const ITEM_4 = { ...ITEM, id: '4', imagePath: 'file:///4.jpg', capturedAt: 4 };
+const ITEM_5 = { ...ITEM, id: '5', imagePath: 'file:///5.jpg', capturedAt: 5 };
 
 function wrap(node: React.ReactNode) {
   return (
@@ -83,14 +76,18 @@ function findButton(root: any, label: string) {
   )[0];
 }
 
-function findText(root: any, label: string) {
-  return root.root.findAll(
-    (node: any) =>
-      typeof node.type === 'string' &&
-      node.type === 'Text' &&
-      node.props.children === label,
-    { deep: true },
-  )[0];
+function allText(root: any): string {
+  return root.root
+    .findAll(
+      (node: any) => typeof node.type === 'string' && node.type === 'Text',
+      { deep: true },
+    )
+    .map((node: any) =>
+      Array.isArray(node.props.children)
+        ? node.props.children.join('')
+        : String(node.props.children ?? ''),
+    )
+    .join(' | ');
 }
 
 function countBadge(root: any, label: string) {
@@ -109,33 +106,6 @@ function thumbnails(root: any) {
   );
 }
 
-function progressBar(root: any) {
-  return root.root.findAll(
-    (node: any) => {
-      const style = node.props?.style;
-      const styles = Array.isArray(style) ? style : [style];
-      return styles.some((entry: any) => entry && entry.height === 16);
-    },
-    { deep: true },
-  )[0];
-}
-
-function progressFill(root: any) {
-  return root.root.findAll(
-    (node: any) => {
-      const style = node.props?.style;
-      const styles = Array.isArray(style) ? style : [style];
-      return styles.some(
-        (entry: any) =>
-          entry &&
-          typeof entry.width === 'string' &&
-          entry.width.endsWith('%'),
-      );
-    },
-    { deep: true },
-  )[0];
-}
-
 async function renderPod() {
   let root: any;
   await act(async () => {
@@ -147,16 +117,14 @@ async function renderPod() {
 beforeEach(() => {
   jest.clearAllMocks();
   mockLoadAll.mockReset();
-  mockStartBatch.mockReset();
   mockLoadAll.mockResolvedValue([ITEM]);
-  mockStartBatch.mockResolvedValue(undefined);
 });
 
 describe('PendingPod', () => {
-  it('labels the action "See all"', async () => {
+  it('labels the action "See all screenshots"', async () => {
     const root = await renderPod();
 
-    expect(findButton(root, 'See all')).toBeTruthy();
+    expect(findButton(root, 'See all screenshots')).toBeTruthy();
     expect(findButton(root, 'Verify Pending')).toBeFalsy();
   });
 
@@ -164,123 +132,64 @@ describe('PendingPod', () => {
     const root = await renderPod();
 
     act(() => {
-      findButton(root, 'See all').props.onPress();
+      findButton(root, 'See all screenshots').props.onPress();
     });
 
     expect(router.push).toHaveBeenCalledWith('/pending/verify');
   });
 
-  it('shows scan progress as plain full-contrast text while scanning', async () => {
-    let progressCb: ((current: number, total: number) => void) | undefined;
-    let resolveScan: () => void = () => {};
-    mockStartBatch.mockImplementation(
-      (onProgress: (current: number, total: number) => void) =>
-        new Promise<void>((resolve) => {
-          progressCb = onProgress;
-          resolveScan = resolve;
-        }),
-    );
+  it('badge counts every stored screenshot, including linked ones', async () => {
+    mockLoadAll.mockResolvedValue([ITEM, ITEM_2, ITEM_3]);
 
     const root = await renderPod();
-    await act(async () => {
-      findButton(root, 'Start scanning').props.onPress();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
+
+    expect(countBadge(root, '3 pending receipts')).toBeTruthy();
+    expect(thumbnails(root)).toHaveLength(3);
+  });
+
+  it('shows a thumbnail strip capped at four previews with a +N tile', async () => {
+    mockLoadAll.mockResolvedValue([ITEM, ITEM_2, ITEM_3, ITEM_4, ITEM_5]);
+
+    const root = await renderPod();
+
+    expect(thumbnails(root)).toHaveLength(4);
+    expect(allText(root)).toContain('+1');
+    expect(countBadge(root, '5 pending receipts')).toBeTruthy();
+  });
+
+  it('opens the pending card for a thumbnail', async () => {
+    const root = await renderPod();
 
     act(() => {
-      progressCb?.(0, 2);
+      thumbnails(root)[0].props.onPress();
     });
 
-    const progressText = findText(root, 'Scanning 0/2…');
-    expect(progressText).toBeTruthy();
-    const styles = Array.isArray(progressText.props.style)
-      ? progressText.props.style
-      : [progressText.props.style];
-    expect(styles.some((entry: any) => entry && entry.color === light.text)).toBe(
-      true,
-    );
-    expect(styles.some((entry: any) => entry && entry.opacity === 0.4)).toBe(
-      false,
-    );
-    expect(findButton(root, 'Scanning 0/2…')).toBeFalsy();
-    expect(progressBar(root)).toBeTruthy();
-    expect(progressFill(root)).toBeTruthy();
-
-    await act(async () => {
-      resolveScan();
-      await Promise.resolve();
-      await Promise.resolve();
-    });
-
-    expect(findButton(root, 'Start scanning')).toBeTruthy();
-    expect(findText(root, 'Scanning 0/2…')).toBeFalsy();
+    expect(router.push).toHaveBeenCalledWith('/pending/card/1');
   });
 
-  it('shows the scanned summary instead of the all-scanned placeholder when nothing is unscanned', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED_ITEM]);
+  it('has no Start scanning button, progress or status text', async () => {
+    mockLoadAll.mockResolvedValue([ITEM, ITEM_3]);
 
     const root = await renderPod();
 
-    expect(findText(root, '1 screenshot scanned')).toBeTruthy();
-    expect(findText(root, 'All screenshots scanned')).toBeFalsy();
+    const text = allText(root);
     expect(findButton(root, 'Start scanning')).toBeFalsy();
+    expect(text).not.toContain('Start scanning');
+    expect(text).not.toContain('Scanning');
+    expect(text).not.toContain('Not scanned');
+    expect(text).not.toContain('Scanned');
+    expect(findButton(root, 'See all screenshots')).toBeTruthy();
   });
 
-  it('shows Start scanning and no placeholder while a row is unscanned', async () => {
-    const root = await renderPod();
-
-    expect(findButton(root, 'Start scanning')).toBeTruthy();
-    expect(findText(root, 'All screenshots scanned')).toBeFalsy();
-  });
-
-  it('shows the empty summary and See all button with no pending rows', async () => {
+  it('shows an empty state with badge 0 and See all screenshots', async () => {
     mockLoadAll.mockResolvedValue([]);
 
     const root = await renderPod();
 
-    expect(findText(root, 'No screenshots scanned yet.')).toBeTruthy();
-    expect(findButton(root, 'See all')).toBeTruthy();
+    expect(countBadge(root, '0 pending receipts')).toBeTruthy();
+    expect(findButton(root, 'See all screenshots')).toBeTruthy();
     expect(findButton(root, 'Start scanning')).toBeFalsy();
     expect(thumbnails(root)).toHaveLength(0);
-
-    act(() => {
-      findButton(root, 'See all').props.onPress();
-    });
-    expect(router.push).toHaveBeenCalledWith('/pending/verify');
-  });
-
-  it('summarises scanned and verified rows when nothing is unscanned', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED_ITEM, VERIFIED_ITEM]);
-
-    const root = await renderPod();
-
-    expect(findText(root, '2 screenshots scanned')).toBeTruthy();
-    expect(findButton(root, 'See all')).toBeTruthy();
-    expect(findButton(root, 'Start scanning')).toBeFalsy();
-    expect(thumbnails(root)).toHaveLength(0);
-  });
-
-  it('shows only unscanned thumbnails and counts them', async () => {
-    mockLoadAll.mockResolvedValue([ITEM, SCANNED_ITEM, VERIFIED_ITEM]);
-
-    const root = await renderPod();
-
-    expect(countBadge(root, '1 pending receipt')).toBeTruthy();
-    expect(countBadge(root, '3 pending receipts')).toBeFalsy();
-    expect(thumbnails(root)).toHaveLength(1);
-    expect(findButton(root, 'Start scanning')).toBeTruthy();
-  });
-
-  it('keeps the full pod when an unscanned row exists', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED_ITEM, ITEM]);
-
-    const root = await renderPod();
-
-    expect(findButton(root, 'Start scanning')).toBeTruthy();
-    expect(findText(root, '2 screenshots scanned')).toBeFalsy();
-    expect(findText(root, 'No screenshots scanned yet.')).toBeFalsy();
-    expect(thumbnails(root)).toHaveLength(1);
-    expect(countBadge(root, '1 pending receipt')).toBeTruthy();
+    expect(allText(root)).not.toContain('No screenshots scanned yet.');
   });
 });

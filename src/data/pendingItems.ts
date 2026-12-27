@@ -1,13 +1,14 @@
-// Pending receipt queue. The only file in src/data that manages the
-// pending-receipt index and its image files.
+// Stored-screenshot queue. The only file in src/data that manages the
+// pending-screenshot index and its image files.
 //
-// A share or gallery pick is copied here and the app exits. OCR runs later,
-// on demand, from the Verify Pending screen. Verify creates the payment
-// (reviewed = true) and the row is marked verified. Nothing here touches
-// React or the UI — that's the Pod / grid / card's job.
+// A share or gallery pick is copied here and the app exits. There is no OCR
+// or automatic reading: the user opens the stored image and enters every
+// field by hand. Verify creates the payment and links the stored screenshot
+// through paymentId. Nothing here touches React or the UI — that's the Pod /
+// grid / card's job.
 //
-// See ARCHITECTURE.md §5 (data model) and §6 (lifecycle), and 4-D.1 in
-// ARCHITECTURE-BUILD-PLAN.md.
+// See ARCHITECTURE.md §5 (data model) and §6 (lifecycle), and A 10.1 in
+// BUILD-TODO.md.
 
 const PENDING_INDEX_KEY = 'trackpay.pendingItems.v1';
 const PENDING_DIR_NAME = 'pending/';
@@ -16,25 +17,12 @@ const PENDING_DIR_NAME = 'pending/';
 // Types
 // ---------------------------------------------------------------------------
 
-export type PendingStatus = 'unscanned' | 'scanning' | 'scanned' | 'verified' | 'error';
-
-export interface ScanResult {
-  amountPaise: number;
-  payeeName: string;
-  paidAt: number | null;   // epoch ms; null if the receipt had no parseable date
-  rawLines: string[];      // OCR output — kept for retry inspection, not UI
-  duplicateOfPaymentId?: string;
-}
-
 export interface PendingItem {
   id: string;
   imagePath: string;       // file:// URI, directly usable in <Image source={{ uri }} />
   originalName: string | null;
   capturedAt: number;      // epoch ms
-  status: PendingStatus;
-  scanResult: ScanResult | null;
-  error: string | null;    // set when status === 'error'
-  paymentId: string | null;// set when status === 'verified'
+  paymentId: string | null;// set when the user verifies the screenshot
 }
 
 // Minimal shape of AsyncStorage the store needs. Real client is the default;
@@ -134,6 +122,8 @@ export async function loadAll(): Promise<PendingItem[]> {
   if (!raw) return [];
   try {
     const parsed = JSON.parse(raw);
+    // JSON.parse ignores unknown keys: old rows that still carry the removed
+    // status/scanResult/error fields load as stored screenshots.
     return Array.isArray(parsed) ? (parsed as PendingItem[]) : [];
   } catch {
     return [];
@@ -150,8 +140,9 @@ async function saveAll(items: PendingItem[]): Promise<void> {
 
 /**
  * Copy a shared content:// (or file://) URI into app storage and append a
- * pending row. Call this BEFORE BackHandler.exitApp() — the content:// grant
- * is only valid while the activity that received the share is alive.
+ * stored-screenshot row. Call this BEFORE BackHandler.exitApp() — the
+ * content:// grant is only valid while the activity that received the share
+ * is alive.
  *
  * If the file copy succeeds but the index write fails, the copied file is
  * deleted (best-effort) so no orphan is left behind.
@@ -171,9 +162,6 @@ export async function ingest(
       imagePath: dest,
       originalName: originalName ?? null,
       capturedAt: Date.now(),
-      status: 'unscanned',
-      scanResult: null,
-      error: null,
       paymentId: null,
     };
     all.push(item);
@@ -191,7 +179,6 @@ export async function ingest(
 
 /**
  * Patch a single row. Returns the updated item, or null if id not found.
- * Persists synchronously — a mid-scan kill leaves a recoverable trail.
  */
 export async function updateOne(
   id: string,
@@ -223,16 +210,17 @@ export async function removeOne(id: string): Promise<void> {
 }
 
 /**
- * Mark a row verified after the payment has been created. Updates the row.
- * The verified screenshot is kept so the user can review and edit it later;
- * its image is deleted when the payment or the pending row is removed.
+ * Link a stored screenshot to the payment (or lending record) the user just
+ * created from it. Only sets paymentId. The image is kept so the user can
+ * review and edit the payment later; it is deleted when the payment or the
+ * pending row is removed.
  * Returns the updated row, or null if id not found.
  */
 export async function markVerified(
   id: string,
   paymentId: string,
 ): Promise<PendingItem | null> {
-  return updateOne(id, { status: 'verified', paymentId });
+  return updateOne(id, { paymentId });
 }
 
 /**
@@ -250,24 +238,4 @@ export async function removeByPaymentId(paymentId: string): Promise<void> {
   } catch {
     // best-effort — row is already gone; orphan file is harmless
   }
-}
-
-/**
- * If the app was killed mid-scan, any row left as 'scanning' is stale.
- * Demote it back to 'unscanned' so the next batch pass picks it up.
- * Called once on app boot (from app/_layout.tsx, per 4-D.4).
- * Returns the number of rows recovered.
- */
-export async function sweepInterrupted(): Promise<number> {
-  const all = await loadAll();
-  let recovered = 0;
-  const next = all.map((x) => {
-    if (x.status === 'scanning') {
-      recovered += 1;
-      return { ...x, status: 'unscanned' as const };
-    }
-    return x;
-  });
-  if (recovered > 0) await saveAll(next);
-  return recovered;
 }

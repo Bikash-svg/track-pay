@@ -1,13 +1,13 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   Alert,
+  Dimensions,
   FlatList,
   Image,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
   View,
-  useWindowDimensions,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useFocusEffect, useLocalSearchParams, router } from 'expo-router';
@@ -22,21 +22,11 @@ import { loadLendings, addLending, deleteLending, updateLending, type LendingRec
 import { usePayments, type Payment } from '../../data/payments';
 import { getLockScreenDetails } from '../../data/settings';
 import { postReceiptNotification } from '../../notifications/receipt';
-import { badgeLabel } from './badgeLabel';
-import { scanOne } from './scanEngine';
 import { validateAmount, validatePayee, validatePaidAt, CATEGORIES, type PaymentCategory } from '../../domain/paymentForm';
 
 export type PendingCardProps = { id?: string };
 
-const formatDateForInput = (date: Date | null): string => {
-  if (!date) return '';
-  const year = date.getFullYear();
-  const month = String(date.getMonth() + 1).padStart(2, '0');
-  const day = String(date.getDate()).padStart(2, '0');
-  const hours = String(date.getHours()).padStart(2, '0');
-  const minutes = String(date.getMinutes()).padStart(2, '0');
-  return `${year}-${month}-${day} ${hours}:${minutes}`;
-};
+const screenWidth = Dimensions.get('window').width;
 
 const parseDateFromInput = (input: string): Date => {
   const now = new Date();
@@ -62,15 +52,12 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
   const startId = idProp ?? params.id;
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width: screenWidth } = useWindowDimensions();
   const { addPayment, updatePayment, deletePayment, payments } = usePayments();
   const { open, close } = useDialog();
   const [allItems, setAllItems] = useState<PendingItem[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [scanning, setScanning] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [manualEntry, setManualEntry] = useState(false);
-  const [retryCount, setRetryCount] = useState(0);
 
   const [amount, setAmount] = useState('');
   const [payee, setPayee] = useState('');
@@ -123,25 +110,19 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
 
   useFocusEffect(reload);
 
-  // Reset form state when currentItem changes or manual entry toggles
+  // Each stored screenshot starts at its image with "Enter manually".
+  useEffect(() => {
+    setManualEntry(false);
+  }, [currentItem?.id]);
+
+  // Reset the manual-entry form whenever the visible screenshot changes or
+  // manual entry toggles. Nothing is auto-filled from the image.
   useEffect(() => {
     if (!currentItem) return;
-    if (manualEntry) {
-      setAmount('');
-      setPayee('');
-      setDateInput('');
-      setCategory('Other');
-    } else if (currentItem.status === 'scanned' && currentItem.scanResult) {
-      setAmount(String(currentItem.scanResult.amountPaise / 100));
-      setPayee(currentItem.scanResult.payeeName ?? '');
-      setDateInput(formatDateForInput(currentItem.scanResult.paidAt ? new Date(currentItem.scanResult.paidAt) : null));
-      setCategory('Other');
-    } else {
-      setAmount('');
-      setPayee('');
-      setDateInput('');
-      setCategory('Other');
-    }
+    setAmount('');
+    setPayee('');
+    setDateInput('');
+    setCategory('Other');
     setAmountError('');
     setDateError('');
     setPayeeError('');
@@ -175,25 +156,15 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
     };
   }, [category, currentItem?.id]);
 
-  const handleScan = async () => {
-    if (!currentItem) return;
-    setScanning(true);
-    setRetryCount((c) => c + 1);
-    try {
-      await scanOne(currentItem.id);
-      setRetryCount(0);
-      await reload();
-    } finally {
-      setScanning(false);
-    }
-  };
-
   const handleEnterManually = () => {
     setManualEntry(true);
     setAmount('');
     setPayee('');
     setDateInput('');
     setCategory('Other');
+    setAmountError('');
+    setDateError('');
+    setPayeeError('');
   };
 
   const handleDiscard = () => {
@@ -239,12 +210,10 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
       setVerifying(true);
       try {
         // When the money was lent: the Date field if the user gave one,
-        // otherwise the scan's paidAt, otherwise now.
+        // otherwise now.
         const lentAt = dateInput.trim()
           ? parseDateFromInput(dateInput).getTime()
-          : currentItem.scanResult?.paidAt
-            ? new Date(currentItem.scanResult.paidAt).getTime()
-            : Date.now();
+          : Date.now();
         const lendingRecord = await addLending({
           borrowerName: payeeResult.ok ? payeeResult.value : 'Unknown',
           amountPaise: amtResult.value,
@@ -277,7 +246,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
         label: null,
         category,
         createdAt: dateResult.value,
-        paidAt: currentItem.scanResult?.paidAt ? new Date(currentItem.scanResult.paidAt) : null,
+        paidAt: null,
         source: (manualEntry ? 'manual' : 'receipt') as 'manual' | 'receipt',
         reviewed: true,
       };
@@ -316,8 +285,7 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
               category: 'Lending',
               createdAt: new Date(verifiedLending.lentAt),
               reviewed: true,
-            } as unknown as Payment
-          }
+            } as unknown as Payment}
           onSaved={async (input) => {
             await updateLending(verifiedLending.id, {
               borrowerName: input.payeeName,
@@ -382,179 +350,151 @@ export function PendingCard({ id: idProp }: PendingCardProps = {}) {
     );
   };
 
-  const renderCardContent = (item: PendingItem) => (
-    <View style={{ padding: spacing.lg, gap: spacing.md, backgroundColor: tokens.canvas }}>
-      <View
-        testID="pending-card-header"
-        style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}
-      >
-        <Button
-          variant="secondary"
-          onPress={goBack}
-          icon={<ArrowLeft size={iconSize.lg} color={tokens.text} />}
-          style={{ minHeight: layout.minTarget }}
-        >
-          {copy.pending.back}
-        </Button>
+  const renderCardContent = (item: PendingItem) => {
+    const itemPayment = item.paymentId
+      ? payments.find((p) => p.id === item.paymentId)
+      : undefined;
+    const itemLending = item.paymentId
+      ? lendings.find((l) => l.id === item.paymentId)
+      : undefined;
+    const isVerified = !!itemPayment || !!itemLending;
+    const showManualForm = manualEntry && currentItem?.id === item.id && !isVerified;
+    return (
+      <View style={{ padding: spacing.lg, gap: spacing.md, backgroundColor: tokens.canvas }}>
         <View
-          style={{
-            minHeight: layout.minTarget,
-            paddingHorizontal: spacing.md,
-            justifyContent: 'center',
-            borderRadius: radii.full,
-            borderWidth: borderWidth.thick,
-            borderColor: tokens.border,
-            backgroundColor: tokens.surfaceLow,
-          }}
+          testID="pending-card-header"
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm }}
         >
-          <Text style={{ fontFamily: tokens.fontNumeric, fontSize: typeScale.monoSm.fontSize, lineHeight: typeScale.monoSm.lineHeight }}>
-            {copy.pending.pager(allItems.findIndex((i) => i.id === item.id) + 1, allItems.length)}
-          </Text>
-        </View>
-        <Button variant="danger" onPress={handleDiscard} style={{ minHeight: layout.minTarget }}>
-          {copy.pending.discard}
-        </Button>
-      </View>
-      <Card style={{ padding: spacing.sm }}>
-        <Image
-          source={{ uri: item.imagePath }}
-          style={{
-            width: '100%',
-            aspectRatio: 3 / 4,
-            borderRadius: radii.sm,
-            resizeMode: 'contain',
-            backgroundColor: tokens.surfaceLow,
-          }}
-        />
-      </Card>
-      <Text>{badgeLabel(item.status)}</Text>
-
-      {item.status === 'unscanned' && (
-        <View>
-          <Button disabled={scanning} onPress={handleScan}>
-            {scanning ? copy.pending.startScanning : copy.pending.scan}
+          <Button
+            variant="secondary"
+            onPress={goBack}
+            icon={<ArrowLeft size={iconSize.lg} color={tokens.text} />}
+            style={{ minHeight: layout.minTarget }}
+          >
+            {copy.pending.back}
           </Button>
-          {retryCount >= 3 && (
-            <Button onPress={handleEnterManually}>{copy.pending.enterManually}</Button>
-          )}
-        </View>
-      )}
-
-      {item.status === 'scanning' && (
-        <View>
-          <Text>{copy.pending.badge.scanning}</Text>
-        </View>
-      )}
-
-      {item.status === 'error' && (
-        <View>
-          <Text>{item.error}</Text>
-          {__DEV__ && item.scanResult?.rawLines && (
+          <View
+            style={{
+              minHeight: layout.minTarget,
+              paddingHorizontal: spacing.md,
+              justifyContent: 'center',
+              borderRadius: radii.full,
+              borderWidth: borderWidth.thick,
+              borderColor: tokens.border,
+              backgroundColor: tokens.surfaceLow,
+            }}
+          >
             <Text style={{ fontFamily: tokens.fontNumeric, fontSize: typeScale.monoSm.fontSize, lineHeight: typeScale.monoSm.lineHeight }}>
-              {item.scanResult.rawLines.join('\n')}
+              {copy.pending.pager(allItems.findIndex((i) => i.id === item.id) + 1, allItems.length)}
             </Text>
-          )}
-          <Button disabled={scanning} onPress={handleScan}>
-            {copy.pending.scanAgain}
+          </View>
+          <Button variant="danger" onPress={handleDiscard} style={{ minHeight: layout.minTarget }}>
+            {copy.pending.discard}
           </Button>
-          {retryCount >= 3 && (
-            <Button onPress={handleEnterManually}>{copy.pending.enterManually}</Button>
-          )}
         </View>
-      )}
-
-      {item.status === 'scanned' && item.scanResult && (
-        <Card>
-          <View style={{ gap: spacing.sm }}>
-          {item.scanResult.duplicateOfPaymentId && (
-            <Text>{copy.pending.duplicateWarning}</Text>
-          )}
-          <Field
-            label="Amount"
-            value={amount}
-            onChangeText={(v: string) => {
-              setAmount(v);
-              setAmountError('');
+        <Card style={{ padding: spacing.sm }}>
+          <Image
+            source={{ uri: item.imagePath }}
+            style={{
+              width: '100%',
+              aspectRatio: 3 / 4,
+              borderRadius: radii.sm,
+              resizeMode: 'contain',
+              backgroundColor: tokens.surfaceLow,
             }}
           />
-          {amountError ? <Text>{amountError}</Text> : null}
-          <Field
-            label={category === 'Lending' ? copy.toWhom : 'Payee'}
-            value={payee}
-            onChangeText={(v: string) => {
-              setPayee(v);
-              setPayeeError('');
-            }}
-            error={payeeError}
-          />
-          {category === 'Lending' && previousBorrowers.length > 0 && (
-            <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-              {previousBorrowers.map((name) => (
-                <Chip
-                  key={name}
-                  onPress={() => {
-                    setPayee(name);
-                    setPayeeError('');
-                  }}
-                >
-                  {name}
-                </Chip>
-              ))}
-            </View>
-          )}
-          <Field
-            label="Date"
-            value={dateInput}
-            onChangeText={(v: string) => {
-              setDateInput(v);
-              setDateError('');
-            }}
-          />
-          {dateError ? <Text>{dateError}</Text> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
-            {CATEGORIES.map((c) => (
-              <Chip
-                key={c}
-                selected={category === c}
-                selectedColor={c === 'Lending' ? tokens.accentPink : tokens.primary}
-                onPress={() => setCategory(c as PaymentCategory)}
-              >
-                {c}
-              </Chip>
-            ))}
-          </View>
-          <Button disabled={verifying} onPress={handleVerify} style={{ minHeight: layout.minTarget }}>
-            {copy.pending.verify}
-          </Button>
-          </View>
         </Card>
-      )}
 
-      {item.status === 'verified' && verifiedPayment && (
-        <FolderCard tabColor={tokens.primary}>
-          <View style={{ gap: spacing.sm }}>
-            <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
-              {badgeLabel(item.status)}
-            </Text>
-            <Button onPress={handleEdit} style={{ minHeight: layout.minTarget }}>{copy.pending.editPayment}</Button>
-            <Button variant="danger" onPress={handleRemove} style={{ minHeight: layout.minTarget }}>{copy.pending.removePayment}</Button>
-          </View>
-        </FolderCard>
-      )}
+        {!isVerified && !showManualForm && (
+          <Button onPress={handleEnterManually} style={{ minHeight: layout.minTarget }}>
+            {copy.pending.enterManually}
+          </Button>
+        )}
 
-      {item.status === 'verified' && verifiedLending && !verifiedPayment && (
-        <FolderCard tabColor={tokens.accentPink}>
-          <View style={{ gap: spacing.sm }}>
-            <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
-              {badgeLabel(item.status)}
-            </Text>
-            <Button onPress={handleEdit} style={{ minHeight: layout.minTarget }}>{copy.pending.editPayment}</Button>
-            <Button variant="danger" onPress={handleRemove} style={{ minHeight: layout.minTarget }}>{copy.pending.removePayment}</Button>
-          </View>
-        </FolderCard>
-      )}
-    </View>
-  );
+        {showManualForm && (
+          <Card>
+            <View style={{ gap: spacing.sm }}>
+              <Field
+                label="Amount"
+                value={amount}
+                onChangeText={(v: string) => {
+                  setAmount(v);
+                  setAmountError('');
+                }}
+              />
+              {amountError ? <Text>{amountError}</Text> : null}
+              <Field
+                label={category === 'Lending' ? copy.toWhom : 'Payee'}
+                value={payee}
+                onChangeText={(v: string) => {
+                  setPayee(v);
+                  setPayeeError('');
+                }}
+                error={payeeError}
+              />
+              {category === 'Lending' && previousBorrowers.length > 0 && (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+                  {previousBorrowers.map((name) => (
+                    <Chip
+                      key={name}
+                      onPress={() => {
+                        setPayee(name);
+                        setPayeeError('');
+                      }}
+                    >
+                      {name}
+                    </Chip>
+                  ))}
+                </View>
+              )}
+              <Field
+                label="Date"
+                value={dateInput}
+                onChangeText={(v: string) => {
+                  setDateInput(v);
+                  setDateError('');
+                }}
+              />
+              {dateError ? <Text>{dateError}</Text> : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+                {CATEGORIES.map((c) => (
+                  <Chip
+                    key={c}
+                    selected={category === c}
+                    selectedColor={c === 'Lending' ? tokens.accentPink : tokens.primary}
+                    onPress={() => setCategory(c as PaymentCategory)}
+                  >
+                    {c}
+                  </Chip>
+                ))}
+              </View>
+              <Button disabled={verifying} onPress={handleVerify} style={{ minHeight: layout.minTarget }}>
+                {copy.pending.verify}
+              </Button>
+            </View>
+          </Card>
+        )}
+
+        {isVerified && itemPayment && (
+          <FolderCard tabColor={tokens.primary}>
+            <View style={{ gap: spacing.sm }}>
+              <Button onPress={handleEdit} style={{ minHeight: layout.minTarget }}>{copy.pending.editPayment}</Button>
+              <Button variant="danger" onPress={handleRemove} style={{ minHeight: layout.minTarget }}>{copy.pending.removePayment}</Button>
+            </View>
+          </FolderCard>
+        )}
+
+        {isVerified && itemLending && !itemPayment && (
+          <FolderCard tabColor={tokens.accentPink}>
+            <View style={{ gap: spacing.sm }}>
+              <Button onPress={handleEdit} style={{ minHeight: layout.minTarget }}>{copy.pending.editPayment}</Button>
+              <Button variant="danger" onPress={handleRemove} style={{ minHeight: layout.minTarget }}>{copy.pending.removePayment}</Button>
+            </View>
+          </FolderCard>
+        )}
+      </View>
+    );
+  };
 
   if (allItems.length === 0) {
     return (

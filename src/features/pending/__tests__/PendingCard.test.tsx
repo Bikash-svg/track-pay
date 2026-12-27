@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
 import { light } from '../../../ui/theme';
 import { PendingCard } from '../PendingCard';
+import { router } from 'expo-router';
 
 const mockLoadAll = jest.fn();
 const mockRemoveOne = jest.fn();
@@ -42,13 +43,11 @@ jest.mock('../../../data/payments', () => ({
   }),
 }));
 
-jest.mock('../scanEngine', () => ({
-  scanOne: jest.fn().mockResolvedValue(undefined),
-}));
-
 jest.mock('../../../data/lending', () => ({
   loadLendings: () => mockLoadLendings(),
   addLending: (...args: any[]) => mockAddLending(...args),
+  deleteLending: jest.fn(),
+  updateLending: jest.fn(),
 }));
 
 jest.mock('../../../notifications/receipt', () => ({
@@ -67,14 +66,19 @@ jest.mock('../../../ui/DialogProvider', () => ({
   }),
 }));
 
-const UNSCANNED = {
+const SECOND = {
+  id: 'second-id',
+  imagePath: 'file:///second.jpg',
+  originalName: null,
+  capturedAt: 2,
+  paymentId: null,
+};
+
+const ITEM = {
   id: 'test-id',
   imagePath: 'file:///x.jpg',
   originalName: null,
   capturedAt: 1,
-  status: 'unscanned',
-  scanResult: null,
-  error: null,
   paymentId: null,
 };
 
@@ -83,27 +87,7 @@ const VERIFIED = {
   imagePath: 'file:///verified.jpg',
   originalName: null,
   capturedAt: 1,
-  status: 'verified',
-  scanResult: null,
-  error: null,
   paymentId: 'p1',
-};
-
-const SCANNED = {
-  id: 'test-id',
-  imagePath: 'file:///scan.jpg',
-  originalName: null,
-  capturedAt: 1,
-  status: 'scanned',
-  scanResult: {
-    amountPaise: 25000,
-    payeeName: 'Scanned Payee',
-    paidAt: 1,
-    rawLines: [],
-    duplicateOfPaymentId: null,
-  },
-  error: null,
-  paymentId: null,
 };
 
 const LENDING_RECORD = {
@@ -125,7 +109,7 @@ const PAYMENT = {
   label: null,
   category: 'Other',
   status: 'success',
-  source: 'receipt',
+  source: 'manual',
   reviewed: true,
   createdAt: 1,
   paidAt: null,
@@ -196,10 +180,18 @@ function findField(root: any, label: string) {
   )[0];
 }
 
+async function openManualForm(root: any) {
+  const enter = findButton(root, 'Enter manually');
+  expect(enter).toBeTruthy();
+  await act(async () => {
+    enter.props.onPress();
+  });
+}
+
 beforeEach(() => {
   jest.clearAllMocks();
   mockPayments.length = 0;
-  mockLoadAll.mockResolvedValue([UNSCANNED]);
+  mockLoadAll.mockResolvedValue([ITEM]);
   mockLoadLendings.mockResolvedValue([]);
   mockGetLockScreenDetails.mockResolvedValue(false);
 });
@@ -215,18 +207,85 @@ describe('PendingCard', () => {
     expect(json).toBeTruthy();
   });
 
-  it('shows Edit payment and Remove payment on a fresh mount of a verified row', async () => {
-    mockLoadAll.mockResolvedValue([VERIFIED]);
-    mockPayments.push(PAYMENT);
-
+  it('shows the stored screenshot and Enter manually with no scan controls', async () => {
     const root = await renderCard();
 
-    expect(findButton(root, 'Edit payment')).toBeTruthy();
-    expect(findButton(root, 'Remove payment')).toBeTruthy();
+    expect(root.root.findAllByType(Image)).toHaveLength(1);
+    expect(findButton(root, 'Enter manually')).toBeTruthy();
+    expect(findButton(root, 'Scan')).toBeFalsy();
+    expect(findButton(root, 'Scan again')).toBeFalsy();
+    expect(findButton(root, 'Start scanning')).toBeFalsy();
+    const text = textOf(root.toJSON());
+    expect(text).not.toContain('Not scanned');
+    expect(text).not.toContain('Scanning');
+    expect(text).not.toContain('Scanned');
+  });
+
+  it('Enter manually opens the empty manual form with lending option', async () => {
+    const root = await renderCard();
+    await openManualForm(root);
+
+    expect(findField(root, 'Amount').props.value).toBe('');
+    expect(findField(root, 'Payee').props.value).toBe('');
+    expect(findField(root, 'Date').props.value).toBe('');
+    expect(findButton(root, 'Verify payment')).toBeTruthy();
+    expect(findAllButtons(root, 'Lending')).toHaveLength(1);
+    expect(findButton(root, 'Enter manually')).toBeFalsy();
+  });
+
+  it('manual Verify saves a payment linked to the stored screenshot and posts the receipt notification', async () => {
+    mockLoadAll.mockResolvedValue([ITEM]);
+    mockAddPayment.mockResolvedValue(PAYMENT);
+
+    const root = await renderCard();
+    await openManualForm(root);
+    await act(async () => {
+      findField(root, 'Amount').props.onChangeText('123.45');
+      findField(root, 'Payee').props.onChangeText('Test Payee');
+      findField(root, 'Date').props.onChangeText('2020-01-02 03:04');
+    });
+    await act(async () => {
+      findButton(root, 'Verify payment').props.onPress();
+    });
+
+    expect(mockAddPayment).toHaveBeenCalledWith({
+      amountPaise: 12345,
+      payeeName: 'Test Payee',
+      label: null,
+      category: 'Other',
+      createdAt: new Date(2020, 0, 2, 3, 4),
+      paidAt: null,
+      source: 'manual',
+      reviewed: true,
+    });
+    expect(mockMarkVerified).toHaveBeenCalledWith('test-id', 'p1');
+    expect(mockPostReceiptNotification).toHaveBeenCalledWith('p1', 'Test Payee', 12345, false);
+    expect(mockAddLending).not.toHaveBeenCalled();
+  });
+
+  it('Discard asks first and removes the pending row and its image', async () => {
+    const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation((() => {}) as any);
+    const root = await renderCard();
+
+    act(() => {
+      findButton(root, 'Discard').props.onPress();
+    });
+
+    expect(alertSpy).toHaveBeenCalledTimes(1);
+    const [title, , buttons] = alertSpy.mock.calls[0] as any[];
+    expect(title).toBe('Delete this receipt?');
+    const deleteButton = buttons.find((b: any) => b.text === 'Delete');
+    expect(deleteButton).toBeTruthy();
+    await act(async () => {
+      await deleteButton.onPress();
+    });
+
+    expect(mockRemoveOne).toHaveBeenCalledWith('test-id');
+    expect(router.back).toHaveBeenCalled();
   });
 
   it('header row shows Back, the pager pill and Discard with the current page number', async () => {
-    mockLoadAll.mockResolvedValue([UNSCANNED, VERIFIED]);
+    mockLoadAll.mockResolvedValue([ITEM, SECOND]);
 
     const root = await renderCard();
 
@@ -239,6 +298,17 @@ describe('PendingCard', () => {
     expect(headerText).toContain('1 / 2');
     expect(headerText).toContain('Back');
     expect(headerText).toContain('Discard');
+  });
+
+  it('shows Edit payment and Remove payment on a fresh mount of a verified row', async () => {
+    mockLoadAll.mockResolvedValue([VERIFIED]);
+    mockPayments.push(PAYMENT);
+
+    const root = await renderCard();
+
+    expect(findButton(root, 'Edit payment')).toBeTruthy();
+    expect(findButton(root, 'Remove payment')).toBeTruthy();
+    expect(findButton(root, 'Enter manually')).toBeFalsy();
   });
 
   it('verified payment and lending blocks use the folder card', async () => {
@@ -276,7 +346,7 @@ describe('PendingCard', () => {
       label: null,
       category: 'Other',
       createdAt: new Date(1),
-      source: 'receipt',
+      source: 'manual',
       reviewed: true,
     };
     await act(async () => {
@@ -352,7 +422,7 @@ describe('PendingCard', () => {
   });
 
   it('Lending mode renders previous borrowers and tapping one fills To whom', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockLoadAll.mockResolvedValue([ITEM]);
     mockLoadLendings.mockResolvedValue([
       LENDING_RECORD,
       { ...LENDING_RECORD, id: 'lending-2', borrowerName: 'Ravi' },
@@ -360,6 +430,7 @@ describe('PendingCard', () => {
     ]);
 
     const root = await renderCard();
+    await openManualForm(root);
     const lendingChip = findButton(root, 'Lending');
     expect(lendingChip).toBeTruthy();
 
@@ -378,13 +449,14 @@ describe('PendingCard', () => {
   });
 
   it('Lending verify blocks an empty To-whom field', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockLoadAll.mockResolvedValue([ITEM]);
 
     const root = await renderCard();
+    await openManualForm(root);
     await act(async () => {
+      findField(root, 'Amount').props.onChangeText('250');
       findButton(root, 'Lending').props.onPress();
     });
-
     await act(async () => {
       findField(root, 'To whom').props.onChangeText('');
     });
@@ -404,18 +476,18 @@ describe('PendingCard', () => {
   });
 
   it('Lending verify stores a lending record and posts no receipt notification', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockLoadAll.mockResolvedValue([ITEM]);
     mockAddLending.mockResolvedValue(LENDING_RECORD);
 
     const root = await renderCard();
+    await openManualForm(root);
     await act(async () => {
+      findField(root, 'Amount').props.onChangeText('250');
       findButton(root, 'Lending').props.onPress();
     });
-
     await act(async () => {
       findField(root, 'To whom').props.onChangeText('Asha');
     });
-
     await act(async () => {
       findButton(root, 'Verify payment').props.onPress();
     });
@@ -432,17 +504,17 @@ describe('PendingCard', () => {
   });
 
   it('Lending verify passes the Date field value as lentAt', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockLoadAll.mockResolvedValue([ITEM]);
     mockAddLending.mockResolvedValue(LENDING_RECORD);
 
     const root = await renderCard();
+    await openManualForm(root);
     await act(async () => {
+      findField(root, 'Amount').props.onChangeText('250');
       findButton(root, 'Lending').props.onPress();
     });
     await act(async () => {
       findField(root, 'To whom').props.onChangeText('Asha');
-    });
-    await act(async () => {
       findField(root, 'Date').props.onChangeText('2026-03-05 09:30');
     });
     await act(async () => {
@@ -457,73 +529,50 @@ describe('PendingCard', () => {
     });
   });
 
-  it('Lending verify falls back to the scan paidAt when the Date field is empty', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
+  it('Lending verify with an empty Date falls back to now', async () => {
+    mockLoadAll.mockResolvedValue([ITEM]);
     mockAddLending.mockResolvedValue(LENDING_RECORD);
+    const nowSpy = jest.spyOn(Date, 'now').mockReturnValue(123456789);
 
     const root = await renderCard();
+    await openManualForm(root);
     await act(async () => {
+      findField(root, 'Amount').props.onChangeText('250');
       findButton(root, 'Lending').props.onPress();
     });
     await act(async () => {
       findField(root, 'To whom').props.onChangeText('Asha');
-    });
-    await act(async () => {
       findField(root, 'Date').props.onChangeText('');
     });
     await act(async () => {
       findButton(root, 'Verify payment').props.onPress();
     });
 
-    // SCANNED.scanResult.paidAt === 1, so the fallback is that instant.
     expect(mockAddLending).toHaveBeenCalledWith({
       borrowerName: 'Asha',
       amountPaise: 25000,
       note: null,
-      lentAt: new Date(1).getTime(),
+      lentAt: 123456789,
     });
-  });
-
-  it('non-Lending verify still creates a payment and posts the receipt notification', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
-    mockAddPayment.mockResolvedValue(PAYMENT);
-    mockGetLockScreenDetails.mockResolvedValue(false);
-
-    const root = await renderCard();
-
-    await act(async () => {
-      findButton(root, 'Verify payment').props.onPress();
-    });
-
-    expect(mockAddPayment).toHaveBeenCalledTimes(1);
-    expect(mockMarkVerified).toHaveBeenCalledWith('test-id', 'p1');
-    expect(mockPostReceiptNotification).toHaveBeenCalledWith(
-      'p1',
-      'Test Payee',
-      12345,
-      false,
-    );
-    expect(mockAddLending).not.toHaveBeenCalled();
+    nowSpy.mockRestore();
   });
 
   it('renders exactly one Lending chip and it still switches to Lending mode', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockLoadAll.mockResolvedValue([ITEM]);
     mockLoadLendings.mockResolvedValue([LENDING_RECORD]);
     mockAddLending.mockResolvedValue(LENDING_RECORD);
 
     const root = await renderCard();
+    await openManualForm(root);
 
-    // CATEGORIES already includes 'Lending', so the category row must not
-    // render a second, hand-written Lending chip.
     const lendingChips = findAllButtons(root, 'Lending');
     expect(lendingChips).toHaveLength(1);
 
     await act(async () => {
+      findField(root, 'Amount').props.onChangeText('250');
       lendingChips[0].props.onPress();
     });
 
-    // The chip still selects Lending mode: previous borrowers load and
-    // Verify stores a lending record instead of a payment.
     expect(mockLoadLendings).toHaveBeenCalled();
     expect(findButton(root, 'Asha')).toBeTruthy();
 
@@ -543,18 +592,38 @@ describe('PendingCard', () => {
     expect(mockAddPayment).not.toHaveBeenCalled();
   });
 
-  it('wraps the pager in one screen-level KAV with a scrollable page', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
+  it('loads old rows that still carry status and scanResult fields', async () => {
+    const legacy = {
+      ...ITEM,
+      status: 'scanned',
+      scanResult: {
+        amountPaise: 100,
+        payeeName: 'Old Payee',
+        paidAt: 1,
+        rawLines: [],
+      },
+      error: null,
+    };
+    mockLoadAll.mockResolvedValue([legacy]);
 
     const root = await renderCard();
 
-    // One screen-level KeyboardAvoidingView wrapping the horizontal pager.
+    expect(findButton(root, 'Enter manually')).toBeTruthy();
+    expect(findButton(root, 'Scan')).toBeFalsy();
+    expect(findField(root, 'Amount')).toBeUndefined();
+    await openManualForm(root);
+    expect(findField(root, 'Amount').props.value).toBe('');
+  });
+
+  it('wraps the pager in one screen-level KAV with a scrollable page', async () => {
+    mockLoadAll.mockResolvedValue([ITEM]);
+
+    const root = await renderCard();
+
     const kavs = root.root.findAllByType(KeyboardAvoidingView);
     expect(kavs).toHaveLength(1);
     expect(kavs[0].findAllByType(FlatList)).toHaveLength(1);
 
-    // Each rendered page is vertically scrollable so the focused field can be
-    // brought out from behind the keyboard.
     const scrollPages = root.root
       .findAllByType(ScrollView)
       .filter(
@@ -562,8 +631,6 @@ describe('PendingCard', () => {
       );
     expect(scrollPages.length).toBeGreaterThan(0);
 
-    // The card content itself is a plain View — no inner KAV between the
-    // content and its page scroller (the only KAV is the screen-level one).
     const image = root.root.findAllByType(Image)[0];
     let parent = image.parent;
     while (parent && parent.type !== ScrollView) {
@@ -574,16 +641,13 @@ describe('PendingCard', () => {
   });
 
   it('paints the KAV, pager and pages with the canvas colour (no white bar)', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockLoadAll.mockResolvedValue([ITEM]);
 
     const root = await renderCard();
 
-    // The keyboard-avoiding wrapper must not expose the default white window
-    // when it shrinks and restores around the keyboard.
     const kav = root.root.findAllByType(KeyboardAvoidingView)[0];
     expect(kav.props.style.backgroundColor).toBe(light.canvas);
 
-    // The pager and every page must cover the full height with the canvas.
     const list = root.root.findAllByType(FlatList)[0];
     expect(list.props.style.backgroundColor).toBe(light.canvas);
     expect(list.props.contentContainerStyle.backgroundColor).toBe(light.canvas);
@@ -597,16 +661,12 @@ describe('PendingCard', () => {
   });
 
   it('paints the outer container with the canvas and no bottom padding', async () => {
-    mockLoadAll.mockResolvedValue([SCANNED]);
+    mockLoadAll.mockResolvedValue([ITEM]);
 
     const root = await renderCard();
 
-    // The outer container paints the canvas but must not add an empty band
-    // under the content; the page's own paddingTop handles the top inset.
     const kav = root.root.findAllByType(KeyboardAvoidingView)[0];
     const container = kav.parent;
-    // react-test-renderer exposes host Views as the string 'View', composite
-    // form elsewhere; accept either.
     expect([View, 'View']).toContain(container.type);
     expect(container.props.style.backgroundColor).toBe(light.canvas);
     expect(container.props.style.paddingBottom).toBeUndefined();

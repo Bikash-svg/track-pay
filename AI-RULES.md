@@ -58,7 +58,7 @@ Read in this order: `AI-RULES.md` (this file), `BUILD-TODO.md`, `GUARDRAILS.md`,
 | D4 | Dark (Obsidian) is the default. Light (Alabaster) and Auto are required. |
 | D5 | Android only, React Native with Expo SDK 54. No Tailwind, no web view, no iOS work. |
 | D6 | In scope beyond the core: splash, onboarding (name, optional photo), top bar without a sync dot. |
-| D7 | **Never build:** SMS or notification reading, collect requests (Authorize, Decline), WhatsApp nudges, mandates, voice search, "UPI failover SLA" or routing claims, "live sync", biometric badge, accounts, servers, analytics, **and (2026-10-25) anything that starts, launches or scans for a payment, background gallery scanning, cloud OCR, storing screenshots.** |
+| D7 | **Never build:** SMS or notification reading, collect requests (Authorize, Decline), WhatsApp nudges, mandates, voice search, "UPI failover SLA" or routing claims, "live sync", biometric badge, accounts, servers, analytics, **and (2026-10-25) anything that starts, launches or scans for a payment, background gallery scanning, cloud or network OCR, keeping screenshots after the payment or pending row is removed.** |
 | D8 | **RETIRED 2026-10-25.** There is no "Try again". Track Pay does not start payments. |
 | D9 | **RETIRED 2026-10-25.** The app does not list or open UPI apps. |
 | D10 | Money is integer paise. Estimates are labelled "estimate". |
@@ -66,9 +66,9 @@ Read in this order: `AI-RULES.md` (this file), `BUILD-TODO.md`, `GUARDRAILS.md`,
 | D12 | Plan A uses a plain look through the UI contract; plan B replaces it. |
 | D13 | Track Pay never starts, launches or scans for a payment: no UPI links, no QR scanning for payment, no UPI app chooser, no Pay button. Replaces Phase 4-A. |
 | D14 | Payments enter only by a shared screenshot, screenshot(s) picked from the gallery, or manual add. |
-| D15 | OCR is Google ML Kit text recognition with the **bundled** model, on the phone. The INTERNET permission is stripped (Path B). Screenshots are never stored; any cache copy is deleted after reading. |
-| D16 | A payment read from a screenshot is saved at once with `reviewed = false` and shown to the user with Looks right, Edit and Undo. Failed, Pending, unreadable and duplicate screenshots are refused with a message and nothing is saved. |
-| D17 | Notifications: receipt received; daily log reminders (4 a day by default, customisable); limit alerts (80% and 100%, once a month each, always on, only when a limit is set); monthly backup reminder. Library: react-native-notify-kit. |
+| D15 | **Manual entry from stored screenshots only (A 10.1, 2026-12-27).** No OCR or automatic reading (`PaddleOCR` removed). A shared or picked screenshot is stored on-device in `documentDirectory/pending/` until the user verifies it (linking the payment via `paymentId`) or discards it; it is never uploaded, and its image is deleted when the payment or pending row is removed. The INTERNET permission is stripped (Path B). No network. |
+| D16 | **Superseded by D15 (A 10.1):** no payment is auto-saved or read from a screenshot; the user enters every field manually on the pending card and taps Verify. Failed, pending, unreadable or duplicate screenshots are never turned into payments by the app. |
+| D17 | Notifications: receipt received; daily log reminders (4 a day by default, customisable); limit alerts (80% and 100%, once a month each, always on, only when a limit is set); monthly backup reminder. Library: react-native-notify-kit. **A 10.1 note:** the receipt notification is posted after a manual Verify; scan batch notifications are removed; daily reminders, limit alerts and the backup reminder are unchanged. |
 | D18 | Home structure is locked: greeting header, month card, quick access (Add from screenshot, Add manually), analytics glance, recent payments, tab bar. Values come from the tokens. |
 | D19 | Payments move from AsyncStorage to SQLite in Step 4-C.1, before analytics. |
 | D20 | The top-bar bell and the Needs-confirming page are removed. |
@@ -141,7 +141,7 @@ Do not ask about things the documents already answer. One question at a time whe
 2. Only `src/data` touches storage. Every schema or settings change has a numbered migration and a test.
 3. A payment is created only from something the user shared or entered. The user can always verify, edit, undo or delete it. Nothing the app creates is hidden.
 4. No network calls, analytics, crash reporters or remote config. No SMS, contacts or notification-listener access. The INTERNET permission stays stripped.
-5. Never log payee names, UPI IDs, amounts, notes or OCR text.
+5. Never log payee names, UPI IDs, amounts, notes or screenshot contents.
 6. Notification and native code stays in `src/notifications` and `src/native`, with no business rules. There is no custom native module any more.
 7. Small, focused files. Match the surrounding style (`.prettierrc`). TypeScript strict stays on. No `any` to silence an error.
 
@@ -162,5 +162,5 @@ Do not ask about things the documents already answer. One question at a time whe
 
 - Say what you did not run, did not test, or are unsure about.
 - Never mark a device check passed unless it was run on a real phone.
-- Never claim reliability the app cannot have: it records payments the user shares a screenshot of or adds by hand; it cannot see any other payment, and OCR can misread, which is why the user can always verify and edit.
+- Never claim reliability the app cannot have: it records payments the user shares a screenshot of or adds by hand; it cannot see any other payment, and it does not read receipts automatically, which is why the user enters and can always edit every value.
 - If you make a mistake, say so, fix it and log it.

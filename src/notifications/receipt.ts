@@ -20,7 +20,6 @@ import { deletePaymentById, markPaymentReviewed } from '../data/payments';
 
 const COULD_NOT_READ_ID = 'receipt-could-not-read';
 const ALREADY_ADDED_ID = 'receipt-already-added';
-const BATCH_ID = 'receipt-batch';
 
 function receiptNotificationId(paymentId: string): string {
   return `receipt-${paymentId}`;
@@ -95,24 +94,6 @@ export async function postAlreadyAddedNotification(existingPayee: string): Promi
   await notifee.displayNotification(notification);
 }
 
-// One grouped notification for a batch scan, never one per screenshot (R12).
-export async function postBatchNotification(count: number): Promise<void> {
-  await ensureReceiptChannel();
-
-  await notifee.displayNotification({
-    id: BATCH_ID,
-    title: 'Screenshots read',
-    body: `${count} payments added`,
-    android: {
-      channelId: CHANNELS.receipt.id,
-      actions: [
-        { pressAction: { id: 'review', launchActivity: 'default' }, title: 'Review' },
-        { pressAction: { id: 'done' }, title: 'Done' },
-      ],
-    },
-  });
-}
-
 // Runs a button press. Exported so the tests can exercise it without the
 // native event bridge. `paymentId` comes from the notification data; when it
 // is missing the action is ignored rather than guessed.
@@ -131,11 +112,6 @@ export async function handleReceiptAction(actionId: string | undefined, paymentI
 
   if (actionId === 'close') {
     await notifee.cancelNotification(COULD_NOT_READ_ID);
-    return;
-  }
-
-  if (actionId === 'done') {
-    await notifee.cancelNotification(BATCH_ID);
   }
 }
 

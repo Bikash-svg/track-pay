@@ -71,7 +71,6 @@ function GlanceTile({ label, value }: { label: string; value: string }) {
         borderRadius: radii.sm,
         padding: spacing.sm,
         gap: 2,
-        maxWidth: '100%',
       }}
     >
       <Text
@@ -80,17 +79,16 @@ function GlanceTile({ label, value }: { label: string; value: string }) {
           fontFamily: tokens.fontHeading,
           fontSize: typeScale.labelSm.fontSize,
           lineHeight: typeScale.labelSm.lineHeight,
-          flexShrink: 1,
         }}
       >
         {label}
       </Text>
       <Text
+        {...{ numberOfLines: 1, adjustsFontSizeToFit: true }}
         style={{
           fontFamily: tokens.fontNumeric,
           fontSize: typeScale.monoMd.fontSize,
           lineHeight: typeScale.monoMd.lineHeight,
-          flexShrink: 1,
         }}
       >
         {value}
@@ -206,7 +204,7 @@ export default function HomeScreen() {
   return (
     <Screen padTop={false}>
       <View style={{ gap: spacing.lg }}>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
           <Text
             style={{
               flex: 1,
@@ -243,13 +241,12 @@ export default function HomeScreen() {
         <SpendCard stats={stats} month={month} />
 
         <View testID="analytics-glance" style={{ gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text
               style={{
                 fontFamily: tokens.fontHeading,
                 fontSize: typeScale.titleMd.fontSize,
                 lineHeight: typeScale.titleMd.lineHeight,
-                flexShrink: 1,
               }}
             >
               {copy.analyticsGlance}
@@ -264,7 +261,7 @@ export default function HomeScreen() {
               </Button>
             </View>
           </View>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <GlanceTile label={copy.dailyAvg} value={formatMoney(pace.dailyAverage)} />
             <GlanceTile label={copy.topCat} value={topCategory} />
             <GlanceTile label={copy.vsPrevMonth(prevMonth)} value={versusValue} />
@@ -274,7 +271,7 @@ export default function HomeScreen() {
         <PendingPod key={refreshKey} />
 
         <View style={{ gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md }}>
+          <View style={{ flexDirection: 'row', gap: spacing.md }}>
             <Button
               variant="primary"
               onPress={handleAddFromGallery}
@@ -300,13 +297,12 @@ export default function HomeScreen() {
         <LendingPod />
 
         <View style={{ gap: spacing.sm }}>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
             <Text
               style={{
                 fontFamily: tokens.fontHeading,
                 fontSize: typeScale.titleMd.fontSize,
                 lineHeight: typeScale.titleMd.lineHeight,
-                flexShrink: 1,
               }}
             >
               {copy.recentPayments}

@@ -23,8 +23,7 @@ jest.mock('expo-router', () => ({
   },
 }));
 
-// HomeScreen pulls in heavy native modules (scanEngine -> notifee / paddleOcr)
-// that are not part of this step; stub the pod out so Home renders cleanly.
+// Stub the PendingPod so HomeScreen renders cleanly without storage.
 jest.mock('../../pending/PendingPod', () => ({
   PendingPod: () => null,
 }));

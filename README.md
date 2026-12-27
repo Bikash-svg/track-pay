@@ -1,6 +1,6 @@
 # Track Pay
 
-A private, on-device expense tracker for Android. You pay in any UPI app, then share the success screenshot to Track Pay. It reads the screenshot on your phone, records the payment, lets you check it, reminds you to log payments, and shows where your money goes. It never starts a payment.
+A private, on-device expense tracker for Android. You pay in any UPI app, then share the success screenshot to Track Pay. It stores the screenshot on your phone so you can enter the payment details by hand, reminds you to log payments, and shows where your money goes. It never starts a payment and never uploads your data.
 
 > **Status:** the plan was reset on 2026-10-25 after the move from "pay through the app" to "share the screenshot". Progress is tracked in `BUILD-TODO.md`, which starts with a scope lock and a cleanup step.
 > **Name:** The product is called "Track Pay".
@@ -12,21 +12,21 @@ GPay and PhonePe decline pre-filled `upi://pay` links from other apps, so paying
 ## What it does
 
 - **Splash and onboarding.** A short splash while the local data loads, then an optional two-step welcome where you enter your name (skippable).
-- **Add a payment.** Three ways: share a success screenshot from your UPI app, pick screenshots from your gallery (several at once), or add one by hand. PaddleOCR reads the screenshot on the phone (bundled ONNX models, fully offline). Failed, pending, unreadable and duplicate screenshots are refused. A verified screenshot is kept so you can review and edit it later; its image is deleted when its payment or pending row is removed.
-- **Check it.** A payment read from a screenshot is saved as "Not verified" and shown with Looks right, Edit and Undo.
-- **Notifications.** A receipt notification after each screenshot (Looks right, Edit, Undo); daily log reminders (four a day by default, you choose 1 to 6); limit alerts at 80% and 100% (always on while a limit is set); a monthly reminder to export your data.
+- **Add a payment.** Three ways: share a success screenshot from your UPI app, pick screenshots from your gallery (several at once), or add one by hand. Shared and picked screenshots are stored on the phone and opened as images; there is no OCR or automatic reading. You type the amount, payee, date and category while viewing the image and tap Verify. The stored screenshot stays linked so you can review and edit the payment later; its image is deleted when the payment or pending row is removed.
+- **Check it.** A payment saved from a stored screenshot is shown in History and on Home; you can edit or delete it, and deleting asks for confirmation.
+- **Notifications.** A receipt notification after a manual save (Looks right, Edit, Undo); daily log reminders (four a day by default, you choose 1 to 6); limit alerts at 80% and 100% (always on while a limit is set); a monthly reminder to export your data.
 - **Home.** Month card with a limit gauge, quick access (Add from screenshot, Add manually), a glance at this month, and recent payments.
 - **Analytics.** Pace and month-end estimate, comparison with last month, spending trajectory, category split, weekday pattern, top payees and a calendar.
-- **History.** Payments by month with search, a Not verified filter and a PDF statement.
+- **History.** Payments by month with search and date filters, and a PDF statement.
 - **Settings.** Profile, theme (Dark "Obsidian", Light "Alabaster", Auto), monthly limit, reminders, export, import.
 
 ## What it does not do
 
-It does **not** start or launch a payment, scan QR codes, read SMS or other apps' notifications, watch your gallery in the background, see payments made directly inside a UPI app, handle collect requests, send WhatsApp messages, use voice search, claim "live sync" or routing guarantees, store your screenshots, or use any network or account. The INTERNET permission is removed. Everything stays on the phone. The full list is in `GUARDRAILS.md` section 11.
+It does **not** start or launch a payment, scan QR codes, read SMS or other apps' notifications, watch your gallery in the background, see payments made directly inside a UPI app, read your screenshots automatically (no OCR), handle collect requests, send WhatsApp messages, use voice search, claim "live sync" or routing guarantees, keep your screenshots after their payment or pending row is removed, or use any network or account. The INTERNET permission is removed. Everything stays on the phone. The full list is in `GUARDRAILS.md` section 11.
 
 ## Tech
 
-React Native with Expo SDK 54 (development build, not Expo Go), TypeScript, Android only. Expo Router, Zustand, expo-sqlite, local notifications (library chosen in Step 0.3), PaddleOCR (bundled ONNX models, through `ppu-paddle-ocr` + `onnxruntime-react-native` + `@shopify/react-native-skia`), `expo-share-intent`, `expo-document-picker`, react-native-svg, expo-linear-gradient, Plus Jakarta Sans and JetBrains Mono.
+React Native with Expo SDK 54 (development build, not Expo Go), TypeScript, Android only. Expo Router, Zustand, expo-sqlite, local notifications (library chosen in Step 0.3), `expo-share-intent`, `expo-document-picker`, `expo-file-system`, react-native-svg, Plus Jakarta Sans and JetBrains Mono. Screenshots are shown as images and entered by hand; there is no OCR or ML runtime.
 
 ## Two plans, built in order
 
@@ -60,7 +60,7 @@ npm test                     # must pass
 
 Config files in the project root: `.nvmrc` (Node 20.19.4), `.npmrc`, `.prettierrc`, `.github/workflows/ci.yml`. Add the `engines` line from `package.json.engines.txt`.
 
-Run on a phone: `npx expo start --dev-client` after installing a development build (`eas build -p android --profile development`). Screenshot sharing, OCR and notifications need that build; Expo Go cannot run them.
+Run on a phone: build the release APK with `npx expo run:android --variant release` (or `cd android && ./gradlew assembleRelease` and `adb install -r app/build/outputs/apk/release/app-release.apk`). expo-dev-client is removed, so there is no development-build launcher; Screenshot sharing, stored screenshots and notifications need this release build (android arm64-v8a only).
 
 Dependency rule: add Expo packages only with `npx expo install <name>`, never plain `npm install <name>`. After any dependency change run `npm ci --dry-run` and commit `package.json` and `package-lock.json` together. This avoids the EAS install failure the project hit earlier.
 

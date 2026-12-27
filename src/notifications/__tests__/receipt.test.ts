@@ -1,7 +1,6 @@
 import {
   handleReceiptAction,
   postAlreadyAddedNotification,
-  postBatchNotification,
   postCouldNotReadNotification,
   postReceiptNotification,
 } from '../receipt';
@@ -93,15 +92,6 @@ describe('receipt notifications', () => {
     expect(notification.title).toBe('Already added');
     expect(notification.android.actions).toBeUndefined();
   });
-
-  it('reports the batch count in one grouped notification', async () => {
-    await postBatchNotification(3);
-
-    const notification = lastNotification();
-    expect(notification.title).toBe('Screenshots read');
-    expect(notification.body).toBe('3 payments added');
-    expect(notification.android.actions.map((a: any) => a.pressAction.id)).toEqual(['review', 'done']);
-  });
 });
 
 describe('receipt actions with the app closed', () => {
@@ -134,12 +124,6 @@ describe('receipt actions with the app closed', () => {
 
     expect(mockMarkReviewed).not.toHaveBeenCalled();
     expect(mockDeletePayment).not.toHaveBeenCalled();
-  });
-
-  it('dismisses the batch notification on Done', async () => {
-    await handleReceiptAction('done', null);
-
-    expect(mockNotifee.cancelNotification).toHaveBeenCalledWith('receipt-batch');
   });
 
   it('ignores an action with no payment id instead of guessing', async () => {

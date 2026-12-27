@@ -9,14 +9,6 @@
     },
     "production": {
       "node": "20.19.4"
-    },
-    "development": {
-      "node": "20.19.4",
-      "developmentClient": true,
-      "distribution": "internal",
-      "android": {
-        "buildType": "apk"
-      }
     }
   },
   "submit": {

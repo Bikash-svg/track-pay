@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { Stack, useRouter } from 'expo-router';
 import { ShareIntentProvider } from 'expo-share-intent';
 import * as SplashScreen from 'expo-splash-screen';
@@ -20,7 +20,6 @@ import {
 import { DialogProvider } from '../src/ui/DialogProvider';
 import { ThemeProvider } from '../src/ui/useTheme';
 import { SplashGate } from '../src/ui/SplashGate';
-import { Text } from '../src/ui';
 import { PaymentsProvider } from '../src/data/payments';
 import '../src/notifications/spike';
 import { registerReceiptHandlers } from '../src/notifications/receipt';
@@ -34,8 +33,6 @@ import {
   scheduleBackupReminder,
 } from '../src/notifications/backupReminder';
 import { ensureAllChannels } from '../src/notifications/channels';
-import { getOcrService } from '../src/ocr/paddleOcr';
-import { sweepInterrupted } from '../src/data/pendingItems';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -106,7 +103,6 @@ function ShareIntentWatcher() {
 }
 
 export default function RootLayout() {
-  const [unfinished, setUnfinished] = useState<number>(0);
   const [fontsLoaded] = useFonts({
     JetBrainsMono_500Medium,
     JetBrainsMono_600SemiBold,
@@ -119,29 +115,12 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    // TEMP DISABLED 2026-11-08: onnx runtime crash at boot.
-    // Re-enable after verifying onnx native module works.
-    // getOcrService().catch(() => {
-    //   // Silent — OCR will retry on first use if eager init fails
-    // });
-    sweepInterrupted().then((n) => setUnfinished(n));
-
     // Reschedule daily log reminders on every app open so they reflect the
     // current reminder times, quiet hours and skip state.
     void scheduleDailyReminders().catch(() => {});
 
     // Reschedule the monthly backup reminder on every app open.
     void scheduleBackupReminder().catch(() => {});
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-    void sweepInterrupted().then((n) => {
-      if (!cancelled) setUnfinished(n);
-    });
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   return (
@@ -154,12 +133,6 @@ export default function RootLayout() {
                 <ShareIntentWatcher />
                 <Stack screenOptions={{ headerShown: false }} />
               </SplashGate>
-              {unfinished > 0 && (
-                <Text style={{ margin: 8, fontSize: 16 }}>
-                  {unfinished} unfinished{
-                    unfinished > 1 ? ' receipts' : ' receipt'
-                  }</Text>
-              )}
             </DialogProvider>
           </PaymentsProvider>
         </ShareIntentProvider>

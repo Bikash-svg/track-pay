@@ -42,11 +42,6 @@ jest.mock('../../data/pendingItems', () => ({
   removeOne: jest.fn(),
 }));
 
-jest.mock('../pending/scanEngine', () => ({
-  startBatch: jest.fn(),
-  scanIds: jest.fn(),
-}));
-
 jest.mock('../../data/lending', () => ({
   loadLendings: () => mockLoadLendings(),
   recordRepayment: jest.fn(),
@@ -132,9 +127,6 @@ const PENDING_ITEMS = [
     imagePath: 'file:///1.jpg',
     originalName: null,
     capturedAt: NOW,
-    status: 'scanned',
-    scanResult: null,
-    error: null,
     paymentId: null,
   },
   {
@@ -142,9 +134,6 @@ const PENDING_ITEMS = [
     imagePath: 'file:///2.jpg',
     originalName: null,
     capturedAt: NOW,
-    status: 'unscanned',
-    scanResult: null,
-    error: null,
     paymentId: null,
   },
 ];
@@ -334,7 +323,7 @@ describe('9.2 screen-level accessibility', () => {
     expect(findByLabel(root, 'Asha')).toBeDefined();
   });
 
-  it('PendingGrid: every control is labelled and status chips are text', async () => {
+  it('PendingGrid: every control is labelled and thumbnails open receipts', async () => {
     const root = await renderScreen(<PendingGrid />);
 
     expectEveryControlLabelled(root);
@@ -352,8 +341,8 @@ describe('9.2 screen-level accessibility', () => {
     expect(styleOf(thumbnails[0]).width).toBe('31.5%');
 
     const text = allText(root);
-    expect(text).toContain(copy.pending.badge.scanned);
-    expect(text).toContain(copy.pending.badge.unscanned);
+    expect(text).not.toContain('Start scanning');
+    expect(text).not.toContain('Not scanned');
   });
 
   it('LendingDetails: every control is labelled and borrower rows meet 44 px', async () => {

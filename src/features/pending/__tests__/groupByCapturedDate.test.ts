@@ -7,9 +7,6 @@ function item(id: string, capturedAt: number): PendingItem {
     imagePath: `file:///${id}.jpg`,
     originalName: null,
     capturedAt,
-    status: 'unscanned',
-    scanResult: null,
-    error: null,
     paymentId: null,
   };
 }

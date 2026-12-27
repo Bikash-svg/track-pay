@@ -100,15 +100,8 @@ export const copy = {
   undo: 'Undo',
   close: 'Close',
   paymentAdded: 'Payment added',
-  looksRight: 'Looks right',
-  alreadyAdded: 'This payment is already in Track Pay.',
-  couldntRead: "Couldn't read this screenshot. Nothing was saved.",
-  notSuccessful:
-    'This screenshot shows a payment that did not go through. Nothing was saved.',
   enterManually: 'Enter manually',
   to: 'To',
-  checkThese:
-    'Check these against your payment. They were read from your screenshot.',
   enterAmountGreaterThanZero: 'Enter an amount greater than ₹0',
   useAtMostTwoDecimals: 'Use at most 2 decimal places',
   thatAmountIsTooLarge: 'That amount is too large',
@@ -134,19 +127,11 @@ export const copy = {
   pending: {
     count: (n: number) =>
       n === 1 ? '1 pending receipt' : `${n} pending receipts`,
-    verifyPending: 'See all',
+    verifyPending: 'See all screenshots',
     title: 'Pending receipts',
-    startScanning: 'Start scanning',
-    allScanned: 'All screenshots scanned',
-    summaryEmpty: 'No screenshots scanned yet.',
-    summaryCount: (n: number) =>
-      `${n} screenshot${n === 1 ? '' : 's'} scanned`,
     pager: (current: number, total: number) => `${current} / ${total}`,
-    scan: 'Scan',
     verify: 'Verify payment',
     discard: 'Discard',
-    scanAgain: 'Scan again',
-    duplicateWarning: 'This receipt may be a duplicate of an existing payment.',
     enterManually: 'Enter manually',
     editPayment: 'Edit payment',
     removePayment: 'Remove payment',
@@ -157,7 +142,6 @@ export const copy = {
     cancelSelection: 'Cancel selection',
     selectAll: 'Select all',
     deselectAll: 'Deselect all',
-    scanSelected: 'Scan selected',
     selectedCount: (n: number) => `${n} selected`,
     deleteSelectedConfirm: (n: number) =>
       `Delete ${n} screenshot${n === 1 ? '' : 's'}?`,
@@ -166,13 +150,6 @@ export const copy = {
     empty: 'No pending receipts.',
     notFound: 'Receipt not found.',
     back: 'Back',
-    badge: {
-      unscanned: 'Not scanned',
-      scanning: 'Scanning',
-      scanned: 'Scanned',
-      verified: 'Verified',
-      error: 'Error',
-    },
   },
   noSpendingThisMonth: 'No spending this month',
   // Phase 8A lending. Separate from payment totals; shown on Home and

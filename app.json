@@ -48,9 +48,7 @@
       "./plugins/withConfigChanges.js",
       "./plugins/withShareIntentAttributes.js",
       "./plugins/withStripInternet.js",
-      "onnxruntime-react-native",
       "./plugins/with-rnfs",
-      "./plugins/with-onnxruntime",
       "./plugins/withAbiFilters.js"
     ],
     "experiments": {

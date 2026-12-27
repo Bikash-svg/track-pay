@@ -5,7 +5,6 @@ import {
   removeOne,
   removeByPaymentId,
   markVerified,
-  sweepInterrupted,
   setStorage,
   setFileSystem,
   type PendingItem,
@@ -46,7 +45,7 @@ function makeFs() {
   };
 }
 
-function fixture(index: { items?: PendingItem[] } = {}) {
+function fixture(index: { items?: unknown[] } = {}) {
   const store = makeStore();
   const fs = makeFs();
   setStorage(store);
@@ -65,7 +64,7 @@ describe('pendingItems', () => {
   });
 
   describe('ingest', () => {
-    it('copies the file into pending/ and appends a row', async () => {
+    it('copies the file into pending/ and appends a row with no OCR fields', async () => {
       const { fs } = fixture();
       const row = await ingest('content://media/images/42', 'receipt.png');
 
@@ -74,16 +73,35 @@ describe('pendingItems', () => {
       expect(fs.copies[0].to.startsWith(PENDING_DIR)).toBe(true);
       expect(fs.copies[0].to.endsWith('.png')).toBe(true);
 
-      expect(row.status).toBe('unscanned');
-      expect(row.originalName).toBe('receipt.png');
-      expect(row.imagePath).toBe(fs.copies[0].to);
-      expect(row.paymentId).toBeNull();
-      expect(row.scanResult).toBeNull();
-      expect(row.error).toBeNull();
+      expect(row).toEqual({
+        id: row.id,
+        imagePath: fs.copies[0].to,
+        originalName: 'receipt.png',
+        capturedAt: expect.any(Number),
+        paymentId: null,
+      });
+      expect(row).not.toHaveProperty('status');
+      expect(row).not.toHaveProperty('scanResult');
+      expect(row).not.toHaveProperty('error');
 
       const all = await loadAll();
       expect(all).toHaveLength(1);
       expect(all[0].id).toBe(row.id);
+    });
+
+    it('writes only the simplified fields to storage', async () => {
+      const { store } = fixture();
+      const row = await ingest('content://media/images/42', 'receipt.png');
+      const saved = JSON.parse(store.store.get('trackpay.pendingItems.v1')!);
+      expect(saved).toEqual([
+        {
+          id: row.id,
+          imagePath: row.imagePath,
+          originalName: 'receipt.png',
+          capturedAt: row.capturedAt,
+          paymentId: null,
+        },
+      ]);
     });
 
     it('creates the pending/ directory on first ingest', async () => {
@@ -139,25 +157,44 @@ describe('pendingItems', () => {
       expect(await loadAll()).toEqual([]);
     });
 
-    it('round-trips a full row including scanResult', async () => {
+    it('round-trips a stored row', async () => {
       const item: PendingItem = {
         id: 'x',
         imagePath: 'file:///x.jpg',
         originalName: 'x.jpg',
         capturedAt: 1234,
+        paymentId: null,
+      };
+      fixture({ items: [item] });
+      expect(await loadAll()).toEqual([item]);
+    });
+
+    it('loads old rows carrying status, scanResult and error fields', async () => {
+      const legacy = {
+        id: 'old',
+        imagePath: 'file:///old.jpg',
+        originalName: 'old.jpg',
+        capturedAt: 5,
         status: 'scanned',
         scanResult: {
           amountPaise: 100,
-          payeeName: 'Test',
+          payeeName: 'Old Payee',
           paidAt: 1234000,
           rawLines: ['a', 'b'],
         },
         error: null,
-        paymentId: null,
+        paymentId: 'p1',
       };
-      const { store } = fixture({ items: [item] });
-      expect(await loadAll()).toEqual([item]);
-      expect(store.store.get('trackpay.pendingItems.v1')).toBeTruthy();
+      fixture({ items: [legacy] });
+      const rows = await loadAll();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        id: 'old',
+        imagePath: 'file:///old.jpg',
+        originalName: 'old.jpg',
+        capturedAt: 5,
+        paymentId: 'p1',
+      });
     });
   });
 
@@ -165,21 +202,16 @@ describe('pendingItems', () => {
     it('persists the patch and returns the updated row', async () => {
       fixture();
       const row = await ingest('content://a');
-      const updated = await updateOne(row.id, {
-        status: 'scanned',
-        scanResult: { amountPaise: 500, payeeName: 'Shop', paidAt: null, rawLines: [] },
-      });
-      expect(updated?.status).toBe('scanned');
-      expect(updated?.scanResult?.amountPaise).toBe(500);
+      const updated = await updateOne(row.id, { paymentId: 'pay-9' });
+      expect(updated?.paymentId).toBe('pay-9');
 
       const reloaded = await loadAll();
-      expect(reloaded[0].status).toBe('scanned');
-      expect(reloaded[0].scanResult?.payeeName).toBe('Shop');
+      expect(reloaded[0].paymentId).toBe('pay-9');
     });
 
     it('returns null when the id does not exist', async () => {
       fixture();
-      expect(await updateOne('missing', { status: 'error' })).toBeNull();
+      expect(await updateOne('missing', { paymentId: 'x' })).toBeNull();
     });
   });
 
@@ -204,19 +236,20 @@ describe('pendingItems', () => {
   });
 
   describe('markVerified', () => {
-    it('sets status=verified and paymentId, and keeps the image for later review', async () => {
+    it('sets only paymentId and keeps the image linked for later review', async () => {
       const { fs } = fixture();
       const row = await ingest('content://a');
       const updated = await markVerified(row.id, 'pay-123');
 
-      expect(updated?.status).toBe('verified');
-      expect(updated?.paymentId).toBe('pay-123');
+      expect(updated).toEqual({ ...row, paymentId: 'pay-123' });
+      expect(updated).not.toHaveProperty('status');
+      expect(updated).not.toHaveProperty('scanResult');
+      expect(updated).not.toHaveProperty('error');
       expect(fs.files.size).toBe(1);
       expect(fs.files.has(row.imagePath)).toBe(true);
 
       const reloaded = await loadAll();
-      expect(reloaded[0].status).toBe('verified');
-      expect(reloaded[0].paymentId).toBe('pay-123');
+      expect(reloaded[0]).toEqual({ ...row, paymentId: 'pay-123' });
       expect(reloaded[0].imagePath).toBe(row.imagePath);
     });
 
@@ -249,34 +282,6 @@ describe('pendingItems', () => {
 
       expect(await loadAll()).toHaveLength(1);
       expect(fs.files.size).toBe(1);
-    });
-  });
-
-  describe('sweepInterrupted', () => {
-    it('demotes stale scanning rows to unscanned and returns the count', async () => {
-      const items: PendingItem[] = [
-        { id: 'a', imagePath: 'file:///a', originalName: null, capturedAt: 1, status: 'scanning', scanResult: null, error: null, paymentId: null },
-        { id: 'b', imagePath: 'file:///b', originalName: null, capturedAt: 2, status: 'scanned', scanResult: null, error: null, paymentId: null },
-        { id: 'c', imagePath: 'file:///c', originalName: null, capturedAt: 3, status: 'scanning', scanResult: null, error: null, paymentId: null },
-      ];
-      fixture({ items });
-
-      const recovered = await sweepInterrupted();
-      expect(recovered).toBe(2);
-
-      const reloaded = await loadAll();
-      expect(reloaded.map((x) => x.status)).toEqual(['unscanned', 'scanned', 'unscanned']);
-    });
-
-    it('returns 0 and does not rewrite when nothing is stale', async () => {
-      const items: PendingItem[] = [
-        { id: 'a', imagePath: 'file:///a', originalName: null, capturedAt: 1, status: 'scanned', scanResult: null, error: null, paymentId: null },
-      ];
-      const { store } = fixture({ items });
-      const before = store.store.get('trackpay.pendingItems.v1');
-
-      expect(await sweepInterrupted()).toBe(0);
-      expect(store.store.get('trackpay.pendingItems.v1')).toBe(before);
     });
   });
 });

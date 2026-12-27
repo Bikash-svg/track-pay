@@ -348,7 +348,7 @@ export function DataSection() {
         <Text style={{ fontFamily: tokens.fontHeading, fontSize: typeScale.titleMd.fontSize, lineHeight: typeScale.titleMd.lineHeight }}>
           {copy.dataAndBackup}
         </Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }}>
+        <View style={{ flexDirection: 'row', gap: spacing.sm }}>
           <Button onPress={handleExportBackup} accessibilityLabel="Export data" style={{ flex: 1, minHeight: layout.minTarget }}>
             {copy.exportAction}
           </Button>

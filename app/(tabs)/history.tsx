@@ -1,5 +1,5 @@
 import { useCallback, useContext, useState } from 'react';
-import { Alert, View, useWindowDimensions } from 'react-native';
+import { Alert, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Download, ReceiptText, Search } from 'lucide-react-native';
 import { Screen } from '../../src/ui/Screen';
@@ -59,8 +59,6 @@ export default function HistoryScreen() {
   const { payments, updatePayment, deletePayment } = usePayments();
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
-  const { width: windowWidth } = useWindowDimensions();
-  const podStacked = windowWidth < 360;
   const { open, close } = useDialog();
   const {
     handleExportBackup,
@@ -232,7 +230,6 @@ export default function HistoryScreen() {
       <View
         style={{
           flexDirection: 'row',
-          flexWrap: 'wrap',
           alignItems: 'center',
           justifyContent: 'space-between',
           gap: spacing.sm,
@@ -244,7 +241,6 @@ export default function HistoryScreen() {
             fontFamily: tokens.fontDisplay,
             fontSize: typeScale.displayLgMobile.fontSize,
             lineHeight: typeScale.displayLgMobile.lineHeight,
-            flexShrink: 1,
           }}
         >
           {copy.history}
@@ -264,7 +260,7 @@ export default function HistoryScreen() {
         onChangeText={setQuery}
         icon={<Search size={iconSize.md} color={tokens.textMuted} />}
       />
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.md }}>
+      <View style={{ flexDirection: 'row', gap: spacing.sm, marginTop: spacing.md }}>
         <Field
           label={copy.fromLabel}
           placeholder={copy.datePlaceholder}
@@ -359,19 +355,18 @@ export default function HistoryScreen() {
               alignSelf: 'flex-start',
               color: tokens.text,
               fontFamily: tokens.fontNumeric,
-              flexShrink: 1,
             }}
           >
             {copy.historySelectedCount(selectedIds.length)}
           </Text>
-          <View style={{ flexDirection: podStacked ? 'column' : 'row', gap: spacing.sm }}>
+          <View style={{ flexDirection: 'row', gap: spacing.sm }}>
             <Button
               variant="secondary"
               onPress={cancelSelection}
               accessibilityLabel={copy.historyCancelSelection}
               style={{
+                flex: 1,
                 minHeight: layout.minTarget,
-                ...(podStacked ? { width: '100%' } : { flex: 1 }),
               }}
             >
               {copy.historyCancelSelection}
@@ -382,9 +377,9 @@ export default function HistoryScreen() {
               disabled={selectedIds.length === 0}
               accessibilityLabel={copy.historyDeleteSelected}
               style={{
+                flex: 1,
                 minHeight: layout.minTarget,
                 backgroundColor: tokens.negative,
-                ...(podStacked ? { width: '100%' } : { flex: 1 }),
               }}
             >
               {copy.historyDeleteSelected}
