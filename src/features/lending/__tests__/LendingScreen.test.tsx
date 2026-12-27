@@ -1,6 +1,7 @@
 import React from 'react';
 const rtr = require('react-test-renderer');
 const { act, create } = rtr;
+import { StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
 import { dark, light } from '../../../ui/theme';
@@ -10,6 +11,7 @@ import type { LendingRecord } from '../../../data/lending';
 
 const mockLoadLendings = jest.fn();
 const mockGetTheme = jest.fn();
+const mockPush = jest.fn();
 
 jest.mock('../../../data/lending', () => ({
   loadLendings: () => mockLoadLendings(),
@@ -30,7 +32,12 @@ jest.mock('@react-native-community/datetimepicker', () => {
 });
 
 jest.mock('expo-router', () => ({
-  router: { push: jest.fn() },
+  router: {
+    push: (...args: any[]) => mockPush(...args),
+    back: jest.fn(),
+    replace: jest.fn(),
+    canGoBack: () => true,
+  },
   useFocusEffect: (cb: any) => {
     if (typeof cb === 'function') cb();
   },
@@ -55,6 +62,7 @@ function makeRecord(overrides: Partial<LendingRecord> = {}): LendingRecord {
     createdAt: 1,
     updatedAt: 1,
     lentAt: 1,
+    repayments: [],
     ...overrides,
   };
 }
@@ -141,5 +149,27 @@ describe('Lending route safe area and background', () => {
     const json = JSON.stringify(root.toJSON());
     expect(json).toContain(copy.lending.title);
     expect(json).toContain('₹100');
+  });
+
+  it('shows the Add lending + button in the total due card with a 44 px target', async () => {
+    const root = await renderAsync(<LendingScreen />);
+    const add = root.root.findAll(
+      (node: any) =>
+        node.props?.testID === 'lending-add' &&
+        typeof node.props?.onPress === 'function',
+      { deep: true },
+    )[0];
+    expect(add).toBeTruthy();
+    expect(add.props.accessibilityRole).toBe('button');
+    expect(add.props.accessibilityLabel).toBe(copy.lending.add);
+    expect(StyleSheet.flatten(add.props.style).minHeight).toBeGreaterThanOrEqual(44);
+
+    act(() => {
+      add.props.onPress();
+    });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/add-payment',
+      params: { lending: '1' },
+    });
   });
 });

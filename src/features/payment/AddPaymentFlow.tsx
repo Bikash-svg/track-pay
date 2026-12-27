@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../ui/useTheme';
+import { copy } from '../../ui/copy';
 import type { PaymentDirection, PaymentInput } from '../../data/payments';
 import type { LendingInput } from '../../data/lending';
 import { AmountStep } from './AmountStep';
@@ -16,12 +17,14 @@ export interface AddPaymentFlowProps {
   readonly onClose: () => void;
   readonly onSaved: (input: PaymentInput) => void | Promise<void>;
   readonly onLendingSaved?: (input: LendingInput) => void | Promise<void>;
+  readonly initialLending?: boolean;
 }
 
 export function AddPaymentFlow({
   onClose,
   onSaved,
   onLendingSaved,
+  initialLending,
 }: AddPaymentFlowProps) {
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
@@ -34,7 +37,7 @@ export function AddPaymentFlow({
   const [selectedCategoryKey, setSelectedCategoryKey] = useState('fixed:Food');
   const [customCategories, setCustomCategories] = useState<CustomCategoryChip[]>([]);
   const [nextCategoryId, setNextCategoryId] = useState(1);
-  const [lending, setLending] = useState(false);
+  const [lending, setLending] = useState(initialLending ?? false);
   const [dateInput, setDateInput] = useState(() => formatDateForInput(new Date()));
 
   const resetAll = () => {
@@ -46,7 +49,7 @@ export function AddPaymentFlow({
     setSelectedCategoryKey('fixed:Food');
     setCustomCategories([]);
     setNextCategoryId(1);
-    setLending(false);
+    setLending(initialLending ?? false);
     setDateInput(formatDateForInput(new Date()));
     setStep('amount');
   };
@@ -91,6 +94,7 @@ export function AddPaymentFlow({
       {step === 'amount' ? (
         <AmountStep
           initialAmountPaise={amountPaise}
+          title={initialLending ? copy.lending.add : undefined}
           onClose={onClose}
           onAdd={(paise) => {
             setAmountPaise(paise);
@@ -115,6 +119,7 @@ export function AddPaymentFlow({
           }}
           onAddCategory={addCategoryFromNote}
           lending={lending}
+          lendingLocked={initialLending}
           onToggleLending={() => setLending((prev) => !prev)}
           dateInput={dateInput}
           onChangeDateInput={setDateInput}

@@ -31,6 +31,7 @@ export interface AmountStepProps {
   readonly initialAmountPaise: number | null;
   readonly onAdd: (paise: number) => void;
   readonly onClose: () => void;
+  readonly title?: string;
 }
 
 function directDisplay(entry: string): string {
@@ -40,7 +41,7 @@ function directDisplay(entry: string): string {
   return `\u20b9${entry}`;
 }
 
-export function AmountStep({ initialAmountPaise, onAdd, onClose }: AmountStepProps) {
+export function AmountStep({ initialAmountPaise, onAdd, onClose, title }: AmountStepProps) {
   const { tokens } = useTheme();
   const [state, setState] = useState<CalculatorState>(() =>
     calculatorStateFromPaise(initialAmountPaise),
@@ -84,7 +85,7 @@ export function AmountStep({ initialAmountPaise, onAdd, onClose }: AmountStepPro
             lineHeight: typeScale.headlineMd.lineHeight,
           }}
         >
-          {copy.addPayment}
+          {title ?? copy.addPayment}
         </Text>
         <Pressable
           testID="add-payment-close"

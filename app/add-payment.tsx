@@ -1,5 +1,5 @@
 import React from 'react';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { AddPaymentFlow } from '../src/features/payment/AddPaymentFlow';
 import { usePayments } from '../src/data/payments';
 import { addLending } from '../src/data/lending';
@@ -11,9 +11,11 @@ function closeFlow() {
 
 export default function AddPaymentScreen() {
   const { addPayment } = usePayments();
+  const params = useLocalSearchParams<{ lending?: string }>();
 
   return (
     <AddPaymentFlow
+      initialLending={params.lending === '1'}
       onClose={closeFlow}
       onSaved={async (input) => {
         await addPayment(input);

@@ -102,6 +102,7 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 ## Lending
 
 - Lending / Due
+- Add lending
 - Total due
 - Pending
 - Returned
@@ -110,6 +111,18 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - Edit
 - Delete
 - Lent on
+- Lending History
+- {n}% repaid
+- Since {date} · {n} entries
+- Lent
+- Record repayment
+- Activity log
+- Repayment received
+- Repaid
+- Settled
+- History
+- Borrower is required
+- Lending mode cannot be changed here
 - Enter a repayment between ₹1 and the pending amount
 - Save these changes to the loan?
 - Save changes

@@ -1,7 +1,7 @@
 import React from 'react';
 const rtr = require('react-test-renderer');
 const { act, create } = rtr;
-import { StyleSheet } from 'react-native';
+import { StyleSheet, ToastAndroid } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
 import { copy } from '../../../ui/copy';
@@ -51,6 +51,7 @@ function renderFlow(
     onClose?: jest.Mock;
     onSaved?: jest.Mock;
     onLendingSaved?: jest.Mock;
+    initialLending?: boolean;
   } = {},
 ) {
   const props = {
@@ -151,6 +152,13 @@ function saveButton(root: any) {
     (n: any) =>
       n.props?.accessibilityRole === 'button' &&
       n.props?.accessibilityLabel === copy.save,
+    { deep: true },
+  )[0];
+}
+
+function lendingButton(root: any) {
+  return root.root.findAll(
+    (n: any) => n.props?.testID === 'lending-button',
     { deep: true },
   )[0];
 }
@@ -504,6 +512,7 @@ describe('A 9.6 two-step Add Payment flow', () => {
   it('pressing lending uses the lending path and switches the label to Borrower', async () => {
     const { root, props } = renderFlow();
     toDetails(root, ['5', '0']);
+    expect(lendingButton(root).props.accessibilityState).toEqual({ selected: false });
     pressButton(root, copy.lendingButton);
     expect(findInput(root, copy.borrower)).toBeDefined();
     act(() => {
@@ -519,6 +528,165 @@ describe('A 9.6 two-step Add Payment flow', () => {
     });
     expect(props.onSaved).not.toHaveBeenCalled();
     expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('initialLending starts Step 2 with Borrower label and the lending toggle selected, saving a lending payload', async () => {
+    const { root, props } = renderFlow({ initialLending: true });
+    toDetails(root, ['5', '0']);
+    expect(findInput(root, copy.borrower)).toBeDefined();
+    expect(findInput(root, copy.toWhom)).toBeUndefined();
+    expect(lendingButton(root).props.accessibilityState).toEqual({ selected: true });
+    act(() => {
+      findInput(root, copy.borrower).props.onChangeText('Asha');
+    });
+    await act(async () => {
+      saveButton(root).props.onPress();
+    });
+    expect(props.onLendingSaved).toHaveBeenCalledTimes(1);
+    expect(props.onLendingSaved.mock.calls[0][0]).toMatchObject({
+      borrowerName: 'Asha',
+      amountPaise: 5000,
+    });
+    expect(props.onSaved).not.toHaveBeenCalled();
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('with default props lending stays OFF and Spend is the default', async () => {
+    const { root, props } = renderFlow();
+    toDetails(root, ['1', '0', '0']);
+    expect(lendingButton(root).props.accessibilityState).toEqual({ selected: false });
+    expect(findInput(root, copy.toWhom)).toBeDefined();
+    expect(findInput(root, copy.borrower)).toBeUndefined();
+    await act(async () => {
+      saveButton(root).props.onPress();
+    });
+    expect(props.onSaved).toHaveBeenCalledTimes(1);
+    expect(props.onSaved.mock.calls[0][0].direction).toBe('spend');
+    expect(props.onLendingSaved).not.toHaveBeenCalled();
+  });
+
+  it('Add another preserves initialLending on reset', async () => {
+    const { root, props } = renderFlow({ initialLending: true });
+    toDetails(root, ['5', '0']);
+    expect(findInput(root, copy.borrower)).toBeDefined();
+    act(() => {
+      findInput(root, copy.borrower).props.onChangeText('Asha');
+    });
+    await act(async () => {
+      pressButton(root, copy.addAnother);
+    });
+    expect(props.onLendingSaved).toHaveBeenCalledTimes(1);
+    expect(props.onClose).not.toHaveBeenCalled();
+    expect(allText(root)).toContain('₹0.00');
+
+    toDetails(root, ['2', '0']);
+    expect(findInput(root, copy.borrower)).toBeDefined();
+    expect(findInput(root, copy.toWhom)).toBeUndefined();
+    expect(lendingButton(root).props.accessibilityState).toEqual({ selected: true });
+  });
+
+  it('shows Add lending on the amount screen only when initialLending is set', () => {
+    const lending = renderFlow({ initialLending: true }).root;
+    expect(allText(lending)).toContain(copy.lending.add);
+    expect(allText(lending)).not.toContain(copy.addPayment);
+
+    const normal = renderFlow().root;
+    expect(allText(normal)).toContain(copy.addPayment);
+    expect(allText(normal)).not.toContain(copy.lending.add);
+  });
+
+  it('locked lending mode toasts instead of changing direction, lending toggle or category chips', () => {
+    const showSpy = jest.spyOn(ToastAndroid, 'show').mockImplementation(() => {});
+    try {
+      const { root, props } = renderFlow({ initialLending: true });
+      toDetails(root, ['5', '0']);
+
+      const direction = (value: 'received' | 'spend') =>
+        root.root.findAll(
+          (n: any) => n.props?.testID === `direction-${value}`,
+          { deep: true },
+        )[0];
+
+      expect(direction('spend').props.accessibilityState).toEqual({ selected: true });
+      pressButton(root, copy.received);
+      expect(showSpy).toHaveBeenCalledWith(copy.lending.modeLocked, ToastAndroid.SHORT);
+      expect(direction('spend').props.accessibilityState).toEqual({ selected: true });
+      expect(direction('received').props.accessibilityState).toEqual({ selected: false });
+
+      pressButton(root, copy.lendingButton);
+      expect(showSpy).toHaveBeenLastCalledWith(copy.lending.modeLocked, ToastAndroid.SHORT);
+      expect(lendingButton(root).props.accessibilityState).toEqual({ selected: true });
+      expect(findInput(root, copy.borrower)).toBeDefined();
+      expect(props.onLendingSaved).not.toHaveBeenCalled();
+
+      const chip = root.root.findAll(
+        (n: any) =>
+          n.props?.accessibilityRole === 'button' &&
+          typeof n.props?.onPress === 'function' &&
+          textOf(n) === 'Food',
+        { deep: true },
+      )[0];
+      expect(chip).toBeDefined();
+      const beforeCalls = showSpy.mock.calls.length;
+      act(() => {
+        chip.props.onPress();
+      });
+      expect(showSpy.mock.calls.length).toBe(beforeCalls + 1);
+      expect(showSpy).toHaveBeenLastCalledWith(copy.lending.modeLocked, ToastAndroid.SHORT);
+      expect(lendingButton(root).props.accessibilityState).toEqual({ selected: true });
+      expect(findInput(root, copy.borrower)).toBeDefined();
+    } finally {
+      showSpy.mockRestore();
+    }
+  });
+
+  it('lending mode requires a non-empty borrower and blocks Save and Add another with an inline error', async () => {
+    const { root, props } = renderFlow({ initialLending: true });
+    toDetails(root, ['5', '0']);
+
+    expect(allText(root)).toContain(copy.lending.borrowerRequired);
+    expect(saveButton(root).props.onPress).toBeUndefined();
+    expect(
+      root.root.findAll(
+        (n: any) =>
+          n.props?.accessibilityLabel === copy.addAnother &&
+          n.props?.accessibilityRole === 'button',
+        { deep: true },
+      )[0].props.onPress,
+    ).toBeUndefined();
+
+    act(() => {
+      findInput(root, copy.borrower).props.onChangeText('   ');
+    });
+    expect(allText(root)).toContain(copy.lending.borrowerRequired);
+    expect(saveButton(root).props.onPress).toBeUndefined();
+
+    act(() => {
+      findInput(root, copy.borrower).props.onChangeText('Asha');
+    });
+    expect(allText(root)).not.toContain(copy.lending.borrowerRequired);
+    await act(async () => {
+      saveButton(root).props.onPress();
+    });
+    expect(props.onLendingSaved).toHaveBeenCalledWith({
+      borrowerName: 'Asha',
+      amountPaise: 5000,
+      lentAt: expect.any(Number),
+      note: null,
+    });
+    expect(props.onSaved).not.toHaveBeenCalled();
+  });
+
+  it('non-lending mode still allows an empty payee and saves Unknown', async () => {
+    const { root, props } = renderFlow();
+    toDetails(root, ['5', '0']);
+    expect(allText(root)).not.toContain(copy.lending.borrowerRequired);
+    await act(async () => {
+      saveButton(root).props.onPress();
+    });
+    expect(props.onSaved).toHaveBeenCalledWith(
+      expect.objectContaining({ payeeName: 'Unknown', amountPaise: 5000 }),
+    );
   });
 
   it('+ Add another saves the current payment and resets to Step 1 without closing', async () => {

@@ -20,6 +20,14 @@ export interface LendingRecord {
   note: string | null;
   createdAt: number;     // epoch ms
   updatedAt: number;     // epoch ms
+  repayments?: RepaymentEntry[];
+}
+
+export interface RepaymentEntry {
+  id: string;
+  amountPaise: number;
+  repaidAt: number;
+  note: string | null;
 }
 
 export interface LendingInput {
@@ -85,6 +93,7 @@ export async function loadLendings(): Promise<LendingRecord[]> {
         typeof record.lentAt === 'number'
           ? record.lentAt
           : (record.createdAt ?? 0),
+      repayments: Array.isArray(record.repayments) ? record.repayments : [],
     }));
   } catch {
     return [];
@@ -106,6 +115,7 @@ export async function addLending(input: LendingInput): Promise<LendingRecord> {
     note: input.note ?? null,
     createdAt: now,
     updatedAt: now,
+    repayments: [],
   };
   const all = await loadLendings();
   all.push(record);
@@ -132,6 +142,7 @@ export async function updateLending(
     note: patch.note === undefined ? current.note : patch.note,
     createdAt: current.createdAt,
     updatedAt: Date.now(),
+    repayments: current.repayments ?? [],
   };
   all[index] = updated;
   await saveAll(all);
@@ -148,16 +159,25 @@ export async function deleteLending(id: string): Promise<void> {
 export async function recordRepayment(
   id: string,
   amountPaise: number,
+  note?: string | null,
 ): Promise<LendingRecord | null> {
   const all = await loadLendings();
   const index = all.findIndex((r) => r.id === id);
   if (index < 0) return null;
   const record = all[index];
   if (!validateRepayment(record, amountPaise).ok) return null;
+  const now = Date.now();
+  const entry: RepaymentEntry = {
+    id: newId(),
+    amountPaise,
+    repaidAt: now,
+    note: note ?? null,
+  };
   const updated: LendingRecord = {
     ...record,
     repaidPaise: record.repaidPaise + amountPaise,
-    updatedAt: Date.now(),
+    repayments: [...(record.repayments ?? []), entry],
+    updatedAt: now,
   };
   all[index] = updated;
   await saveAll(all);

@@ -99,6 +99,8 @@ describe('lending store', () => {
     const all = await loadLendings();
     expect(all[0].lentAt).toBe(1234);
     expect(all[1].lentAt).toBe(4321);
+    expect(all[0].repayments).toEqual([]);
+    expect(all[1].repayments).toEqual([]);
   });
 
   it('updateLending can change lentAt but never repaidPaise', async () => {
@@ -189,5 +191,46 @@ describe('lending store', () => {
 
   it('recordRepayment returns null for an unknown id', async () => {
     expect(await recordRepayment('missing', 100)).toBeNull();
+  });
+
+  it('recordRepayment appends dated RepaymentEntry rows with optional note and persists them', async () => {
+    const created = await addLending({ borrowerName: 'Rohan Mehta', amountPaise: 10000 });
+    expect(created.repayments).toEqual([]);
+
+    const before = Date.now();
+    const first = await recordRepayment(created.id, 2500, 'Dinner split');
+    const after = Date.now();
+    expect(first?.repaidPaise).toBe(2500);
+    expect(first?.repayments).toHaveLength(1);
+    const entry = first!.repayments![0];
+    expect(entry.id).toBeTruthy();
+    expect(entry.amountPaise).toBe(2500);
+    expect(entry.repaidAt).toBeGreaterThanOrEqual(before);
+    expect(entry.repaidAt).toBeLessThanOrEqual(after);
+    expect(entry.note).toBe('Dinner split');
+
+    const second = await recordRepayment(created.id, 1000);
+    expect(second?.repaidPaise).toBe(3500);
+    expect(second?.repayments).toHaveLength(2);
+    expect(second?.repayments![1].amountPaise).toBe(1000);
+    expect(second?.repayments![1].note).toBeNull();
+
+    const reloaded = await loadLendings();
+    expect(reloaded[0].repayments).toEqual(second?.repayments);
+
+    // Editing the loan preserves its stored repayment log.
+    const edited = await updateLending(created.id, { borrowerName: 'Rohan M' });
+    expect(edited?.repayments).toHaveLength(2);
+    expect((await loadLendings())[0].repayments).toHaveLength(2);
+  });
+
+  it('recordRepayment rejections do not append entries', async () => {
+    const created = await addLending({ borrowerName: 'Asha', amountPaise: 10000 });
+    await recordRepayment(created.id, 0);
+    await recordRepayment(created.id, -5);
+    await recordRepayment(created.id, 10001);
+    const all = await loadLendings();
+    expect(all[0].repayments).toEqual([]);
+    expect(all[0].repaidPaise).toBe(0);
   });
 });

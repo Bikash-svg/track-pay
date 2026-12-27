@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, ToastAndroid, View } from 'react-native';
 import DateTimePicker, { type DateTimePickerEvent } from '@react-native-community/datetimepicker';
 import {
   AlignLeft,
@@ -61,6 +61,7 @@ export interface DetailsStepProps {
   readonly onChangeCategory: (next: string, key: string) => void;
   readonly onAddCategory: () => void;
   readonly lending: boolean;
+  readonly lendingLocked?: boolean;
   readonly onToggleLending: () => void;
   readonly dateInput: string;
   readonly onChangeDateInput: (next: string) => void;
@@ -115,6 +116,7 @@ export function DetailsStep({
   onChangeCategory,
   onAddCategory,
   lending,
+  lendingLocked = false,
   onToggleLending,
   dateInput,
   onChangeDateInput,
@@ -131,11 +133,44 @@ export function DetailsStep({
 
   const amountResult = validateAmount(formatPaise(amountPaise));
   const payeeResult = validatePayee(payeeName);
+  const borrowerMissing = lending && payeeName.trim() === '';
+  const payeeError = borrowerMissing ? copy.lending.borrowerRequired : '';
   const parsedDate = parseDateFromInput(dateInput);
   const dateResult = validatePaidAt(parsedDate, new Date());
   const amountError = amountResult.ok ? '' : amountResult.errors[0].message;
   const dateError = dateResult.ok ? '' : dateResult.errors[0].message;
-  const isValid = amountResult.ok && payeeResult.ok && dateResult.ok;
+  const isValid = amountResult.ok && payeeResult.ok && !borrowerMissing && dateResult.ok;
+
+  const showLockedToast = () => {
+    ToastAndroid.show(copy.lending.modeLocked, ToastAndroid.SHORT);
+  };
+
+  const handleDirectionPress = (value: PaymentDirection) => {
+    if (lendingLocked) {
+      showLockedToast();
+      return;
+    }
+    onChangeDirection(value);
+  };
+
+  const handleLendingPress = () => {
+    if (lendingLocked) {
+      showLockedToast();
+      return;
+    }
+    onToggleLending();
+  };
+
+  const handleCategoryPress = (next: string, key: string) => {
+    if (lending) {
+      if (lendingLocked) {
+        showLockedToast();
+        return;
+      }
+      onToggleLending();
+    }
+    onChangeCategory(next, key);
+  };
 
   const openDatePicker = () => {
     setPickerDate(parseDateFromInput(dateInput));
@@ -217,7 +252,7 @@ export function DetailsStep({
         accessibilityRole="button"
         accessibilityLabel={title}
         accessibilityState={{ selected }}
-        onPress={() => onChangeDirection(value)}
+        onPress={() => handleDirectionPress(value)}
         style={{
           flex: 1,
           minHeight: layout.minTarget,
@@ -370,6 +405,7 @@ export function DetailsStep({
           value={payeeName}
           onChangeText={onChangePayee}
           accessibilityLabel={lending ? copy.borrower : copy.toWhom}
+          error={payeeError}
           icon={
             lending ? (
               <Handshake size={iconSize.sm} color={tokens.textMuted} />
@@ -423,7 +459,7 @@ export function DetailsStep({
             accessibilityRole="button"
             accessibilityLabel={copy.lendingButton}
             accessibilityState={{ selected: lending }}
-            onPress={onToggleLending}
+            onPress={handleLendingPress}
             style={{
               minHeight: layout.minTarget,
               flexDirection: 'row',
@@ -466,10 +502,7 @@ export function DetailsStep({
                 key={key}
                 selected={selected}
                 selectedColor={tokens.primary}
-                onPress={() => {
-                  if (lending) onToggleLending();
-                  onChangeCategory(cat, key);
-                }}
+                onPress={() => handleCategoryPress(cat, key)}
                 icon={
                   <Icon
                     size={14}
@@ -488,10 +521,7 @@ export function DetailsStep({
                 key={chip.id}
                 selected={selected}
                 selectedColor={tokens.primary}
-                onPress={() => {
-                  if (lending) onToggleLending();
-                  onChangeCategory(chip.label, chip.id);
-                }}
+                onPress={() => handleCategoryPress(chip.label, chip.id)}
               >
                 {chip.label}
               </Chip>

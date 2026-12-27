@@ -12,18 +12,22 @@ import { Alert, Pressable, View } from 'react-native';
 import DateTimePicker, {
   type DateTimePickerEvent,
 } from '@react-native-community/datetimepicker';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import { Card, FolderCard, Text, Button, Field, formatMoney, copy } from '../../ui';
-import { Handshake } from 'lucide-react-native';
+import { ArrowLeft, ChevronRight, Handshake } from 'lucide-react-native';
 import { AmountField } from '../../ui/AmountField';
 import { useTheme } from '../../ui/useTheme';
-import { borderWidth, iconSize, layout, radii, spacing, typeScale } from '../../ui/theme';
-import { useDialog } from '../../ui/DialogProvider';
+import {
+  borderWidth,
+  iconSize,
+  layout,
+  radii,
+  spacing,
+  typeScale,
+  type Palette,
+} from '../../ui/theme';
 import {
   loadLendings,
-  recordRepayment,
-  updateLending,
-  deleteLending,
   type LendingRecord,
 } from '../../data/lending';
 import {
@@ -31,7 +35,6 @@ import {
   progressFraction,
   groupLendings,
   validateRepayment,
-  type LendingGroup,
 } from '../../domain/lending';
 import { formatPaise, parseAmount } from '../../domain/amount';
 
@@ -44,7 +47,7 @@ export interface LendingEdit {
 }
 
 /** Display date for a loan: e.g. "5 Jan 2026". */
-function formatLentAt(ms: number): string {
+export function formatLentAt(ms: number): string {
   return new Date(ms).toLocaleDateString('en-IN', {
     day: 'numeric',
     month: 'short',
@@ -52,9 +55,24 @@ function formatLentAt(ms: number): string {
   });
 }
 
-/** The expansion key: the same trimmed, lower-cased key groupLendings uses. */
-function groupKey(group: LendingGroup): string {
-  return group.borrowerName.trim().toLowerCase();
+const MONOGRAM_KEYS = [
+  'accentGreen',
+  'accentCyan',
+  'accentPink',
+  'accentPurple',
+  'accentAmber',
+] as const;
+
+export function initialsForName(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return '?';
+  if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+  return `${words[0][0]}${words[1][0]}`.toUpperCase();
+}
+
+export function monogramColour(name: string, tokens: Palette): string {
+  const code = name.length > 0 ? name.charCodeAt(0) : 0;
+  return tokens[MONOGRAM_KEYS[code % MONOGRAM_KEYS.length]];
 }
 
 interface RepayLendingDialogProps {
@@ -254,21 +272,16 @@ export function EditLendingDialog({
   );
 }
 
+function goBack() {
+  if (router.canGoBack()) router.back();
+  else router.replace('/');
+}
+
 export function LendingDetails() {
   const [records, setRecords] = useState<LendingRecord[] | null>(null);
-  const [expanded, setExpanded] = useState<string | null>(null);
   const { tokens } = useTheme();
-  const { open, close } = useDialog();
 
-  const refresh = useCallback(async () => {
-    try {
-      setRecords(await loadLendings());
-    } catch {
-      setRecords([]);
-    }
-  }, []);
-
-  const reloadOnFocus = useCallback(() => {
+  const reload = useCallback(() => {
     let cancelled = false;
     void loadLendings()
       .then((rows) => {
@@ -282,117 +295,141 @@ export function LendingDetails() {
     };
   }, []);
 
-  useFocusEffect(reloadOnFocus);
-
-  const handleRepay = useCallback(
-    (record: LendingRecord) => {
-      open({
-        children: (
-          <RepayLendingDialog
-            record={record}
-            onCancel={close}
-            onRepaid={async (amountPaise) => {
-              const updated = await recordRepayment(record.id, amountPaise);
-              if (!updated) return;
-              close();
-              await refresh();
-            }}
-          />
-        ),
-      });
-    },
-    [open, close, refresh],
-  );
-
-  const handleEdit = useCallback(
-    (record: LendingRecord) => {
-      open({
-        children: (
-          <EditLendingDialog
-            record={record}
-            onCancel={close}
-            onSaved={async (patch) => {
-              await updateLending(record.id, patch);
-              close();
-              await refresh();
-            }}
-          />
-        ),
-      });
-    },
-    [open, close, refresh],
-  );
-
-  const handleDelete = useCallback(
-    (record: LendingRecord, group: LendingGroup) => {
-      Alert.alert(
-        copy.lending.deleteConfirm(record.borrowerName, formatMoney(record.amountPaise)),
-        undefined,
-        [
-          { text: copy.cancel, style: 'cancel' },
-          {
-            text: copy.lending.delete,
-            style: 'destructive',
-            onPress: async () => {
-              await deleteLending(record.id);
-              if (group.records.length <= 1) setExpanded(null);
-              await refresh();
-            },
-          },
-        ],
-      );
-    },
-    [refresh],
-  );
+  useFocusEffect(reload);
 
   if (records === null) return null;
 
   const total = records.reduce((sum, record) => sum + pendingPaise(record), 0);
   const groups = groupLendings(records);
-
   const activeCount = groups.filter((group) => pendingPaise(group) > 0).length;
 
   return (
     <View style={{ gap: spacing.md }}>
-      <FolderCard tabColor={tokens.accentPink}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.sm }}>
-          <Text
-            style={{
-              fontFamily: tokens.fontHeading,
-              fontSize: typeScale.headlineMd.fontSize,
-              lineHeight: typeScale.headlineMd.lineHeight,
-              color: tokens.text,
-            }}
-          >
-            {copy.lending.title}
-          </Text>
-          <View
-            style={{
-              minHeight: layout.minTarget,
-              paddingHorizontal: spacing.md,
-              justifyContent: 'center',
-              borderRadius: radii.full,
-              borderWidth: borderWidth.thick,
-              borderColor: tokens.border,
-              backgroundColor: tokens.surfaceLow,
-            }}
-          >
-            <Text style={{ fontFamily: tokens.fontNumeric, fontSize: typeScale.monoSm.fontSize, lineHeight: typeScale.monoSm.lineHeight }}>
-              {copy.lending.activeCount(activeCount)}
-            </Text>
-          </View>
-        </View>
-        <Text
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: spacing.sm,
+        }}
+      >
+        <Pressable
+          testID="lending-back"
+          onPress={goBack}
+          accessibilityRole="button"
+          accessibilityLabel={copy.pending.back}
           style={{
-            color: tokens.text,
-            marginTop: spacing.sm,
-            fontFamily: tokens.fontNumeric,
-            fontSize: typeScale.monoLg.fontSize,
-            lineHeight: typeScale.monoLg.lineHeight,
+            minWidth: layout.minTarget,
+            minHeight: layout.minTarget,
+            width: layout.minTarget,
+            height: layout.minTarget,
+            borderRadius: radii.sm,
+            borderWidth: borderWidth.thick,
+            borderColor: tokens.border,
+            backgroundColor: tokens.surfaceLow,
+            alignItems: 'center',
+            justifyContent: 'center',
           }}
         >
-          {`${copy.lending.total} ${formatMoney(total)}`}
+          <ArrowLeft size={iconSize.lg} color={tokens.text} />
+        </Pressable>
+        <Text
+          style={{
+            flex: 1,
+            textAlign: 'center',
+            fontFamily: tokens.fontHeading,
+            fontSize: typeScale.headlineMd.fontSize,
+            lineHeight: typeScale.headlineMd.lineHeight,
+            color: tokens.text,
+          }}
+        >
+          {copy.lending.title}
         </Text>
+        <View
+          style={{
+            minHeight: layout.minTarget,
+            paddingHorizontal: spacing.md,
+            justifyContent: 'center',
+            borderRadius: radii.full,
+            borderWidth: borderWidth.thick,
+            borderColor: tokens.border,
+            backgroundColor: tokens.surfaceLow,
+          }}
+        >
+          <Text
+            style={{
+              fontFamily: tokens.fontNumeric,
+              fontSize: typeScale.monoSm.fontSize,
+              lineHeight: typeScale.monoSm.lineHeight,
+            }}
+          >
+            {copy.lending.activeCount(activeCount)}
+          </Text>
+        </View>
+      </View>
+
+      <FolderCard tabColor={tokens.accentPink}>
+        <View
+          style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: spacing.sm,
+          }}
+        >
+          <View style={{ flex: 1, gap: spacing.xs }}>
+            <Text
+              variant="muted"
+              style={{
+                fontFamily: tokens.fontHeading,
+                fontSize: typeScale.labelSm.fontSize,
+                lineHeight: typeScale.labelSm.lineHeight,
+              }}
+            >
+              {copy.lending.total}
+            </Text>
+            <Text
+              style={{
+                fontFamily: tokens.fontNumeric,
+                fontSize: typeScale.headlineLg.fontSize,
+                lineHeight: typeScale.headlineLg.lineHeight,
+                color: tokens.text,
+              }}
+            >
+              {formatMoney(total)}
+            </Text>
+          </View>
+          <Pressable
+            testID="lending-add"
+            onPress={() => router.push({ pathname: '/add-payment', params: { lending: '1' } })}
+            accessibilityRole="button"
+            accessibilityLabel={copy.lending.add}
+            style={{
+              minWidth: layout.minTarget,
+              minHeight: layout.minTarget,
+              width: layout.minTarget,
+              height: layout.minTarget,
+              borderRadius: radii.sm,
+              borderWidth: borderWidth.thick,
+              borderColor: tokens.border,
+              backgroundColor: tokens.primary,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <Text
+              style={{
+                color: tokens.onPrimary,
+                fontFamily: tokens.fontHeading,
+                fontSize: typeScale.headlineMd.fontSize,
+                lineHeight: typeScale.headlineMd.lineHeight,
+              }}
+            >
+              +
+            </Text>
+          </Pressable>
+        </View>
       </FolderCard>
 
       {records.length === 0 ? (
@@ -405,113 +442,93 @@ export function LendingDetails() {
           </View>
         </FolderCard>
       ) : (
-      <Card>
-      {(
         groups.map((group, index) => {
-          const key = groupKey(group);
-          const isExpanded = expanded === key;
           const pending = pendingPaise(group);
-          const percent = Math.min(
-            100,
-            Math.max(0, progressFraction(group) * 100),
+          const percent = Math.round(
+            Math.min(100, Math.max(0, progressFraction(group) * 100)),
           );
           return (
-            <View key={key} style={{ marginTop: spacing.md }}>
-              <Pressable
-                testID={`lending-row-${index}`}
-                onPress={() => setExpanded(isExpanded ? null : key)}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: isExpanded }}
-                accessibilityLabel={`${group.borrowerName}, ${copy.lending.pending} ${formatMoney(pending)}, ${copy.lending.returned} ${formatMoney(group.repaidPaise)}`}
-                style={{ minHeight: layout.minTarget, justifyContent: 'center' }}
-              >
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'baseline',
-                  }}
-                >
-                  <Text style={{ color: tokens.text }}>{group.borrowerName}</Text>
-                  <Text style={{ color: tokens.text }}>
-                    {`${copy.lending.pending} ${formatMoney(pending)}`}
-                  </Text>
-                </View>
-                <Text variant="muted">
-                  {`${copy.lending.returned} ${formatMoney(group.repaidPaise)}`}
-                </Text>
-                <View
-                  accessibilityRole="progressbar"
-                  accessibilityLabel={`${group.borrowerName}: ${Math.round(percent)}%`}
-                  accessibilityValue={{ min: 0, max: 100, now: Math.round(percent) }}
-                  style={{
-                    height: layout.progressHeight,
-                    backgroundColor: tokens.surfaceLow,
-                    borderRadius: radii.full,
-                    borderWidth: borderWidth.thick,
-                    borderColor: tokens.border,
-                    overflow: 'hidden',
-                    marginTop: spacing.xs,
-                  }}
-                >
+            <Pressable
+              key={group.borrowerName}
+              testID={`lending-row-${index}`}
+              onPress={() =>
+                router.push({
+                  pathname: '/lending/history/[name]',
+                  params: { name: group.borrowerName },
+                })
+              }
+              accessibilityRole="button"
+              accessibilityLabel={`${group.borrowerName}, ${copy.lending.pending} ${formatMoney(pending)}, ${copy.lending.returned} ${formatMoney(group.repaidPaise)}`}
+              accessibilityHint={copy.lending.history}
+              style={{ minHeight: layout.minTarget }}
+            >
+              <Card>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.md }}>
                   <View
-                    testID={`lending-progress-${index}`}
                     style={{
-                      height: '100%',
-                      borderRadius: radii.full,
-                      backgroundColor: tokens.primary,
-                      width: `${percent}%`,
+                      width: layout.avatar,
+                      height: layout.avatar,
+                      borderRadius: layout.avatar / 2,
+                      backgroundColor: monogramColour(group.borrowerName, tokens),
+                      borderWidth: borderWidth.thick,
+                      borderColor: tokens.border,
+                      alignItems: 'center',
+                      justifyContent: 'center',
                     }}
-                  />
-                </View>
-              </Pressable>
-
-              {isExpanded && (
-                <View style={{ marginTop: spacing.sm }}>
-                  {group.records.map((record, memberIndex) => (
-                    <View
-                      key={record.id}
-                      testID={`lending-loan-${index}-${memberIndex}`}
-                      style={{ marginTop: spacing.sm }}
+                  >
+                    <Text
+                      style={{
+                        color: tokens.onAccent,
+                        fontFamily: tokens.fontHeading,
+                        fontSize: typeScale.labelLg.fontSize,
+                        lineHeight: typeScale.labelLg.lineHeight,
+                      }}
                     >
-                      <Text style={{ color: tokens.text }}>
-                        {`${formatMoney(record.amountPaise)} · ${formatLentAt(record.lentAt)}`}
-                      </Text>
-                      <Text variant="muted">
-                        {`${copy.lending.pending} ${formatMoney(pendingPaise(record))}`}
-                      </Text>
-                      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs }}>
-                        <Button
-                          variant="secondary"
-                          onPress={() => handleRepay(record)}
-                          accessibilityLabel={`${copy.lending.repay} ${record.borrowerName}`}
-                        >
-                          {copy.lending.repay}
-                        </Button>
-                        <Button
-                          variant="secondary"
-                          onPress={() => handleEdit(record)}
-                          accessibilityLabel={`${copy.lending.edit} ${record.borrowerName}`}
-                        >
-                          {copy.lending.edit}
-                        </Button>
-                        <Button
-                          variant="danger"
-                          onPress={() => handleDelete(record, group)}
-                          accessibilityLabel={`${copy.lending.delete} ${record.borrowerName}`}
-                        >
-                          {copy.lending.delete}
-                        </Button>
-                      </View>
+                      {initialsForName(group.borrowerName)}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, gap: spacing.xs }}>
+                    <Text
+                      style={{
+                        fontFamily: tokens.fontHeading,
+                        fontSize: typeScale.titleMd.fontSize,
+                        lineHeight: typeScale.titleMd.lineHeight,
+                        color: tokens.text,
+                      }}
+                    >
+                      {group.borrowerName}
+                    </Text>
+                    <Text variant="muted">
+                      {`${copy.lending.pending} ${formatMoney(pending)} · ${copy.lending.returned} ${formatMoney(group.repaidPaise)}`}
+                    </Text>
+                    <View
+                      style={{
+                        height: layout.progressHeight,
+                        backgroundColor: tokens.surfaceLow,
+                        borderRadius: radii.full,
+                        borderWidth: borderWidth.thick,
+                        borderColor: tokens.border,
+                        overflow: 'hidden',
+                        marginTop: spacing.xs,
+                      }}
+                    >
+                      <View
+                        testID={`lending-progress-${index}`}
+                        style={{
+                          height: '100%',
+                          borderRadius: radii.full,
+                          backgroundColor: tokens.primary,
+                          width: `${percent}%`,
+                        }}
+                      />
                     </View>
-                  ))}
+                  </View>
+                  <ChevronRight size={iconSize.md} color={tokens.textMuted} />
                 </View>
-              )}
-            </View>
+              </Card>
+            </Pressable>
           );
         })
-      )}
-      </Card>
       )}
     </View>
   );
