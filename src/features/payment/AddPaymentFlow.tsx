@@ -1,16 +1,18 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../../ui/useTheme';
 import { copy } from '../../ui/copy';
 import type { PaymentDirection, PaymentInput } from '../../data/payments';
-import type { LendingInput } from '../../data/lending';
+import { loadLendings, type LendingInput } from '../../data/lending';
+import { groupLendings, pendingPaise } from '../../domain/lending';
 import { AmountStep } from './AmountStep';
 import {
   DetailsStep,
   formatDateForInput,
   type AddPaymentSavePayload,
   type CustomCategoryChip,
+  type PastBorrower,
 } from './DetailsStep';
 
 export interface AddPaymentFlowProps {
@@ -18,6 +20,7 @@ export interface AddPaymentFlowProps {
   readonly onSaved: (input: PaymentInput) => void | Promise<void>;
   readonly onLendingSaved?: (input: LendingInput) => void | Promise<void>;
   readonly initialLending?: boolean;
+  readonly initialBorrower?: string;
 }
 
 export function AddPaymentFlow({
@@ -25,25 +28,67 @@ export function AddPaymentFlow({
   onSaved,
   onLendingSaved,
   initialLending,
+  initialBorrower,
 }: AddPaymentFlowProps) {
   const { tokens } = useTheme();
   const insets = useSafeAreaInsets();
   const [step, setStep] = useState<'amount' | 'details'>('amount');
   const [amountPaise, setAmountPaise] = useState<number | null>(null);
   const [direction, setDirection] = useState<PaymentDirection>('spend');
-  const [payeeName, setPayeeName] = useState('');
+  const [payeeName, setPayeeName] = useState(initialBorrower ?? '');
   const [label, setLabel] = useState('');
   const [category, setCategory] = useState('Food');
   const [selectedCategoryKey, setSelectedCategoryKey] = useState('fixed:Food');
   const [customCategories, setCustomCategories] = useState<CustomCategoryChip[]>([]);
   const [nextCategoryId, setNextCategoryId] = useState(1);
   const [lending, setLending] = useState(initialLending ?? false);
+  const [pastBorrowers, setPastBorrowers] = useState<PastBorrower[]>([]);
   const [dateInput, setDateInput] = useState(() => formatDateForInput(new Date()));
+
+  useEffect(() => {
+    let cancelled = false;
+    void loadLendings()
+      .then((records) => {
+        if (cancelled) return;
+        const borrowers = groupLendings(records).map((group) => {
+          const latestActivity = group.records.reduce((latest, record) => {
+            const repaymentsLatest = (record.repayments ?? []).reduce(
+              (max, entry) => Math.max(max, entry.repaidAt),
+              record.lentAt,
+            );
+            return Math.max(
+              latest,
+              record.lentAt,
+              record.updatedAt,
+              repaymentsLatest,
+            );
+          }, 0);
+          return {
+            name: group.borrowerName,
+            pendingPaise: pendingPaise(group),
+            latestActivity,
+          };
+        });
+        borrowers.sort((a, b) => b.latestActivity - a.latestActivity);
+        setPastBorrowers(
+          borrowers.map(({ name, pendingPaise: pending }) => ({
+            name,
+            pendingPaise: pending,
+          })),
+        );
+      })
+      .catch(() => {
+        if (!cancelled) setPastBorrowers([]);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const resetAll = () => {
     setAmountPaise(null);
     setDirection('spend');
-    setPayeeName('');
+    setPayeeName(initialBorrower ?? '');
     setLabel('');
     setCategory('Food');
     setSelectedCategoryKey('fixed:Food');
@@ -120,6 +165,8 @@ export function AddPaymentFlow({
           onAddCategory={addCategoryFromNote}
           lending={lending}
           lendingLocked={initialLending}
+          pastBorrowers={pastBorrowers}
+          borrowerLocked={initialBorrower != null}
           onToggleLending={() => setLending((prev) => !prev)}
           dateInput={dateInput}
           onChangeDateInput={setDateInput}

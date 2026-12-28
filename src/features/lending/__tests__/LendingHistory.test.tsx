@@ -1,18 +1,20 @@
 import React from 'react';
 const rtr = require('react-test-renderer');
 const { act, create } = rtr;
-import { Alert, StyleSheet } from 'react-native';
+import { Alert, Modal, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import * as fs from 'fs';
 import * as path from 'path';
 import { ThemeProvider } from '../../../ui/useTheme';
 import { LendingHistory } from '../LendingHistory';
 import { copy } from '../../../ui/copy';
+import { layout, spacing } from '../../../ui/theme';
 import { formatMoney } from '../../../ui/Money';
 import type { LendingRecord } from '../../../data/lending';
 
 const mockLoadLendings = jest.fn();
 const mockRecordRepayment = jest.fn();
+const mockRecordBorrowerRepayment = jest.fn();
 const mockUpdateLending = jest.fn();
 const mockDeleteLending = jest.fn();
 const mockOpen = jest.fn();
@@ -24,6 +26,8 @@ const mockReplace = jest.fn();
 jest.mock('../../../data/lending', () => ({
   loadLendings: () => mockLoadLendings(),
   recordRepayment: (...args: any[]) => mockRecordRepayment(...args),
+  recordBorrowerRepayment: (...args: any[]) =>
+    mockRecordBorrowerRepayment(...args),
   updateLending: (...args: any[]) => mockUpdateLending(...args),
   deleteLending: (...args: any[]) => mockDeleteLending(...args),
 }));
@@ -165,6 +169,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   mockLoadLendings.mockResolvedValue(RECORDS);
   mockRecordRepayment.mockResolvedValue(null);
+  mockRecordBorrowerRepayment.mockResolvedValue(undefined);
   mockUpdateLending.mockResolvedValue(null);
   mockDeleteLending.mockResolvedValue(undefined);
 });
@@ -243,50 +248,203 @@ describe('A 10.4 LendingHistory', () => {
     expect(json).not.toMatch(/\bGPay\b|\bPhonePe\b|\bUPI\b|\bCash\b/);
   });
 
-  it('Record repayment opens RepayLendingDialog for a single pending record and reloads after saving', async () => {
-    mockLoadLendings.mockResolvedValue([
-      makeRecord({ id: 'single', repaidPaise: 0, repayments: [] }),
-    ]);
+  it('Record repayment opens its own Modal (not shared Dialog) with title, due subtitle, expand/close and oldest-first pods', async () => {
     const root = await renderAsync(<LendingHistory name="Rohan Mehta" />);
+    act(() => {
+      findButton(root, copy.lending.recordRepayment).props.onPress();
+    });
+    // Record repayment must not go through the shared Dialog shell.
+    expect(mockOpen).not.toHaveBeenCalled();
+    expect(findByTestID(root, 'dialog')).toBeUndefined();
+    const modals = root.root.findAllByType(Modal);
+    expect(modals).toHaveLength(1);
+    expect(modals[0].props.visible).toBe(true);
+    expect(modals[0].props.transparent).toBe(true);
+    expect(modals[0].props.animationType).toBe('none');
+    expect(modals[0].props.accessibilityViewIsModal).toBe(true);
+    expect(typeof modals[0].props.onRequestClose).toBe('function');
+
+    const text = allText(root);
+    expect(text).toContain(copy.lending.recordRepayment);
+    expect(text).toContain(
+      copy.lending.dueSubtitle('Rohan Mehta', formatMoney(200000)),
+    );
+    expect(text.indexOf('2 May 2026')).toBeLessThan(text.indexOf('6 May 2026'));
+    expect(text.indexOf('6 May 2026')).toBeLessThan(text.indexOf('11 May 2026'));
+
+    const expand = findByTestID(root, 'repay-expand');
+    const close = findByTestID(root, 'repay-close');
+    expect(expand).toBeTruthy();
+    expect(close).toBeTruthy();
+    expect(StyleSheet.flatten(expand.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(StyleSheet.flatten(close.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    // Only the mockup's repay-close is a close button; no second shell X.
+    expect(
+      root.root.findAll(
+        (node: any) =>
+          typeof node.props?.onPress === 'function' &&
+          node.props?.accessibilityLabel === copy.close,
+        { deep: true },
+      ),
+    ).toHaveLength(1);
+    expect(
+      root.root.findAll(
+        (node: any) =>
+          typeof node.props?.onPress === 'function' &&
+          node.props?.hitSlop !== undefined,
+        { deep: true },
+      ),
+    ).toHaveLength(0);
+
+    const narrow = root.root.findAll(
+      (node: any) =>
+        StyleSheet.flatten(node.props?.style)?.maxWidth === layout.contentMaxWidth,
+      { deep: true },
+    );
+    expect(narrow).toHaveLength(0);
+    const wide = root.root.findAll(
+      (node: any) => {
+        const style = StyleSheet.flatten(node.props?.style);
+        return (
+          style?.width === '100%' &&
+          style?.maxHeight === '85%' &&
+          style?.maxWidth === undefined &&
+          style?.marginTop === spacing.xl
+        );
+      },
+      { deep: true },
+    );
+    expect(wide.length).toBeGreaterThan(0);
+
+    const scrollers = root.root.findAllByType(ScrollView);
+    expect(scrollers).toHaveLength(1);
+    const scroller = scrollers[0];
+    expect(scroller.props.keyboardShouldPersistTaps).toBe('handled');
+    expect(StyleSheet.flatten(scroller.props.style).width).toBe('100%');
+    expect(
+      Object.values(layout),
+    ).toContain(StyleSheet.flatten(scroller.props.style).maxHeight);
+    expect(scroller.props.contentContainerStyle).toEqual({
+      gap: spacing.sm,
+      paddingVertical: spacing.xs,
+    });
+    expect(
+      scroller.findAll(
+        (node: any) =>
+          typeof node.props?.testID === 'string' &&
+          node.props.testID.startsWith('repay-paid-'),
+        { deep: true },
+      ).length,
+    ).toBeGreaterThanOrEqual(2);
+
+    // Oldest (2 May) is settled: Settled pill, no Mark paid button.
+    expect(text).toContain(copy.lending.settled);
+    expect(findByTestID(root, 'repay-paid-0')).toBeUndefined();
+    const paid1 = findByTestID(root, 'repay-paid-1');
+    const paid2 = findByTestID(root, 'repay-paid-2');
+    expect(paid1).toBeTruthy();
+    expect(paid2).toBeTruthy();
+    expect(StyleSheet.flatten(paid1.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    expect(text).toContain(copy.lending.paid);
+    expect(findByTestID(root, 'repay-add-amount')).toBeTruthy();
+    // No inline AmountField/Save in the card.
+    expect(findButton(root, copy.save)).toBeUndefined();
+    expect(
+      root.root.findAll(
+        (node: any) => node.props?.accessibilityLabel === copy.amount,
+        { deep: true },
+      ),
+    ).toHaveLength(0);
+  });
+
+  it('expand closes the card and routes to the full-screen repayment page', async () => {
+    const root = await renderAsync(<LendingHistory name="Rohan Mehta" />);
+    act(() => {
+      findButton(root, copy.lending.recordRepayment).props.onPress();
+    });
+    act(() => {
+      findByTestID(root, 'repay-expand').props.onPress();
+    });
+    expect(findByTestID(root, 'repay-expand')).toBeUndefined();
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/lending/repayment',
+      params: { name: 'Rohan Mehta' },
+    });
+    expect(mockClose).not.toHaveBeenCalled();
+  });
+
+  it('close button, Cancel and hardware back close the card', async () => {
+    const root = await renderAsync(<LendingHistory name="Rohan Mehta" />);
+    act(() => {
+      findButton(root, copy.lending.recordRepayment).props.onPress();
+    });
+    act(() => {
+      findByTestID(root, 'repay-close').props.onPress();
+    });
+    expect(findByTestID(root, 'repay-close')).toBeUndefined();
 
     act(() => {
       findButton(root, copy.lending.recordRepayment).props.onPress();
     });
-    expect(mockOpen).toHaveBeenCalledTimes(1);
-    const dialog = mockOpen.mock.calls[0][0].children;
-    expect(dialog.props.record.id).toBe('single');
+    act(() => {
+      findButton(root, copy.cancel).props.onPress();
+    });
+    expect(findByTestID(root, 'repay-close')).toBeUndefined();
+
+    act(() => {
+      findButton(root, copy.lending.recordRepayment).props.onPress();
+    });
+    act(() => {
+      root.root.findAllByType(Modal)[0].props.onRequestClose();
+    });
+    expect(findByTestID(root, 'repay-close')).toBeUndefined();
+    expect(mockClose).not.toHaveBeenCalled();
+  });
+
+  it('Mark paid settles one specific borrow, closes and refreshes', async () => {
+    const root = await renderAsync(<LendingHistory name="Rohan Mehta" />);
+    act(() => {
+      findButton(root, copy.lending.recordRepayment).props.onPress();
+    });
 
     await act(async () => {
-      await dialog.props.onRepaid(500);
+      await findByTestID(root, 'repay-paid-1').props.onPress();
     });
-    expect(mockRecordRepayment).toHaveBeenCalledWith('single', 500);
-    expect(mockClose).toHaveBeenCalled();
+    expect(mockRecordRepayment).toHaveBeenCalledWith('r2', 100000);
+    expect(findByTestID(root, 'repay-close')).toBeUndefined();
     expect(mockLoadLendings.mock.calls.length).toBeGreaterThan(1);
   });
 
-  it('Record repayment lets the user pick a pending record when several exist', async () => {
+  it('+ Add paid amount closes the card and routes to the amount calculator', async () => {
     const root = await renderAsync(<LendingHistory name="Rohan Mehta" />);
     act(() => {
       findButton(root, copy.lending.recordRepayment).props.onPress();
     });
-    expect(mockOpen).toHaveBeenCalledTimes(1);
-    const picker = mockOpen.mock.calls[0][0].children;
-    const pickerRoot = await renderAsync(picker);
-    const options = pickerRoot.root.findAll(
-      (node: any) =>
-        typeof node.props?.onPress === 'function' &&
-        node.props?.accessibilityRole === 'button' &&
-        typeof node.props?.accessibilityLabel === 'string' &&
-        node.props.accessibilityLabel.includes(formatMoney(100000)),
-      { deep: true },
-    );
-    expect(options.length).toBeGreaterThan(0);
+    const add = findByTestID(root, 'repay-add-amount');
+    expect(StyleSheet.flatten(add.props.style).minHeight).toBeGreaterThanOrEqual(44);
     act(() => {
-      options[0].props.onPress();
+      add.props.onPress();
     });
-    expect(mockOpen).toHaveBeenCalledTimes(2);
-    const dialog = mockOpen.mock.calls[1][0].children;
-    expect(dialog.props.record.id).toBe('r2');
+    expect(findByTestID(root, 'repay-close')).toBeUndefined();
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/lending/repayment/amount',
+      params: { name: 'Rohan Mehta' },
+    });
+    expect(mockRecordBorrowerRepayment).not.toHaveBeenCalled();
+  });
+
+  it('Add lending routes to /add-payment with lending preset and borrower', async () => {
+    const root = await renderAsync(<LendingHistory name="Rohan Mehta" />);
+    const add = findButton(root, copy.lending.add);
+    expect(add).toBeTruthy();
+    expect(StyleSheet.flatten(add.props.style).minHeight).toBeGreaterThanOrEqual(44);
+    act(() => {
+      add.props.onPress();
+    });
+    expect(mockPush).toHaveBeenCalledWith({
+      pathname: '/add-payment',
+      params: { lending: '1', borrower: 'Rohan Mehta' },
+    });
   });
 
   it('Edit opens EditLendingDialog for the selected record and saves/refreshes', async () => {
@@ -347,7 +505,11 @@ describe('A 10.4 LendingHistory', () => {
     const files = [
       'src/features/lending/LendingDetails.tsx',
       'src/features/lending/LendingHistory.tsx',
+      'src/features/lending/RecordRepaymentDialog.tsx',
+      'src/features/lending/RecordRepaymentScreen.tsx',
       'app/lending/history/[name].tsx',
+      'app/lending/repayment.tsx',
+      'app/lending/repayment/amount.tsx',
       'src/features/payment/AmountStep.tsx',
       'src/features/payment/DetailsStep.tsx',
       'src/data/lending.ts',

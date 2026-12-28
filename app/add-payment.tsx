@@ -11,11 +11,12 @@ function closeFlow() {
 
 export default function AddPaymentScreen() {
   const { addPayment } = usePayments();
-  const params = useLocalSearchParams<{ lending?: string }>();
+  const params = useLocalSearchParams<{ lending?: string; borrower?: string }>();
 
   return (
     <AddPaymentFlow
       initialLending={params.lending === '1'}
+      initialBorrower={params.borrower}
       onClose={closeFlow}
       onSaved={async (input) => {
         await addPayment(input);

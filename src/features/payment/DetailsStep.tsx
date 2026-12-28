@@ -47,6 +47,11 @@ export type AddPaymentSavePayload =
   | { readonly kind: 'payment'; readonly input: PaymentInput }
   | { readonly kind: 'lending'; readonly input: LendingInput };
 
+export interface PastBorrower {
+  readonly name: string;
+  readonly pendingPaise: number;
+}
+
 export interface DetailsStepProps {
   readonly amountPaise: number;
   readonly direction: PaymentDirection;
@@ -62,6 +67,8 @@ export interface DetailsStepProps {
   readonly onAddCategory: () => void;
   readonly lending: boolean;
   readonly lendingLocked?: boolean;
+  readonly pastBorrowers?: readonly PastBorrower[];
+  readonly borrowerLocked?: boolean;
   readonly onToggleLending: () => void;
   readonly dateInput: string;
   readonly onChangeDateInput: (next: string) => void;
@@ -117,6 +124,8 @@ export function DetailsStep({
   onAddCategory,
   lending,
   lendingLocked = false,
+  pastBorrowers = [],
+  borrowerLocked = false,
   onToggleLending,
   dateInput,
   onChangeDateInput,
@@ -406,6 +415,7 @@ export function DetailsStep({
           onChangeText={onChangePayee}
           accessibilityLabel={lending ? copy.borrower : copy.toWhom}
           error={payeeError}
+          editable={!borrowerLocked}
           icon={
             lending ? (
               <Handshake size={iconSize.sm} color={tokens.textMuted} />
@@ -415,6 +425,45 @@ export function DetailsStep({
           }
           placeholder={copy.payeeExamples}
         />
+
+        {lending && !borrowerLocked && pastBorrowers.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: spacing.sm, paddingVertical: spacing.xs }}
+          >
+            {pastBorrowers.map((borrower, index) => (
+              <Pressable
+                key={`${borrower.name}-${index}`}
+                testID={`past-borrower-${index}`}
+                accessibilityRole="button"
+                accessibilityLabel={borrower.name}
+                onPress={() => onChangePayee(borrower.name)}
+                style={{
+                  minHeight: layout.minTarget,
+                  justifyContent: 'center',
+                  paddingHorizontal: spacing.md,
+                  paddingVertical: spacing.xs,
+                  borderRadius: radii.sm,
+                  borderWidth: borderWidth.thick,
+                  borderColor: tokens.border,
+                  backgroundColor: tokens.surfaceLow,
+                }}
+              >
+                <Text
+                  style={{
+                    color: tokens.text,
+                    fontFamily: tokens.fontHeading,
+                    fontSize: typeScale.labelLg.fontSize,
+                    lineHeight: typeScale.labelLg.lineHeight,
+                  }}
+                >
+                  {borrower.name}
+                </Text>
+              </Pressable>
+            ))}
+          </ScrollView>
+        ) : null}
 
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: spacing.sm }}>
           <Field

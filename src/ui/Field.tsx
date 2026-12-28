@@ -22,6 +22,7 @@ interface FieldProps {
   // without Field knowing anything about money. Optional, defaults to the
   // TextInput default. Nothing else in Field changes.
   readonly keyboardType?: 'default' | 'numeric' | 'decimal-pad';
+  readonly editable?: boolean;
   // 4.1 focus-advance (owner-requested scope exception): the keyboard's
   // return-key behaviour and the handler it calls. AmountField wires
   // returnKeyType="next" + submitBehavior="submit" so tapping Next on the
@@ -44,6 +45,7 @@ export function Field({
   placeholder,
   icon,
   keyboardType,
+  editable,
   returnKeyType,
   submitBehavior,
   onSubmitEditing,
@@ -84,6 +86,7 @@ export function Field({
           value={value}
           onChangeText={onChangeText}
           keyboardType={keyboardType}
+          editable={editable}
           returnKeyType={returnKeyType}
           submitBehavior={submitBehavior}
           onSubmitEditing={onSubmitEditing}

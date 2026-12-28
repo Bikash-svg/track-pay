@@ -1,14 +1,18 @@
 import React from 'react';
 const rtr = require('react-test-renderer');
 const { act, create } = rtr;
-import { StyleSheet, ToastAndroid } from 'react-native';
+import { ScrollView, StyleSheet, ToastAndroid } from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { ThemeProvider } from '../../../ui/useTheme';
 import { copy } from '../../../ui/copy';
-import { light, typeScale } from '../../../ui/theme';
+import { light, spacing, typeScale } from '../../../ui/theme';
 import { AddPaymentFlow } from '../AddPaymentFlow';
 
 const mockPickerProps: any[] = [];
+const mockLoadLendings = jest.fn();
+jest.mock('../../../data/lending', () => ({
+  loadLendings: () => mockLoadLendings(),
+}));
 jest.mock('@react-native-community/datetimepicker', () => {
   const React = require('react');
   const MockDateTimePicker = (props: any) => {
@@ -44,6 +48,8 @@ jest.mock('lucide-react-native', () => {
 beforeEach(() => {
   jest.clearAllMocks();
   mockPickerProps.length = 0;
+  mockLoadLendings.mockReset();
+  mockLoadLendings.mockResolvedValue([]);
 });
 
 function renderFlow(
@@ -52,6 +58,7 @@ function renderFlow(
     onSaved?: jest.Mock;
     onLendingSaved?: jest.Mock;
     initialLending?: boolean;
+    initialBorrower?: string;
   } = {},
 ) {
   const props = {
@@ -687,6 +694,156 @@ describe('A 9.6 two-step Add Payment flow', () => {
     expect(props.onSaved).toHaveBeenCalledWith(
       expect.objectContaining({ payeeName: 'Unknown', amountPaise: 5000 }),
     );
+  });
+
+  it('shows past-borrower name-only chips inside a horizontal ScrollView and tapping fills Borrower', async () => {
+    mockLoadLendings.mockResolvedValue([
+      {
+        id: 'l1',
+        borrowerName: 'Rohan Mehta',
+        amountPaise: 300000,
+        repaidPaise: 100000,
+        lentAt: 1000,
+        note: null,
+        createdAt: 1000,
+        updatedAt: 1000,
+        repayments: [],
+      },
+      {
+        id: 'l2',
+        borrowerName: 'Asha',
+        amountPaise: 100000,
+        repaidPaise: 0,
+        lentAt: 2000,
+        note: null,
+        createdAt: 2000,
+        updatedAt: 2000,
+        repayments: [],
+      },
+    ]);
+    const { root, props } = renderFlow({ initialLending: true });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    toDetails(root, ['5', '0']);
+
+    const text = allText(root);
+    expect(text).toContain('Asha');
+    expect(text).toContain('Rohan Mehta');
+    expect(text).not.toContain(copy.lending.pending);
+    expect(text.indexOf('Asha')).toBeLessThan(text.indexOf('Rohan Mehta'));
+
+    const scroller = root.root
+      .findAllByType(ScrollView)
+      .find((node: any) => node.props?.horizontal === true);
+    expect(scroller).toBeDefined();
+    expect(scroller!.props.showsHorizontalScrollIndicator).toBe(false);
+    expect(scroller!.props.contentContainerStyle).toEqual({
+      gap: spacing.sm,
+      paddingVertical: spacing.xs,
+    });
+    expect(
+      scroller!.findAll(
+        (node: any) =>
+          typeof node.props?.testID === 'string' &&
+          node.props.testID.startsWith('past-borrower-') &&
+          typeof node.props?.onPress === 'function',
+        { deep: true },
+      ).length,
+    ).toBeGreaterThanOrEqual(2);
+
+    const first = root.root.findAll(
+      (n: any) =>
+        n.props?.testID === 'past-borrower-0' &&
+        typeof n.props?.onPress === 'function',
+      { deep: true },
+    )[0];
+    const second = root.root.findAll(
+      (n: any) =>
+        n.props?.testID === 'past-borrower-1' &&
+        typeof n.props?.onPress === 'function',
+      { deep: true },
+    )[0];
+    expect(first).toBeDefined();
+    expect(second).toBeDefined();
+    expect(textOf(first)).toBe('Asha');
+    expect(first.props.accessibilityLabel).toBe('Asha');
+    expect(textOf(second)).toBe('Rohan Mehta');
+    expect(second.props.accessibilityLabel).toBe('Rohan Mehta');
+
+    act(() => {
+      first.props.onPress();
+    });
+    expect(findInput(root, copy.borrower).props.value).toBe('Asha');
+
+    await act(async () => {
+      saveButton(root).props.onPress();
+    });
+    expect(props.onLendingSaved).toHaveBeenCalledWith(
+      expect.objectContaining({
+        borrowerName: 'Asha',
+        amountPaise: 5000,
+      }),
+    );
+  });
+
+  it('initialBorrower prefills and locks Borrower, hides past borrowers and survives Add another', async () => {
+    mockLoadLendings.mockResolvedValue([
+      {
+        id: 'l1',
+        borrowerName: 'Other Person',
+        amountPaise: 100000,
+        repaidPaise: 0,
+        lentAt: 1000,
+        note: null,
+        createdAt: 1000,
+        updatedAt: 1000,
+        repayments: [],
+      },
+    ]);
+    const { root, props } = renderFlow({
+      initialLending: true,
+      initialBorrower: 'Rohan Mehta',
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(allText(root)).toContain(copy.lending.add);
+    toDetails(root, ['5', '0']);
+
+    const borrower = findInput(root, copy.borrower);
+    expect(borrower.props.value).toBe('Rohan Mehta');
+    expect(borrower.props.editable).toBe(false);
+    expect(
+      root.root.findAll(
+        (n: any) =>
+          typeof n.props?.testID === 'string' &&
+          n.props.testID.startsWith('past-borrower-'),
+        { deep: true },
+      ),
+    ).toHaveLength(0);
+
+    await act(async () => {
+      saveButton(root).props.onPress();
+    });
+    expect(props.onLendingSaved).toHaveBeenCalledWith(
+      expect.objectContaining({ borrowerName: 'Rohan Mehta', amountPaise: 5000 }),
+    );
+
+    const second = renderFlow({
+      initialLending: true,
+      initialBorrower: 'Rohan Mehta',
+    });
+    await act(async () => {
+      await Promise.resolve();
+    });
+    toDetails(second.root, ['5', '0']);
+    await act(async () => {
+      pressButton(second.root, copy.addAnother);
+    });
+    toDetails(second.root, ['2', '0']);
+    expect(findInput(second.root, copy.borrower).props.value).toBe('Rohan Mehta');
+    expect(findInput(second.root, copy.borrower).props.editable).toBe(false);
   });
 
   it('+ Add another saves the current payment and resets to Step 1 without closing', async () => {

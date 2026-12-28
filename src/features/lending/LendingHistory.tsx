@@ -18,7 +18,6 @@ import {
 } from '../../ui/theme';
 import {
   loadLendings,
-  recordRepayment,
   updateLending,
   deleteLending,
   type LendingRecord,
@@ -31,11 +30,11 @@ import {
 } from '../../domain/lending';
 import {
   EditLendingDialog,
-  RepayLendingDialog,
   formatLentAt,
   initialsForName,
   monogramColour,
 } from './LendingDetails';
+import { RecordRepaymentDialog } from './RecordRepaymentDialog';
 import type { LendingEdit } from './LendingDetails';
 
 export interface LendingHistoryProps {
@@ -133,78 +132,10 @@ function StatBox({ label, value }: { readonly label: string; readonly value: str
   );
 }
 
-interface RepayRecordPickerProps {
-  readonly records: readonly LendingRecord[];
-  readonly onPick: (record: LendingRecord) => void;
-  readonly onCancel: () => void;
-}
-
-function RepayRecordPicker({ records, onPick, onCancel }: RepayRecordPickerProps) {
-  const { tokens } = useTheme();
-  return (
-    <Card
-      style={{
-        padding: spacing.lg,
-        margin: spacing.lg,
-        maxWidth: layout.contentMaxWidth,
-        alignSelf: 'center',
-      }}
-    >
-      <Text
-        variant="secondary"
-        style={{ marginBottom: spacing.sm, fontSize: typeScale.headlineMd.fontSize }}
-      >
-        {copy.lending.recordRepayment}
-      </Text>
-      <View style={{ gap: spacing.sm }}>
-        {records.map((record) => (
-          <Pressable
-            key={record.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${copy.lending.recordRepayment} ${formatMoney(record.amountPaise)} · ${formatLentAt(record.lentAt)}`}
-            onPress={() => onPick(record)}
-            style={{
-              minHeight: layout.minTarget,
-              justifyContent: 'center',
-              paddingHorizontal: spacing.md,
-              paddingVertical: spacing.sm,
-              borderWidth: borderWidth.thick,
-              borderColor: tokens.border,
-              borderRadius: radii.sm,
-              backgroundColor: tokens.surfaceLow,
-            }}
-          >
-            <Text
-              style={{
-                color: tokens.text,
-                fontFamily: tokens.fontHeading,
-                fontSize: typeScale.labelLg.fontSize,
-                lineHeight: typeScale.labelLg.lineHeight,
-              }}
-            >
-              {`${formatMoney(record.amountPaise)} · ${formatLentAt(record.lentAt)}`}
-            </Text>
-            <Text variant="muted">
-              {`${copy.lending.pending} ${formatMoney(pendingPaise(record))}`}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
-      <Button
-        variant="secondary"
-        onPress={onCancel}
-        accessibilityLabel={copy.cancel}
-        style={{ marginTop: spacing.md }}
-      >
-        {copy.cancel}
-      </Button>
-    </Card>
-  );
-}
-
 export function LendingHistory({ name }: LendingHistoryProps) {
   const [records, setRecords] = useState<LendingRecord[] | null>(null);
   const [selectedLoanId, setSelectedLoanId] = useState<string | null>(null);
+  const [repaymentOpen, setRepaymentOpen] = useState(false);
   const { tokens } = useTheme();
   const { open, close } = useDialog();
 
@@ -285,39 +216,14 @@ export function LendingHistory({ name }: LendingHistoryProps) {
         })
       : '';
 
-  const openRepay = (record: LendingRecord) => {
-    open({
-      children: (
-        <RepayLendingDialog
-          record={record}
-          onCancel={close}
-          onRepaid={async (amountPaise) => {
-            await recordRepayment(record.id, amountPaise);
-            close();
-            await refresh();
-          }}
-        />
-      ),
-    });
+  const handleRecordRepayment = () => {
+    setRepaymentOpen(true);
   };
 
-  const handleRecordRepayment = () => {
-    const pendingRecords = group.records.filter(
-      (record) => pendingPaise(record) > 0,
-    );
-    if (pendingRecords.length === 0) return;
-    if (pendingRecords.length === 1) {
-      openRepay(pendingRecords[0]);
-      return;
-    }
-    open({
-      children: (
-        <RepayRecordPicker
-          records={pendingRecords}
-          onPick={(record) => openRepay(record)}
-          onCancel={close}
-        />
-      ),
+  const handleAddLending = () => {
+    router.push({
+      pathname: '/add-payment',
+      params: { lending: '1', borrower: group.borrowerName },
     });
   };
 
@@ -507,6 +413,14 @@ export function LendingHistory({ name }: LendingHistoryProps) {
         </Button>
         <Button
           variant="secondary"
+          onPress={handleAddLending}
+          accessibilityLabel={copy.lending.add}
+          style={{ minHeight: layout.minTarget }}
+        >
+          {copy.lending.add}
+        </Button>
+        <Button
+          variant="secondary"
           onPress={handleEdit}
           accessibilityLabel={copy.lending.edit}
           style={{ minHeight: layout.minTarget }}
@@ -663,6 +577,15 @@ export function LendingHistory({ name }: LendingHistoryProps) {
           );
         })}
       </View>
+      <RecordRepaymentDialog
+        visible={repaymentOpen}
+        records={group.records}
+        onCancel={() => setRepaymentOpen(false)}
+        onRecorded={async () => {
+          setRepaymentOpen(false);
+          await refresh();
+        }}
+      />
     </View>
   );
 }

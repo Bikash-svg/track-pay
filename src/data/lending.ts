@@ -9,7 +9,8 @@
 // Nothing here touches React or the UI. See Phase 8A in
 // ARCHITECTURE-BUILD-PLAN.md.
 
-import { validateRepayment } from '../domain/lending';
+import { pendingPaise, validateRepayment } from '../domain/lending';
+import { copy } from '../ui/copy';
 
 export interface LendingRecord {
   id: string;
@@ -182,4 +183,65 @@ export async function recordRepayment(
   all[index] = updated;
   await saveAll(all);
   return updated;
+}
+
+/**
+ * Record one payment across a borrower's records using FIFO allocation: oldest
+ * lentAt first, then createdAt, then stored order. Each touched record gets
+ * the deducted amount as a dated RepaymentEntry; all updates persist in one
+ * saveAll call. Throws with the shared invalid-repayment message when the
+ * amount is not within (0, total pending].
+ */
+export async function recordBorrowerRepayment(
+  records: readonly LendingRecord[],
+  amountPaise: number,
+  note?: string | null,
+): Promise<void> {
+  const totalPending = records.reduce(
+    (sum, record) => sum + pendingPaise(record),
+    0,
+  );
+  if (amountPaise <= 0 || amountPaise > totalPending) {
+    throw new Error(copy.lending.repayInvalid);
+  }
+
+  const ordered = records
+    .map((record, index) => ({ record, index }))
+    .sort(
+      (a, b) =>
+        a.record.lentAt - b.record.lentAt ||
+        a.record.createdAt - b.record.createdAt ||
+        a.index - b.index,
+    );
+
+  const allocations = new Map<string, number>();
+  let remaining = amountPaise;
+  for (const { record } of ordered) {
+    if (remaining <= 0) break;
+    const pending = pendingPaise(record);
+    if (pending <= 0) continue;
+    const deduct = Math.min(pending, remaining);
+    allocations.set(record.id, deduct);
+    remaining -= deduct;
+  }
+
+  const all = await loadLendings();
+  const now = Date.now();
+  const updatedAll = all.map((record) => {
+    const deduct = allocations.get(record.id);
+    if (!deduct) return record;
+    const entry: RepaymentEntry = {
+      id: newId(),
+      amountPaise: deduct,
+      repaidAt: now,
+      note: note ?? null,
+    };
+    return {
+      ...record,
+      repaidPaise: record.repaidPaise + deduct,
+      repayments: [...(record.repayments ?? []), entry],
+      updatedAt: now,
+    };
+  });
+  await saveAll(updatedAll);
 }

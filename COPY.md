@@ -123,6 +123,13 @@ Every piece of user-visible text, grouped by screen. Generated from `DESIGN.md`;
 - History
 - Borrower is required
 - Lending mode cannot be changed here
+- Mark paid
+- + Add paid amount
+- {borrower} · {money} due
+- Entries
+- {n} unpaid
+- {percent}% repaid · {repaid} of {total}
+- {money} due
 - Enter a repayment between ₹1 and the pending amount
 - Save these changes to the loan?
 - Save changes
