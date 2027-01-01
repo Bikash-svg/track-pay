@@ -1183,3 +1183,205 @@ The exact grouping is recorded in `BUILD-TODO.md` as ST1–ST-review.
 - [x] No commit, no `[x]`, no implementation.
 
 **Next step:** owner review of this file and the ST steps; then ST1 only after token/copy approval.
+
+---
+
+## v2 handoff (2027-01-01 — owner-approved)
+
+> **Status: owner-approved ingestion record (2027-01-01).** Appended below v1. Sections 1–11 above are v1 history and are not rewritten. Where v2 differs from v1, the difference is listed in v2.4 and the v1 text stays as written.
+>
+> **Ingestion is not adoption.** Only the items named in v2.3 are approved. Every other v2 item is recorded as spec only and needs its own owner approval before a B-v2.x step builds it.
+>
+> No source, `src/ui/theme.ts`, `src/ui/copy.ts`, route or dependency was changed to create this section. Raw files stay outside the repo in `../design-update/`, as in v1.
+
+### v2.1 Source and completeness
+
+**Source path:** `../design-update/v2_handoff_*.md` (from the repo root, that is `v-3/design-update/`, outside the repo). Not copied into the repo.
+
+**Completeness note.** **6 markdown files were supplied.** The v2 design spec names **23 `track_pay_*.html` files** by name (Dark and Light pairs for Home, Pending grid, Pending card, Add payment steps 1 and 2, Add lending, Lending / Due, Lending History, Record repayment card and full screen, History multi-select, plus the states sheet). The owner's reference count is about 25. The spec also refers to `CHANGES-vs-2026-12-14.md`. **None of these were supplied.** Therefore:
+
+- v2 is **markdown-only**.
+- There are **no Tailwind HTML-confirmed values** for any v2 screen.
+- Every v2 value in this section is prose from the spec or a token from `v2_handoff_tokens.md`. Nothing was fabricated to fill the gap.
+
+Files read in full:
+
+| # | File | Lines | Role | Read |
+|---|---|---|---|---|
+| 1 | `v2_handoff_assets.md` | 28 | Lucide icon map (v2), offline and raster rules | Full |
+| 2 | `v2_handoff_components.md` | 73 | TabBar (5 items), AmountKeypad, QuickAddToast, BorrowerPod, RepaymentEntryPod, ActivityLogRow, MultiSelectFooterPod, PastBorrowerChipStrip | Full |
+| 3 | `v2_handoff_copy.md` | 79 | Verbatim copy by screen, with REMOVED and CHANGED flags | Full |
+| 4 | `v2_handoff_design_spec.md` | 142 | Screen-by-screen spec (Home, Pending grid and card, Add payment, Add lending, Lending, Record repayment, History multi-select, states) | Full |
+| 5 | `v2_handoff_responsive_spec.md` | 107 | 360 / 390 / 412 px, 100 % and 130 % font scale, four clipping fixes, reduce motion, font-load gate, QA matrix | Full |
+| 6 | `v2_handoff_tokens.md` | 74 | Colour (Dark and Light), type, spacing, radii, elevation | Full |
+
+Not supplied (recorded, not invented): the 23 named `track_pay_*.html` files, the owner's ~25 count, and `CHANGES-vs-2026-12-14.md`.
+
+### v2.2 Screen coverage
+
+| Screen | v2 design spec | v2 copy | v2 responsive | HTML | Status |
+|---|---|---|---|---|---|
+| Home | §1 | §1 | §3 | No | Prose only |
+| See all screenshots (Pending grid) | §2 | §2 | §3 | No | Prose only |
+| Pending screenshot card | §3 | §3 | §3 | No | Prose only |
+| Add payment step 1 (calculator) | §4 | §4 | §3 | No | Prose only |
+| Add payment step 2 (details) | §4 | §4 | §3 | No | Prose only |
+| Add lending | §5 | §4 | §3 | No | Prose only |
+| Lending / Due | §6 | §5 | §3 | No | Prose only |
+| Lending History | §6 | §6 | §3 | No | Prose only |
+| Record repayment (card and full screen) | §7 | §7 | §3 | No | Prose only |
+| History multi-select | §8 | §8 | §3 | No | Prose only |
+| States and edge cases | §9 | — | §6 | No | Prose only |
+| Settings | — | — | §2 fix 4, §3 | No | Responsive note only, no screen spec |
+| Splash | — | — | §4, §5 | No | Responsive note only, no screen spec |
+| Onboarding | — | — | — | No | **Not covered by v2** |
+| Analytics | — (TabBar item only) | — | — | No | **Not covered by v2** |
+| TopBar | — (Home header only, §1) | — | — | No | Home header only |
+
+### v2.3 Owner approvals (2027-01-01, locked)
+
+| Ref | Approval | What it means |
+|---|---|---|
+| (a) | Adopt the v2 Dark palette (Obsidian). | Dark colour tokens change to the v2 values in v2.4.1. Light is unchanged. Built in a later B-v2.x step. |
+| (b) | Adopt the 5-tab TabBar with centre Add. | TabBar becomes Home, History, Add (centre primary action), Lending, Analytics (v2 components §1). Settings is not a TabBar item. Where Settings is reached from is open, see C2. |
+| (c) | Approve all v2 copy differences. | Recorded in `COPY.md` as dated replacements and additions (2027-01-01), including `what for ?`, `Add a note...`, `Apply`, `TOTAL DUE`, `Saved ₹{amount}`, `Undo`, `Add another payment?`. Placeholder conflict in C5 is not resolved. |
+| (d) | PendingCard `Enter manually` opens Add Payment Step 1. | The card's primary CTA opens the calculator (v2 design spec §3). After saving, it returns to the next pending item. |
+| (e) | Implement the v2 responsive spec remaining items: font-load gate, reduce motion, no-op-at-100 % fixes. | See v2.4.5 for what is already built and what is still open. |
+| (f) | Ingest the six `.md` files now without waiting for the HTML. | This section. v2 is markdown-only (v2.1). |
+
+These approvals cover scope only. Each implementation is a later B-v2.x step that the owner approves separately.
+
+### v2.4 NEW / CHANGED / REMOVED
+
+"Approved" shows which owner approval covers the item. `Spec only` means it needs its own approval before it is built.
+
+#### v2.4.1 Colour: Dark palette (Obsidian), approved (a)
+
+| Token | v1 Dark (§2.2) | v2 Dark | Flag | Approved |
+|---|---|---|---|---|
+| `canvas` | `#121215` | `#333533` | CHANGED | Yes (a) |
+| `card` | `#1C1C21` | `#262826` | CHANGED | Yes (a) |
+| `surface-low` | `#24242B` | `#2D302D` | CHANGED | Yes (a) |
+| `surface-mid` | `#2C2C35` | `#3B3E3B` | CHANGED (v2 role: modal scrim / focused container; v1 role: focused input) | Yes (a) |
+| `surface-high` | `#363642` | `#454845` | CHANGED | Yes (a) |
+| `text` | `#F5F3EE` | `#F5F3EE` | SAME | Yes (a) |
+| `text-muted` | `#A8A49B` | `#A8A49B` | SAME | Yes (a) |
+| `border` | `#454552` | `#7B7E7B` | CHANGED (v2 note: adjusted for contrast against `#333533`) | Yes (a) |
+| `divider` | `#2E2E38` (HTML only in v1) | `#494B49` | CHANGED (now a token) | Yes (a) |
+| `shadow` | `#000000` | `#000000` | SAME | Yes (a) |
+
+Accents are the same as v1 §2.3: primary `#E8B931`, accent-green `#4BAE6F`, accent-cyan `#5CA4C9`, accent-pink `#E06C88`, accent-purple `#8D86C9`, accent-amber `#E8CE82`, error `#BA1A1A` (on-colours `#111111` and `#FFFFFF`). Light values are the same as v1 §2.1 (`#ECE8DE` canvas, `#F7F5EF` card, and so on). v2 says pastel colours from reference mockups are excluded.
+
+#### v2.4.2 Type, spacing, elevation, icon sizes
+
+| Item | v2 | Compared with v1 | Approved |
+|---|---|---|---|
+| Type scale sizes and weights | As v1 §2.5 | SAME | Spec only |
+| `display-lg` family | "Plus Jakarta Sans / JetBrains Mono" in the token table | **CONFLICT** with v1 (Plus Jakarta Sans, 800). See C7. | Spec only |
+| Spacing | As v1 §2.6 | SAME | Spec only |
+| Radii | `sm` 8, `DEFAULT` 12, `lg` 16, `full` 9999 | v2 omits `xl` 20 | Spec only |
+| Elevation | 2 px border, `3px 3px 0px` (or `2px` for small), pressed `translate(2px, 2px)` with `1px` shadow, 80 ms ease-out | SAME as v1 §2.6; the v1 HTML 4 px discrepancy is not in v2 | Spec only |
+| Motion | No motion table in the v2 token sheet | v1 §2.6 values stand | Spec only |
+| Icon sizes | 16 / 20 / 24 / 32–40 | SAME | Spec only |
+
+#### v2.4.3 Components
+
+| Component | v2 | v1 equivalent | Flag | Approved |
+|---|---|---|---|---|
+| TabBar | Floating bottom bar, 16 px horizontal margin, 12 px bottom inset. Five items: Home, History, **Add** (centre primary pill), Lending, Analytics. Active = primary pill with `#111111` icon and label. | Fixed bottom bar, four tabs (Home, Analytics, History, Settings) | CHANGED | Yes (b) |
+| AmountKeypad | Centred mono display (40–48 px) on canvas, no card. Expression line and `= ₹{result}` pill. 4 columns, 8 px gap, keys ≥52 px. Digits on `card`, operators on `surface-low`. Confirm pill `add` or `Apply`. | None | NEW | Spec only |
+| QuickAddToast | Floating pill above bottom controls. Saved variant: green dot, `Saved ₹{amount}`, `Undo`. Locked variant: amber icon, `Lending mode cannot be changed here`. | Toast without action | CHANGED | Spec only (copy in (c)) |
+| BorrowerPod | Card, 2 px border, 16 px radius. Avatar, name, `₹{due} due` pink pill, 10 px progress bar. Whole pod tappable to Lending History. | Expandable borrower rows | CHANGED | Spec only |
+| RepaymentEntryPod | Card (or `surface-low` when settled). `₹{amount}`, meta `{date} · Pending ₹{pending}` or `Settled`. Right: `Mark paid` pill (≥44 px) or `Settled` badge with check. | Entries with Repay / Edit / Delete | NEW | Spec only |
+| ActivityLogRow | Icon badge (ArrowUpRight for LENT, ArrowDownLeft for RETURNED), title or note, date. Right: `₹{amount}` and status pill (Settled green, Pending amber, Repaid cyan). | None | NEW | Spec only |
+| MultiSelectFooterPod | Floating pod. `{n} selected` plus optional Select all / Deselect all. Two equal buttons: `Cancel selection` (`surface-low`) and `Delete selected` (`error`). | Footer pod with numbered order badges (A 6.6) | CHANGED | Spec only |
+| PastBorrowerChipStrip | Horizontal scroll row of `rounded-full` chips, `surface-low` or primary when selected, 2 px border, 44 px hit area. | None | NEW | Spec only |
+
+#### v2.4.4 Screens
+
+| Screen | v2 change | Approved |
+|---|---|---|
+| Home | Header: app mark, `Track Pay`, Settings icon button 44×44. Month spend hero card (folder tab `accent-amber` or `primary`): `SPENT IN {MONTH}`, mono display amount, and two pills `+₹{received}` (green) and `-₹{spent}` (error). Pending pod: amber tab, count badge, thumbnail strip (56×72), full-width `See all screenshots` button. No scan controls. Recent transactions: category icon, payee or note, timestamp, signed mono amount. Does not list the analytics glance; see C3. | Spec only (Home structure is also in (b) and (c)) |
+| See all screenshots (Pending grid) | Back, `See all screenshots`, count pill. 3-column grid, 8 px gap. Long-press selects; header `{n} selected` and Select all / Deselect all; footer pod `Cancel selection` / `Delete selected`. No scan bars, status badges or `Start scanning`. | Spec only |
+| Pending card | Header: back, `{index} / {total}` pager with chevron steppers (≥44 px). Full-aspect preview in a 2 px frame. Footer: `Discard` (outline) and `Enter manually` (primary, ≥48 px) which opens Add Payment Step 1. No OCR fields, confidence badges or `Scan`. | `Enter manually` → Yes (d). Rest: spec only |
+| Add payment step 1 (calculator) | X close (44 px), title `Add payment` (or `+ Add paid amount`). Amount with no pod. Expression and result pill. Keypad `+ − × ÷`, digits, `.`, `0`, `⌫`, `C`. Primary `add` pill (≥48 px). | Spec only |
+| Add payment step 2 (details) | Back to step 1, title with compact `₹{amount}` badge, X. Direction toggle `Received` (green) and `Spend` (error). To whom, note input, category chips (`Food`, `Travel`, `Groceries`, `Bills`) plus fixed `Lunch`, `cab`, `split` and a `+` custom chip. `lending` switch row. Date and time pill (`27 Dec 2026 · 08:15 PM`). Action row: `Add another`, `Cancel`, `Save`. | Copy: Yes (c). Layout: spec only |
+| Add lending | Title `Add lending`, `₹{amount}` badge, X. Spend and lending locked, with toast `Lending mode cannot be changed here`. Borrower mandatory (`Borrower is required`). Past-borrower chips. Prefilled and locked when opened from Lending History. | Copy: Yes (c). Layout: spec only |
+| Lending / Due | Total card with pink tab: `TOTAL DUE`, `₹{total}` display, `{n} active` pill, square `+` (44 px) for Add lending. Borrower pods with avatar initial, name, `₹{due} due`, progress bar. Tap opens Lending History. Edit and Delete move off this screen. | Copy: Yes (c). Layout: spec only |
+| Lending History | Back, borrower name and avatar, `Since {date} · {n} entries`, `+` Add lending. Summary strip `LENT` / `RETURNED` / `PENDING`. Actions `Record repayment` (primary), `Edit`, `Delete` (error outline). Activity log with `Settled`, `Pending`, `Repaid` badges. | Copy: Yes (c). Layout: spec only |
+| Record repayment (card) | Floating card over a scrim. Header `Record repayment` and `{borrower} · ₹{total} due`; expand (`Maximize2`) and X. Oldest-first pods with `Mark paid`. Footer `+ Add paid amount` and `Cancel`. | Copy: Yes (c). Layout: spec only |
+| Record repayment (full screen) | Back and collapse. Summary card (accent-cyan tab): `{n}% repaid · ₹{repaid} of ₹{total}` and `₹{pending} due`. `Entries` and `{n} unpaid`. Fixed bottom `+ Add paid amount` and `Cancel`. FIFO across oldest unpaid entries. | Copy: Yes (c). Layout: spec only |
+| History multi-select | Long-press a row. Leading 24 px checkbox (primary fill when checked). Footer pod with `{n} selected` and `Cancel selection` / `Delete selected`. | Spec only. Conflicts with A 6.6 numbered badges; see C8. |
+| Settings | No screen spec. Responsive note for the quick-step buttons only. | Spec only |
+| Splash | No screen spec. Responsive note for reduce motion and the font-load gate only. | (e) for the responsive items |
+| Onboarding | No v2 spec. | Not covered |
+| Analytics | No v2 spec. | Not covered |
+
+#### v2.4.5 Responsive and accessibility, approved (e)
+
+| Item | v2 rule | Status in the repo (not re-verified in this step) |
+|---|---|---|
+| Zero change at 100 % / 390 px | Responsive rules must be no-ops at 100 % (responsive §1). | Rule to keep for all B-v2.x work. |
+| Four 130 % clipping fixes (responsive §2) | Pending grid header (`Select all`), History month header (`Spent ₹X`), Home tile (`Transport`), Settings quick-step buttons. | Built in A 9.9. Owner approved the A 9.9 batch on 2026-12-28. Device status per that approval. |
+| Per-screen flex classes (responsive §3) | Wrap and shrink rules for each screen, at 360 px and 130 %. | A 9.5 applied these; A 9.8 rolled them back. Not in the repo now. To be re-applied only under the no-op-at-100 % rule in B-v2.x. |
+| Reduce motion (responsive §4) | Dialogs and pop-ups skip spring or slide (0 ms swap or 80 ms linear fade). Splash skips logo bounce. | **Open.** `src/ui/Splash.tsx` still loops `Animated.loop` and does not check the OS setting (BUILD-TODO 9.2 known gap). |
+| Font-load gate (responsive §5) | Hold the splash until Plus Jakarta Sans and JetBrains Mono load, then hide it. | **Open.** A 9.9 left the `useFonts` cold-start race in `app/_layout.tsx` untouched. |
+| QA matrix (responsive §6) | 360 / 390 / 412 px × 100 % / 130 % × Dark / Light, plus keyboard open. | Device QA needed in B-v2.x. Not run in this step. |
+
+#### v2.4.6 Icons (assets §1 and components §9)
+
+- **REMOVED:** `ScanLine` (`document_scanner`). OCR is removed from Home, Verify and the pending card. A 10.1 already removed OCR from the code (2026-12-27), so this is consistent.
+- **NEW uses:** `Plus`, `ArrowDownLeft`, `ArrowUpRight`, `Pencil`, `Trash2`, `Banknote`, `Delete` (backspace), `Maximize2`, `Minimize2`, `Clock`, `HandCoins`, `Check`, `Calendar`, `ChevronLeft`, `ChevronRight`, `ChevronDown`, `Camera`.
+- **TabBar icons:** Home `Home`, Analytics `BarChart3`, Lending `HandCoins`, Add `Plus`, History `Clock` (components §1) or `ReceiptText` (assets §1). See C6.
+
+#### v2.4.7 Copy
+
+Approved copy differences (owner (c)) are in `COPY.md`, under the Home, Pending receipts, Lending, History, Toasts sections and a new v2 subsection at the end of the file. Each change is a dated replacement. No existing entry was reworded.
+
+#### v2.4.8 Removed in v2
+
+- OCR copy and states on Home, the pending grid and the pending card: `Start scanning`, `{scanned} of {total} scanned`, `Scan selected`, `Scan again`, `Re-scan`, `Ready`, `Scanning`, `Not scanned`, `Error`, `Detected`, `SCANNED` badge, scan progress bars.
+- `Verify payment` as the pending card CTA (replaced by `Enter manually`).
+- `Edit` and `Delete` on Lending / Due (moved to Lending History).
+- The `Paid` button label on unpaid entries (replaced by `Mark paid`).
+- Settings as a TabBar item (v2 TabBar has five items and no Settings; see C2).
+
+v1 text for these items stays in place. Nothing is deleted from the history.
+
+### v2.5 Conflicts — resolved by owner (2027-01-01)
+
+| # | Decision |
+|---|---|
+| C1 | **Auto** first-launch default (follow Android system theme); overrides v1 Light default. |
+| C2 | **Both** Settings entry points: v2 Home header Settings icon + existing TopBar profile button. |
+| C3 | **Follow v2 spec** for Home: hero card, pending pod, recent transactions only. Analytics glance, quick actions and Lending pod are removed from Home — owner-approved override of locked D18 Home structure. |
+| C4 | **Keep the app's five categories** (Food, Shopping, Bills, Transport, Other); v2's four are not adopted. |
+| C5 | **One field** in Add Payment Step 2: label `what for ?` with placeholder `Lunch, cab, split...`; no separate `Add a note...` field. |
+| C6 | History tab icon = **`ReceiptText`** (from the v2 assets table). |
+| C7 | `display-lg` family = Plus Jakarta Sans (v1) unless v2 HTML says otherwise. |
+| C8 | Multi-select marker = **v2 24 px leading checkbox**, replacing A 6.6's numbered order badge. |
+| C9 | No `CHANGES-vs-2026-12-14.md` supplied; v2.4 states the v2 CHANGED list explicitly and owner confirms that list. |
+| C10 | Keep v1 ST3 (Splash/Onboarding), ST5 (Analytics) and ST7 (Settings) for screens with no v2 spec until HTML arrives. |
+| C11 | Ask before displaying any singular form of `{n} pending screenshots`; no invented singular copy. |
+
+The table below preserves the original conflict options and proposed defaults as history.
+
+| # | Conflict | Options | Proposed default |
+|---|---|---|---|
+| C1 | **Default theme.** v2 tokens and spec say Dark (Obsidian) is the default. v1 §9 Q4 and the 2026-12-14 approval say Light is the first-launch default. Approval (a) covers the Dark palette only. | (i) keep Light, (ii) Dark (v2), (iii) Auto | (i) Keep Light until you decide. |
+| C2 | **Settings entry point.** v2 TabBar has no Settings. The v2 Home header has a Settings icon button (spec §1). v1 uses the TopBar profile button. | (i) Home header icon only, (ii) TopBar profile only, (iii) both | (iii) Both, until B-v2.x decides. |
+| C3 | **Home sections.** Spec §1 lists the hero card, pending pod and recent transactions. Copy §1 also lists `Add screenshot` / `Add manually`, `Lending / Due` and `{count} borrowers pending`, and `Recent payments`. The spec does not list the analytics glance, the quick actions or the Lending pod. | (i) Follow the spec, (ii) follow the copy, (iii) keep v1 Home sections | (iii) Keep v1 sections, add only what you name. |
+| C4 | **Category set.** v2 copy lists `Food`, `Travel`, `Groceries`, `Bills`, plus `Lunch`, `cab`, `split` quick chips. The 2026-12-20 locked decision keeps the app's five categories (`Food`, `Shopping`, `Bills`, `Transport`, `Other`). | (i) Keep the five, (ii) v2 four, (iii) both | (i) Keep the five, until you decide. |
+| C5 | **Note placeholder.** Copy §4 puts `Lunch, cab, split...` on `what for ?`. Design spec §4 puts `Add a note...` on a separate Note input. Both are approved under (c). It is not clear whether there is one field or two. | (i) One field with copy §4 label and placeholder, (ii) two fields | (i) One field. |
+| C6 | **History tab icon.** Assets §1 says `ReceiptText`. Components §1 and §9 say `Clock`. | (i) `Clock`, (ii) `ReceiptText` | (i) `Clock` (the later, component-level source). |
+| C7 | **`display-lg` family.** v2 token table says Plus Jakarta Sans / JetBrains Mono. v1 §2.5 says Plus Jakarta Sans 800. | (i) Plus Jakarta Sans, (ii) JetBrains Mono | (i) Plus Jakarta Sans (v1). |
+| C8 | **Multi-select marker.** v2 spec §8 uses a leading 24 px checkbox. A 6.6 (approved) uses a numbered order badge. The v2 change is not in (a)–(f). | (i) Keep the numbered badge, (ii) checkbox | (i) Keep the badge until you approve the checkbox. |
+| C9 | **Missing change list.** The responsive spec says any change that alters the 100 % / 390 px look must be listed in `CHANGES-vs-2026-12-14.md`. That file was not supplied, so the list of v2 CHANGED items cannot be checked against it. | (i) You supply the file, (ii) you confirm the list in v2.4 is complete | (ii) Confirm. |
+| C10 | **Screens with no v2 spec.** Onboarding, Analytics, Splash (visual) and Settings have no v2 screen spec. | (i) Keep v1 ST3, ST5 and ST7 for these, (ii) wait for the HTML | (i) Keep v1 until the HTML arrives. |
+| C11 | **Singular forms.** v2 gives `{n} pending screenshots` but no singular form. | (i) Ask for the singular, (ii) reuse `1 pending screenshot` | (i) Ask before any singular is shown. |
+
+### v2.6 v1 history, ST5–ST11 and open questions
+
+- v1 sections 1–11, the v1 ST rows and the v1 decisions stay as written. Nothing is deleted.
+- **ST5–ST11 and ST-review stay `[~]`.** They will be superseded or updated by B-v2.x and by A 10.7 once those are built. This step does not mark them `[x]` or `[-]`.
+- The owner approvals in v2.3 are not treated as answers to the v1 open questions in §9 unless stated here. Question 3 is partly answered for the Dark palette only. Question 4 (default theme) is open as C1.
