@@ -36,7 +36,6 @@ jest.mock('expo-router', () => {
 });
 
 function makePayment(overrides: Partial<Payment> = {}): Payment {
-  const now = new Date();
   return {
     id: 'p-1',
     amountPaise: 30000,
@@ -47,7 +46,8 @@ function makePayment(overrides: Partial<Payment> = {}): Payment {
     status: 'success',
     source: 'manual',
     reviewed: true,
-    createdAt: new Date(now.getFullYear(), now.getMonth(), 5).getTime(),
+    // Fixed date consistent with this suite's fake timer (14 Dec 2026).
+    createdAt: new Date(2026, 11, 5, 10, 0).getTime(),
     paidAt: null,
     upiRef: null,
     ...overrides,

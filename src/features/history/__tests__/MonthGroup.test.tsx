@@ -237,7 +237,11 @@ describe('MonthGroup', () => {
 
   it('opens the current month without a tap', () => {
     const now = new Date();
-    const current = new Date(now.getFullYear(), now.getMonth(), 10);
+    const current = new Date(
+      now.getFullYear(),
+      now.getMonth(),
+      Math.min(10, now.getDate()),
+    );
     const previous = new Date(now.getFullYear(), now.getMonth() - 1, 10);
     setPaymentsSeed([
       makePayment({

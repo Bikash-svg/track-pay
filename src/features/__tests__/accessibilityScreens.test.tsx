@@ -112,7 +112,7 @@ function makePayment(overrides: Partial<Payment> = {}): Payment {
     status: 'success',
     source: 'manual',
     reviewed: true,
-    createdAt: new Date(now.getFullYear(), now.getMonth(), 1, 10, 0).getTime(),
+    createdAt: new Date(now.getFullYear(), now.getMonth(), 1, 0, 0).getTime(),
     paidAt: null,
     upiRef: null,
     ...overrides,

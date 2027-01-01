@@ -74,7 +74,15 @@ jest.mock('lucide-react-native', () => {
 
 function currentMonthDate(day = 5): number {
   const now = new Date();
-  return new Date(now.getFullYear(), now.getMonth(), day, 10, 0).getTime();
+  const safeDay = Math.min(day, now.getDate());
+  const candidate = new Date(
+    now.getFullYear(),
+    now.getMonth(),
+    safeDay,
+    10,
+    0,
+  ).getTime();
+  return Math.min(candidate, now.getTime());
 }
 
 function makePayment(overrides: Partial<Payment> = {}): Payment {
@@ -230,5 +238,12 @@ describe('Received/Spend on screens', () => {
     expect(text).toContain('Spent ₹0');
     expect(text).toContain('Cafe Mocha');
     expect(text).toContain('Received');
+  });
+
+  it('currentMonthDate fixtures never land in the future on any day of the month', () => {
+    const now = new Date();
+    for (const day of [1, 5, 6, 10, 20, 31]) {
+      expect(currentMonthDate(day)).toBeLessThanOrEqual(now.getTime());
+    }
   });
 });

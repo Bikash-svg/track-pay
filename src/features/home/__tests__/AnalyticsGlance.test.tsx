@@ -157,14 +157,25 @@ beforeEach(() => {
 describe('AnalyticsGlance', () => {
   it('shows daily pace, month-end estimate and versus last month matching paceSummary', () => {
     const now = new Date();
+    const currentMonthDate = (day: number): number =>
+      Math.min(
+        new Date(
+          now.getFullYear(),
+          now.getMonth(),
+          Math.min(day, now.getDate()),
+          10,
+          0,
+        ).getTime(),
+        now.getTime(),
+      );
     const payments = [
       makePayment({
         amountPaise: 30000,
-        createdAt: new Date(now.getFullYear(), now.getMonth(), 5).getTime(),
+        createdAt: currentMonthDate(5),
       }),
       makePayment({
         amountPaise: 20000,
-        createdAt: new Date(now.getFullYear(), now.getMonth(), 10).getTime(),
+        createdAt: currentMonthDate(10),
       }),
     ];
     setPaymentsSeed(payments);
