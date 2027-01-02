@@ -51,6 +51,7 @@ jest.mock('lucide-react-native', () => {
     React.createElement(View, { ...props, testID: `icon-${name}` });
   return {
     X: make('X'),
+    Settings: make('Settings'),
     Info: make('Info'),
     User: make('User'),
     AlignLeft: make('AlignLeft'),
@@ -72,17 +73,16 @@ jest.mock('lucide-react-native', () => {
   };
 });
 
-function currentMonthDate(day = 5): number {
-  const now = new Date();
-  const safeDay = Math.min(day, now.getDate());
+function currentMonthDate(day = 5, base: Date = new Date()): number {
+  const safeDay = Math.min(day, base.getDate());
   const candidate = new Date(
-    now.getFullYear(),
-    now.getMonth(),
+    base.getFullYear(),
+    base.getMonth(),
     safeDay,
     10,
     0,
   ).getTime();
-  return Math.min(candidate, now.getTime());
+  return Math.min(candidate, base.getTime());
 }
 
 function makePayment(overrides: Partial<Payment> = {}): Payment {
@@ -166,14 +166,14 @@ const RECEIVED = makePayment({
 });
 
 describe('Received/Spend on screens', () => {
-  it('Home Spend card counts Spend only while recent rows still list Received with a tag', () => {
+  it('Home Spend card counts Spend only while recent rows still list Received with a plus sign', () => {
     seedPayments([SPEND, RECEIVED]);
     const root = renderScreen(<HomeScreen />);
     const card = root.root.findByType(SpendCard);
     expect(card.props.stats.spent).toBe(10000);
     const text = allText(root);
     expect(text).toContain('Rohan');
-    expect(text).toContain('Received');
+    expect(text).toContain('+₹50');
   });
 
   it('History Spent total excludes Received but still shows the row and tag', () => {
@@ -243,7 +243,21 @@ describe('Received/Spend on screens', () => {
   it('currentMonthDate fixtures never land in the future on any day of the month', () => {
     const now = new Date();
     for (const day of [1, 5, 6, 10, 20, 31]) {
-      expect(currentMonthDate(day)).toBeLessThanOrEqual(now.getTime());
+      expect(currentMonthDate(day, now)).toBeLessThanOrEqual(now.getTime());
+    }
+  });
+
+  it('currentMonthDate clamps to its base when the wall clock is 1 ms later (regression)', () => {
+    const base = new Date('2027-01-02T02:00:00');
+    jest.useFakeTimers();
+    try {
+      jest.setSystemTime(new Date(base.getTime() + 1));
+      expect(currentMonthDate(5, base)).toBe(base.getTime());
+      expect(currentMonthDate(1, base)).toBe(
+        new Date(2027, 0, 1, 10, 0).getTime(),
+      );
+    } finally {
+      jest.useRealTimers();
     }
   });
 });
